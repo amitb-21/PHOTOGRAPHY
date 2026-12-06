@@ -11,9 +11,10 @@
     "preview": "astro preview",
     "art": "node scripts/gen-art.mjs",
     "typecheck": "astro check",
-    "test:e2e": "astro build && playwright test",
+    "test:e2e": "node scripts/with-api.mjs astro build && playwright test",
     "test:e2e:report": "playwright show-report test-results/report",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:local": "node scripts/with-api.mjs astro build"
   },
   "dependencies": {
     "@studio/shared": "workspace:*",

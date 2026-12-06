@@ -1,6 +1,6 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { qs, qsa, reducedMotion } from './lib';
+import { qs, qsa, reducedMotion } from '../motion/lib';
 
 gsap.registerPlugin(ScrollTrigger);
 

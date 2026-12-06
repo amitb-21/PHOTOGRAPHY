@@ -1,0 +1,34 @@
+---
+import type { PublicSite } from '@studio/shared';
+
+const { site, current = '' } = Astro.props as { site: PublicSite; current?: string };
+const links = [
+  { href: '/portfolio/', label: 'Portfolio', key: 'portfolio' },
+  { href: '/films/', label: 'Films', key: 'films' },
+  { href: '/about/', label: 'About', key: 'about' },
+  { href: '/contact/', label: 'Contact', key: 'contact' },
+];
+---
+
+<header class="site-header site-header--pages">
+  <a class="brand" href="/" aria-label={`${site.studioName} — home`}>
+    {site.studioName}
+  </a>
+  <nav aria-label="Primary">
+    <ul>
+      {links.map((l) => (
+        <li>
+          <a href={l.href} aria-current={current === l.key ? 'page' : undefined}>
+            {l.label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+  <button class="theme-toggle" type="button" aria-label="Switch colour theme" data-theme-toggle>
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"></circle>
+      <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"></path>
+    </svg>
+  </button>
+</header>

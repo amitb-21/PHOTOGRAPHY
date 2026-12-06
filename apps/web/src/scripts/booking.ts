@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import { qs, reducedMotion } from './lib';
+import { qs, reducedMotion } from '../motion/lib';
 import { formatDay, formatINR } from './format';
 import { TOTAL_PAISE, ADVANCE_PAISE, ADVANCE_PERCENT, EVENT_DAYS } from '../data/booking-demo';
 import { petals } from './petals';

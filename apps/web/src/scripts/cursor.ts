@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import { finePointer, reducedMotion } from './lib';
+import { finePointer, reducedMotion } from '../motion/lib';
 
 /** Viewfinder cursor over photos. Fine pointers only; the native cursor stays everywhere else. */
 export function initCursor() {

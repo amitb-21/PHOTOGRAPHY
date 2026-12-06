@@ -5,6 +5,7 @@
 // processes, so this small Node server does it: it runs the site build and answers 202 straight away.
 // A request that arrives while a build is running is remembered and triggers exactly one more build afterwards.
 import { createServer } from 'node:http';
+import { existsSync, renameSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -12,6 +13,10 @@ import { dirname, resolve } from 'node:path';
 const PORT = Number(process.env.WATCHER_PORT ?? 8788);
 const API_URL = process.env.PUBLIC_API_URL ?? 'http://127.0.0.1:8787';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+// Builds go to dist-next; the live apps/web/dist is replaced only after a successful build, so a failed build
+// (API down, bad data) never empties the local site: the same guarantee Cloudflare Pages gives (a failed build is not deployed).
+const liveDir = resolve(root, 'apps/web/dist');
+const nextDir = resolve(root, 'apps/web/dist-next');
 // Override with REBUILD_CMD for tests (a single shell command string).
 const command = process.env.REBUILD_CMD ?? 'pnpm --filter web build';
 
@@ -30,10 +35,18 @@ function build() {
     cwd: root,
     shell: true,
     stdio: 'inherit',
-    env: { ...process.env, PUBLIC_API_URL: API_URL },
+    env: { ...process.env, PUBLIC_API_URL: API_URL, BUILD_OUT_DIR: nextDir },
   });
   child.on('exit', (code) => {
     lastExit = code;
+    if (code === 0 && existsSync(nextDir)) {
+      rmSync(liveDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      renameSync(nextDir, liveDir);
+      console.log('[rebuild-watcher] new build is live (apps/web/dist replaced)');
+    } else if (code !== 0) {
+      rmSync(nextDir, { recursive: true, force: true });
+      console.error('[rebuild-watcher] build FAILED: the previous site is still being served');
+    }
     running = false;
     console.log(
       `[rebuild-watcher] build #${n} finished with code ${code} in ${((Date.now() - started) / 1000).toFixed(1)} s`,

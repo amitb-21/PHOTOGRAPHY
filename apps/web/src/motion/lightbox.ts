@@ -1,5 +1,4 @@
 import { gsap } from 'gsap';
-import { photos } from '../data/photos';
 import { qs, qsa, reducedMotion } from './lib';
 import { lockScroll, unlockScroll } from './scroll';
 
@@ -12,6 +11,19 @@ export function initLightbox() {
   const lb = qs('[data-lightbox]');
   const items = qsa<HTMLAnchorElement>('.grid__item');
   if (!lb || !items.length) return;
+
+  // Photos come from the page: each .grid__item is a link to the full image (href, or data-full) wrapping an <img>
+  // with width/height. data-title is the caption prefix. Works with any gallery that uses this markup.
+  const shots = items.map((a) => {
+    const im = a.querySelector('img');
+    return {
+      src: a.dataset.full ?? a.getAttribute('href') ?? im?.currentSrc ?? '',
+      w: Number(im?.getAttribute('width')) || 3,
+      h: Number(im?.getAttribute('height')) || 2,
+      alt: im?.alt ?? '',
+      title: a.dataset.title ?? '',
+    };
+  });
 
   const frame = qs('.lb__frame', lb)!;
   const img = qs<HTMLImageElement>('.lb__img', lb)!;
@@ -39,7 +51,7 @@ export function initLightbox() {
   }
 
   function fit() {
-    const p = photos[index];
+    const p = shots[index];
     const maxW = innerWidth * (innerWidth < 700 ? 0.96 : 0.84);
     const maxH = innerHeight * 0.82;
     const s = Math.min(maxW / p.w, maxH / p.h);
@@ -48,11 +60,11 @@ export function initLightbox() {
   }
 
   function show(i: number) {
-    index = (i + photos.length) % photos.length;
-    const p = photos[index];
+    index = (i + shots.length) % shots.length;
+    const p = shots[index];
     img.src = p.src;
     img.alt = p.alt;
-    cap.textContent = `${p.title} · ${index + 1} / ${photos.length}`;
+    cap.textContent = `${p.title ? `${p.title} · ` : ''}${index + 1} / ${shots.length}`;
     fit();
   }
 

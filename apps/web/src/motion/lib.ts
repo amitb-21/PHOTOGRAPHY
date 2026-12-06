@@ -6,5 +6,3 @@ export const qs = <T extends HTMLElement = HTMLElement>(sel: string, root: Paren
   root.querySelector<T>(sel);
 export const qsa = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) =>
   Array.from(root.querySelectorAll<T>(sel));
-
-export { formatINR, formatDay } from './format';

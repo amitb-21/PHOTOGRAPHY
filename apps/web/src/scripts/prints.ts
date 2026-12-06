@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import { qs, qsa, reducedMotion, phoneMQ } from './lib';
+import { qs, qsa, reducedMotion, phoneMQ } from '../motion/lib';
 
 /**
  * Prints on a table.

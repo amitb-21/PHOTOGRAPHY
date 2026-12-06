@@ -1,21 +1,18 @@
 ---
-// Placeholder until the real home page lands in Phase 1 (step 10). The Phase 0 motion demo lives at /demo.
+import Base from '../layouts/Base.astro';
+import { getSite } from '../lib/site';
+
+const site = await getSite();
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>Aarambh Studio</title>
-  </head>
-  <body>
-    <main>
-      <h1>Aarambh Studio</h1>
-      <p>
-        <a href="/demo">Phase 0 motion demo</a>
+<Base site={site}>
+  <section class="section">
+    <div class="wrap">
+      <h1 class="page-title">{site.studioName}</h1>
+      {site.tagline && <p class="lead">{site.tagline}</p>}
+      <p class="muted">
+        Home page content arrives in the next step. <a href="/demo">Motion demo</a>
       </p>
-    </main>
-  </body>
-</html>
+    </div>
+  </section>
+</Base>
