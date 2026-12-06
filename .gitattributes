@@ -1,0 +1,16 @@
+# Normalise all text to LF in the repo and on checkout
+* text=auto eol=lf
+
+# Raster images and fonts are binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.gif  binary
+*.ico  binary
+*.woff2 binary
+*.woff binary
+
+# SVGs are XML text (our placeholder art is generated), so they stay text: diffable, LF
+*.svg  text eol=lf
