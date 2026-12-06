@@ -1,0 +1,147 @@
+import { z } from 'zod';
+import { isDay } from './dates';
+
+/** nanoid default alphabet and length. Used for ids and for upload "photoBase" names. */
+export const NANOID_RE = /^[A-Za-z0-9_-]{21}$/;
+export const photoBase = z.string().regex(NANOID_RE, 'invalid id');
+export const id = z.string().regex(NANOID_RE, 'invalid id');
+
+export const UPLOAD_SIZES = [640, 1280, 2048] as const;
+export const uploadSize = z.coerce
+  .number()
+  .int()
+  .refine(
+    (n): n is (typeof UPLOAD_SIZES)[number] => (UPLOAD_SIZES as readonly number[]).includes(n),
+    'size must be 640, 1280 or 2048',
+  );
+
+const text = (max: number) => z.string().trim().max(max);
+const requiredText = (max: number) => z.string().trim().min(1, 'required').max(max);
+const day = z.string().refine(isDay, 'must be a real YYYY-MM-DD day');
+const httpsUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((u) => {
+    try {
+      return new URL(u).protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }, 'must be an https URL');
+
+export const PASSWORD_MIN = 10;
+export const password = z.string().min(PASSWORD_MIN, `at least ${PASSWORD_MIN} characters`).max(200);
+
+// ---- auth
+export const loginBody = z.object({
+  email: z.string().trim().toLowerCase().email().max(200),
+  password: z.string().min(1).max(200),
+});
+export const resetRequestBody = z.object({ email: z.string().trim().toLowerCase().email().max(200) });
+export const resetConfirmBody = z.object({ token: z.string().min(20).max(200), newPassword: password });
+
+// ---- portfolio
+export const categoryInput = z.object({
+  name: requiredText(60),
+  slug: z
+    .string()
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+    .max(80)
+    .optional(),
+  visible: z.boolean().default(true),
+});
+export const storyInput = z.object({
+  categoryId: id,
+  title: requiredText(120),
+  slug: z
+    .string()
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+    .max(80)
+    .optional(),
+  venue: text(120).nullish(),
+  eventDate: day.nullish(),
+  description: text(4000).nullish(),
+  coverPhotoId: id.nullish(),
+  published: z.boolean().default(false),
+  featured: z.boolean().default(false),
+});
+export const photoRegisterInput = z.object({
+  storyId: id.nullish(),
+  base: photoBase,
+  width: z.number().int().min(1).max(10000),
+  height: z.number().int().min(1).max(10000),
+  alt: text(200).default(''),
+});
+export const photoUpdateInput = z.object({
+  storyId: id.nullish(),
+  alt: text(200),
+});
+export const videoInput = z
+  .object({
+    storyId: id.nullish(),
+    categoryId: id.nullish(),
+    provider: z.enum(['youtube', 'vimeo']),
+    url: httpsUrl,
+    title: requiredText(120),
+  })
+  .refine((v) => {
+    const host = new URL(v.url).hostname.replace(/^www\./, '');
+    return v.provider === 'youtube'
+      ? ['youtube.com', 'youtu.be', 'youtube-nocookie.com'].includes(host)
+      : host === 'vimeo.com' || host === 'player.vimeo.com';
+  }, 'URL does not match the provider');
+export const testimonialInput = z.object({
+  name: requiredText(80),
+  text: requiredText(1500),
+  eventType: text(60).nullish(),
+  visible: z.boolean().default(true),
+});
+
+export const REORDER_TABLES = ['categories', 'stories', 'photos', 'videos', 'testimonials'] as const;
+export const reorderBody = z.object({
+  table: z.enum(REORDER_TABLES),
+  ids: z
+    .array(id)
+    .min(1)
+    .max(500)
+    .refine((a) => new Set(a).size === a.length, 'duplicate ids'),
+});
+
+// ---- settings (Phase 1 columns; later phases add their own)
+export const settingsInput = z.object({
+  studioName: requiredText(80),
+  tagline: text(160).default(''),
+  address: text(300).default(''),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?[0-9 ()-]{7,20}$/, 'phone number')
+    .or(z.literal(''))
+    .default(''),
+  email: z.string().trim().email().max(200).or(z.literal('')).default(''),
+  whatsapp: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{8,15}$/, 'digits only, with country code, e.g. 919876543210')
+    .or(z.literal(''))
+    .default(''),
+  instagram: text(100).default(''),
+  aboutTitle: text(120).default(''),
+  aboutBody: text(6000).default(''),
+  aboutPhotoId: id.nullish(),
+  mapsUrl: httpsUrl.or(z.literal('')).default(''),
+});
+
+export type LoginBody = z.infer<typeof loginBody>;
+export type CategoryInput = z.infer<typeof categoryInput>;
+export type StoryInput = z.infer<typeof storyInput>;
+export type PhotoRegisterInput = z.infer<typeof photoRegisterInput>;
+export type VideoInput = z.infer<typeof videoInput>;
+export type TestimonialInput = z.infer<typeof testimonialInput>;
+export type SettingsInput = z.infer<typeof settingsInput>;
+export type ReorderBody = z.infer<typeof reorderBody>;
+
+export interface ApiErrorBody {
+  error: { code: string; message: string };
+}

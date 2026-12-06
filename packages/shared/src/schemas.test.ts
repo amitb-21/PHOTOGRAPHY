@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import {
+  NANOID_RE,
+  categoryInput,
+  loginBody,
+  photoRegisterInput,
+  reorderBody,
+  resetConfirmBody,
+  settingsInput,
+  storyInput,
+  uploadSize,
+  videoInput,
+} from './schemas';
+
+const ID = 'V1StGXR8_Z5jdHi6B-myT'; // a real nanoid(21)
+
+describe('nanoid ids / photoBase', () => {
+  it('accepts exactly 21 url-safe chars', () => {
+    expect(NANOID_RE.test(ID)).toBe(true);
+    expect(NANOID_RE.test(ID.slice(1))).toBe(false); // too short
+    expect(NANOID_RE.test(ID + 'a')).toBe(false); // too long
+    expect(NANOID_RE.test('../etc/passwd/aaaaaaaaaa')).toBe(false);
+    expect(NANOID_RE.test('V1StGXR8_Z5jdHi6B.myT')).toBe(false); // dot not allowed
+  });
+});
+
+describe('auth', () => {
+  it('normalises the email and requires a password', () => {
+    expect(loginBody.parse({ email: ' Owner@Example.COM ', password: 'x' }).email).toBe('owner@example.com');
+    expect(loginBody.safeParse({ email: 'nope', password: 'x' }).success).toBe(false);
+    expect(loginBody.safeParse({ email: 'a@b.co', password: '' }).success).toBe(false);
+  });
+  it('enforces a minimum length on new passwords', () => {
+    expect(resetConfirmBody.safeParse({ token: 'a'.repeat(30), newPassword: 'short' }).success).toBe(false);
+    expect(
+      resetConfirmBody.safeParse({ token: 'a'.repeat(30), newPassword: 'a-long-enough-pass' }).success,
+    ).toBe(true);
+  });
+});
+
+describe('portfolio', () => {
+  it('story: real dates only, published defaults to false', () => {
+    const ok = storyInput.parse({ categoryId: ID, title: 'Anaya & Rohan', eventDate: '2027-02-14' });
+    expect(ok.published).toBe(false);
+    expect(ok.featured).toBe(false);
+    expect(storyInput.safeParse({ categoryId: ID, title: 'x', eventDate: '2027-02-30' }).success).toBe(false);
+    expect(storyInput.safeParse({ categoryId: ID, title: '   ' }).success).toBe(false);
+  });
+  it('category slug must be url-safe', () => {
+    expect(categoryInput.safeParse({ name: 'Haldi', slug: 'Bad Slug' }).success).toBe(false);
+    expect(categoryInput.parse({ name: 'Haldi' }).visible).toBe(true);
+  });
+  it('photo registration validates base and size bounds', () => {
+    expect(photoRegisterInput.safeParse({ base: ID, width: 2048, height: 1365 }).success).toBe(true);
+    expect(photoRegisterInput.safeParse({ base: 'short', width: 2048, height: 1365 }).success).toBe(false);
+    expect(photoRegisterInput.safeParse({ base: ID, width: 0, height: 10 }).success).toBe(false);
+  });
+  it('upload sizes are limited to the three web sizes', () => {
+    expect(uploadSize.safeParse('1280').success).toBe(true);
+    expect(uploadSize.safeParse('999').success).toBe(false);
+  });
+  it('video URL must be https and match its provider', () => {
+    const base = { provider: 'youtube', title: 'Film' } as const;
+    expect(videoInput.safeParse({ ...base, url: 'https://www.youtube.com/watch?v=abc' }).success).toBe(true);
+    expect(videoInput.safeParse({ ...base, url: 'http://www.youtube.com/watch?v=abc' }).success).toBe(false);
+    expect(videoInput.safeParse({ ...base, url: 'https://evil.example/watch?v=abc' }).success).toBe(false);
+    expect(
+      videoInput.safeParse({ provider: 'vimeo', title: 'f', url: 'https://youtube.com/x' }).success,
+    ).toBe(false);
+  });
+});
+
+describe('reorder', () => {
+  it('only allows whitelisted tables and unique ids', () => {
+    expect(reorderBody.safeParse({ table: 'photos', ids: [ID] }).success).toBe(true);
+    expect(reorderBody.safeParse({ table: 'admin_users', ids: [ID] }).success).toBe(false);
+    expect(reorderBody.safeParse({ table: 'photos', ids: [ID, ID] }).success).toBe(false);
+    expect(reorderBody.safeParse({ table: 'photos', ids: [] }).success).toBe(false);
+  });
+});
+
+describe('settings', () => {
+  it('accepts a minimal payload and validates contact fields', () => {
+    expect(settingsInput.safeParse({ studioName: 'Aarambh Studio' }).success).toBe(true);
+    expect(settingsInput.safeParse({ studioName: 'A', whatsapp: '+91 98765' }).success).toBe(false);
+    expect(
+      settingsInput.safeParse({ studioName: 'A', whatsapp: '919876543210', mapsUrl: 'http://maps.example' })
+        .success,
+    ).toBe(false);
+  });
+});
