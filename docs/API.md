@@ -82,7 +82,6 @@ Over limit → `429 rate_limited` with `Retry-After`.
 | Packages | CRUD `tiers`, `teams`, `packages`, `addons`, `date-blocks` |
 | Enquiries | `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:id` |
 | Settings | `GET/PUT /api/admin/settings` |
-| Site | `POST /api/admin/rebuild` (debounced deploy hook) |
 | Galleries (P6) | CRUD `galleries`, `POST /api/admin/galleries/:id/photos`, `GET /api/admin/galleries/:id/selection.csv` |
 
 ## Galleries (P6, customer)
