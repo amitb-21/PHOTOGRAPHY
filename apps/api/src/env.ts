@@ -7,6 +7,7 @@ export interface Env {
   /** 'true' sets the Secure flag on the session cookie. Always true when ENV === 'production'. */
   COOKIE_SECURE?: string;
   ALLOWED_ORIGINS: string;
+  /** SECRET. Pages deploy hook URL (production: wrangler secret) or the local watcher URL (.dev.vars). Never in wrangler.toml. */
   REBUILD_HOOK_URL?: string;
   PUBLIC_MEDIA_URL?: string;
   EMAIL_MODE?: string;

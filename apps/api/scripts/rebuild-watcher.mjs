@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Local stand-in for the Cloudflare Pages deploy hook.
 //   pnpm --filter api rebuild-watcher
-// The Worker POSTs to http://127.0.0.1:8788/rebuild (REBUILD_HOOK_URL in wrangler.toml). A Worker cannot spawn
+// The Worker POSTs to http://127.0.0.1:8788/rebuild (REBUILD_HOOK_URL in apps/api/.dev.vars). A Worker cannot spawn
 // processes, so this small Node server does it: it runs the site build and answers 202 straight away.
 // A request that arrives while a build is running is remembered and triggers exactly one more build afterwards.
 import { createServer } from 'node:http';
@@ -35,7 +35,9 @@ function build() {
   child.on('exit', (code) => {
     lastExit = code;
     running = false;
-    console.log(`[rebuild-watcher] build #${n} finished with code ${code} in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+    console.log(
+      `[rebuild-watcher] build #${n} finished with code ${code} in ${((Date.now() - started) / 1000).toFixed(1)} s`,
+    );
     if (queued) build();
   });
 }
@@ -52,10 +54,16 @@ const server = createServer((req, res) => {
     return;
   }
   if (req.method === 'GET' && req.url === '/status') {
-    res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ running, queued, runs, lastExit }));
+    res
+      .writeHead(200, { 'Content-Type': 'application/json' })
+      .end(JSON.stringify({ running, queued, runs, lastExit }));
     return;
   }
   res.writeHead(404).end();
 });
 
-server.listen(PORT, '127.0.0.1', () => console.log(`[rebuild-watcher] listening on http://127.0.0.1:${PORT}/rebuild (builds with PUBLIC_API_URL=${API_URL})`));
+server.listen(PORT, '127.0.0.1', () =>
+  console.log(
+    `[rebuild-watcher] listening on http://127.0.0.1:${PORT}/rebuild (builds with PUBLIC_API_URL=${API_URL})`,
+  ),
+);

@@ -6,7 +6,7 @@ Phase 1 is built and tested locally. Everything below needs a real account (the 
 |---|---|---|---|---|
 | 1 | **Measure PBKDF2 on the deployed Worker** | Cloudflare account, deployed Worker | `GET /api/dev/pbkdf2-bench` (wall time on a laptop; not a valid CPU figure) | `wrangler tail` shows CPU ms for a login at 100,000 iterations. If over 10 ms, decide per DECISIONS.md #8: lower the count or move to Cloudflare Access |
 | 2 | Measure upload CPU on the deployed Worker | Cloudflare account | Local upload works; CPU is not enforced locally | `PUT /api/admin/uploads/...` of a 2048 px WebP stays well under 10 ms CPU |
-| 3 | Pages deploy hook + build settings | Cloudflare Pages project | Node watcher (`apps/api/scripts/rebuild-watcher.mjs`) runs `astro build` | `REBUILD_HOOK_URL` set as a Worker var; Pages has `PUBLIC_API_URL` and `NODE_VERSION=22.23.4`; a saved story is live in about 2 minutes |
+| 3 | Pages deploy hook + build settings | Cloudflare Pages project | Node watcher (`apps/api/scripts/rebuild-watcher.mjs`) runs `astro build` | `wrangler secret put REBUILD_HOOK_URL` (it is a secret, never a var); Pages has `PUBLIC_API_URL` and `NODE_VERSION=22.23.4`; a saved story is live in about 2 minutes |
 | 4 | Check the Pages free monthly build limit | Cloudflare Pages | none | Limit noted in ARCHITECTURE.md; debounce settings adjusted if needed |
 | 5 | Bot Fight Mode | Cloudflare zone | none | Enabled |
 | 6 | WAF rate-limiting rule on `/api/*` | Cloudflare zone (Free plan includes 1 rule) | none | Rule active (e.g. 100 req/min per IP) |

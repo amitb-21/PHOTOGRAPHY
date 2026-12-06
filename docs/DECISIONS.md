@@ -54,7 +54,7 @@
 | Admin routing | Single SPA shell + `_redirects` fallback |
 | Build-time data | Public API endpoints; deploy API before site |
 | Rebuild debounce | Immediate if > 2 min since last; else `rebuild_pending` + 5-min cron |
-| Uploads | Through Worker R2 binding (streamed); no signed URLs/SigV4/CORS |
+| Uploads | Through Worker R2 binding (streamed); no signed URLs/SigV4/CORS. Phase 1 refined this: server-issued slots, magic-byte check (see Phase 1 decisions) |
 | Receipt/refund numbering | Financial-year series `PREFIX/YY-YY/NNNN`, ≤ 16 chars; `refund_prefix` added |
 | Payment amount | Fixed by server to amount due; owner can record any amount |
 | Price override | `advance_due` recomputed from booking's advance snapshot; owner may edit |
@@ -81,13 +81,33 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | 5 | Card hinge easing | Booking-card flip keeps ease-in on its first half (a physical hinge) |
 | 6 | Intro flash | Exactly one flash, never brighter than 30% white opacity, and the flash layer is not created at all under `prefers-reduced-motion`. Covered by Playwright (`smoke.spec.ts`, `reduced.spec.ts`) |
 
+## Phase 1 decisions (2026-12-06)
+
+| Topic | Decision |
+|---|---|
+| Accounts | No Cloudflare, Resend or domain account exists yet. Phase 1 is built and tested locally (wrangler dev with local D1/R2); everything needing an account sits behind a stub and is listed in NEEDS_OWNER_ACCOUNT.md |
+| Demo page | The Phase 0 motion demo lives at `/demo` (noindex); the real home page is `/` |
+| Admin auth | Password + session. PBKDF2-SHA256 via WebCrypto, iterations stored per user, default 100,000 (workerd maximum). Minimum password length 16 (passphrases fine), on `admin:create`, reset and change-password. See Open #8 for the CPU decision |
+| Session cookie | Random token in an HttpOnly, SameSite=Strict cookie; only its SHA-256 is stored. `Secure` is decided by config (always on when `ENV=production`), never by the request scheme. Writes also need an allowed `Origin` |
+| Login lockout | **Exception to "no rate limiting with D1 writes":** the `login_failures` table gets one row per *failed* login only (bounded by the 5/min limiter); 10 failures in 15 min lock the account/IP; cleared on success; the hourly cron deletes rows older than 1 h. All other rate limits use the Workers Rate Limiting binding |
+| Dev-only routes | `/media/*` and `/api/dev/*` answer only when `ENV=development` and 404 otherwise (tested) |
+| Serving the site from the Worker | Local dev only. Production: Pages (static) + the Worker on `/api/*` |
+| Photo uploads | Server-issued slots: `POST /photos/pending` → `PUT /uploads/:base/:size` (only while pending; overwrite = retry) → `POST /photos/:base/complete` (→ ready; later uploads 409). Pending slots older than 24 h are purged hourly with their R2 objects |
+| File content | Photos: first 12 bytes must be `RIFF....WEBP` (415 otherwise); the stored Content-Type is always set by the server; media is served with `nosniff`. Payment screenshots (Phase 3) get the same with a JPEG/PNG/WebP check |
+| Caching | Admin and live endpoints `no-store`; `/api/public/*` is `max-age=60` for browsers; the Astro build sends `Cache-Control: no-cache` and gets `no-store` |
+| Build-time API client | Reads `PUBLIC_API_URL` (fails fast with a clear message if missing). `200` with empty lists renders empty states. A network error, a timeout (~10 s, 2 retries) or any non-200 **fails the build**: an unreachable API must never publish an empty site |
+| Deploy hook | The Pages deploy hook URL is a **secret**: a Worker secret (`wrangler secret put REBUILD_HOOK_URL`) in production, `apps/api/.dev.vars` locally; never in `wrangler.toml` or git |
+| Rebuild | Debounce rule and atomic claim as in ARCHITECTURE.md; manual "Rebuild site" endpoint, 3 per minute |
+| Category delete | Refused while it has stories (hide it instead). Photos and stories are hard-deleted with their R2 objects |
+| Local email | `EMAIL_MODE=log`: mails go to a stub outbox (`/api/dev/outbox`); production uses Resend |
+
 ## Open (ask the user before building the affected part)
 
 | # | Question | Default if unanswered | Blocks |
 |---|---|---|---|
-| 1 | Phase 0 photos: placeholder artwork or studio's real photos (10–15, ~1600 px)? | Placeholder artwork, swap later | Phase 0 |
-| 2 | Arc carousel: CSS 3D or Three.js? | CSS 3D | Phase 0, 2 |
-| 3 | Studio name, logo, domain | Placeholder name (Phase 0); real ones needed for Phase 1 | Phase 0, 1 |
+| 1 | Phase 0 photos: placeholder artwork or studio's real photos (10–15, ~1600 px)? | **Answered:** placeholder artwork, swap later | Phase 0 |
+| 2 | Arc carousel: CSS 3D or Three.js? | **Answered:** CSS 3D | Phase 0, 2 |
+| 3 | Studio name, logo, domain | **Answered for now:** placeholder "Aarambh Studio", placeholder content, no logo/domain; Phase 1 is built and tested locally. Real name, logo and domain are needed before the first deploy | Deploy |
 | 4 | Is the studio GST-registered? | Receipt mode | Phase 3 (setting only) |
 | 5 | Advance values, hold hours, refund tiers (owner sets in settings) | 25%; UPI 24 h, bank 48 h; >60d 100%, 30–60d 50%, <30d 0% | Phase 3 |
 | 6 | UPI ID and bank account (business account preferred) | — | Phase 3 |

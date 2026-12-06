@@ -96,4 +96,4 @@ UPDATE bookings SET status = 'expired', updated_at = :now
 UPDATE booking_days SET state = 'released'
  WHERE booking_id IN (SELECT id FROM bookings WHERE status = 'expired') AND state = 'held';
 ```
-- Rate limiting uses Cloudflare (WAF rule + Workers binding), never D1 writes.
+- Rate limiting uses Cloudflare (WAF rule + Workers binding), never D1 writes. The only D1 rows written for abuse control are `login_failures` (failed admin logins; see DECISIONS.md → Phase 1 decisions).

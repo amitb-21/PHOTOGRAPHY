@@ -8,7 +8,9 @@ export default defineConfig(async () => {
     plugins: [
       cloudflareTest({
         wrangler: { configPath: './wrangler.toml' },
-        miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+        miniflare: {
+          bindings: { TEST_MIGRATIONS: migrations, REBUILD_HOOK_URL: 'http://127.0.0.1:8788/rebuild' },
+        },
       }),
     ],
     test: { setupFiles: ['./test/setup.ts'] },
