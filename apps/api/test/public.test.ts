@@ -228,3 +228,14 @@ describe('empty database state', () => {
     }
   });
 });
+
+describe('dev /media route', () => {
+  it('serves stored photos as image/webp with nosniff', async () => {
+    const base = 'm'.repeat(21);
+    await env.BUCKET.put(`photos/${base}-640.webp`, 'data', { httpMetadata: { contentType: 'text/html' } }); // even a wrongly-typed object
+    const res = await call(`/media/photos/${base}-640.webp`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toBe('image/webp');
+    expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+  });
+});

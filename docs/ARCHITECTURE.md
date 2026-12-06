@@ -106,7 +106,7 @@ Layered, all on free features; verify each is available on the account during Ph
 7. Do **not** implement rate limiting with D1 writes (burns the 100k writes/day quota).
 - **Booking codes** are unguessable (e.g. `BK-2412-7F3Q` with ≥ 40 bits randomness in the suffix). Booking page shows only that booking.
 - **Gallery PINs** (P6): hashed; attempt limiting.
-- **Uploads:** via Worker; server picks the object key (never trusts client paths); content-type and size checks (photos ≤ 15 MB, screenshots ≤ 5 MB).
+- **Uploads:** via Worker; server picks the object key (never trusts client paths); size checks (photos ≤ 15 MB, screenshots ≤ 5 MB); **magic bytes are checked on the first chunk while streaming** (photos: WebP; screenshots: JPEG/PNG/WebP); the stored `Content-Type` is set by the server, never taken from the client; media is served with `X-Content-Type-Options: nosniff` (the R2 custom domain needs a Transform Rule adding that header: see NEEDS_OWNER_ACCOUNT.md).
 - **Razorpay webhook** (P7): verify signature before any state change; idempotent by payment id.
 - All input validated with Zod; all output text escaped in UI.
 

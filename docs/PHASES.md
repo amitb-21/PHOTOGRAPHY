@@ -57,7 +57,7 @@ Motion
 Backend
 - [ ] Migrations: customers, bookings, booking_days, booking_addons, payments, receipts
 - [ ] `POST /api/bookings` with atomic capacity + holds; concurrency test
-- [ ] Screenshot signed upload; UTR submission
+- [ ] Screenshot upload through the Worker (`PUT /api/bookings/:code/screenshot`, ≤ 5 MB) with a **mandatory magic-byte check** (JPEG `FF D8 FF`, PNG `89 50 4E 47 0D 0A 1A 0A`, WebP `RIFF....WEBP`) done on the first bytes while streaming; anything else → 415; the R2 content type is **set by the server from the detected type** (never the client header); served with `X-Content-Type-Options: nosniff`; test: wrong bytes with an image header are rejected. UTR submission
 - [ ] Admin verify/reject; cash entry; receipt numbering (atomic); GST calc
 - [ ] Hourly cron to expire holds
 - [ ] Turnstile on public POSTs; WAF rate rule; Workers Rate Limiting binding per endpoint; max active holds per phone/IP

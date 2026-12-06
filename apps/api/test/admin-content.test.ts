@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:test';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { call, login } from './helpers';
+import { call, login, webpBytes } from './helpers';
 
 const j = async <T = any>(r: Response) => (await r.json()) as T;
 let cookie = '';
@@ -24,8 +24,8 @@ async function photo(storyId: string) {
   for (const size of [640, 1280, 2048]) {
     await call(`/api/admin/uploads/${slot.base}/${size}`, {
       method: 'PUT',
-      body: new Uint8Array(8),
-      headers: { 'Content-Type': 'image/webp', 'Content-Length': '8' },
+      body: webpBytes(16),
+      headers: { 'Content-Type': 'image/webp', 'Content-Length': '16' },
       cookie,
     });
   }

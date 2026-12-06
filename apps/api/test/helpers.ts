@@ -51,3 +51,12 @@ export async function login(ip = '9.9.9.9', creds?: { email: string; password: s
   const res = await call('/api/admin/auth/login', { method: 'POST', json: c, ip });
   return { res, cookie: cookieFrom(res), ...c };
 }
+
+/** Smallest valid-looking WebP prefix plus filler: 'RIFF' <size> 'WEBP'. */
+export function webpBytes(n = 64): Uint8Array {
+  const b = new Uint8Array(Math.max(n, 12)).fill(7);
+  b.set([0x52, 0x49, 0x46, 0x46], 0);
+  new DataView(b.buffer).setUint32(4, b.length - 8, true);
+  b.set([0x57, 0x45, 0x42, 0x50], 8);
+  return b;
+}

@@ -30,6 +30,10 @@ dev.get('/media/*', async (c) => {
   const obj = await c.env.BUCKET.get(key);
   if (!obj) return c.notFound();
   return new Response(obj.body, {
-    headers: { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=31536000, immutable' },
+    headers: {
+      'Content-Type': 'image/webp',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    },
   });
 });

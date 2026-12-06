@@ -1,9 +1,9 @@
 import { env } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
 import { housekeeping } from '../src/cron';
-import { call, login, uid } from './helpers';
+import { call, login, uid, webpBytes } from './helpers';
 
-const webp = (n = 64) => new Uint8Array(n).fill(7);
+const webp = (n = 64) => webpBytes(n);
 const j = async <T = any>(r: Response) => (await r.json()) as T;
 
 async function admin() {
@@ -101,9 +101,6 @@ describe('upload slots', () => {
     expect((await a.put(`/uploads/short/640`, webp())).status).toBe(400);
     expect((await a.put(`/uploads/${'..%2F..%2Fetc%2Fpasswd'}/640`, webp())).status).toBe(400);
     expect((await a.put(`/uploads/${slot.base}/999`, webp())).status).toBe(400);
-    expect((await a.put(`/uploads/${slot.base}/640`, webp(), { 'Content-Type': 'image/jpeg' })).status).toBe(
-      415,
-    );
     expect(
       (
         await a.put(`/uploads/${slot.base}/640`, webp(), {
@@ -115,6 +112,64 @@ describe('upload slots', () => {
     expect(await env.BUCKET.head(`photos/${slot.base}-640.webp`)).toBeNull(); // nothing was written
   });
 
+  it('rejects non-WebP bytes even with an image/webp header (415) and writes nothing', async () => {
+    const a = await admin();
+    const slot = await j(await a.post('/photos/pending', {}));
+    const url = `/uploads/${slot.base}/640`;
+    const jpeg = new Uint8Array(64).fill(1);
+    jpeg.set([0xff, 0xd8, 0xff, 0xe0], 0);
+    const png = new Uint8Array(64).fill(1);
+    png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+    const riffButWav = webpBytes(64);
+    riffButWav.set([0x57, 0x41, 0x56, 0x45], 8); // RIFF....WAVE
+    const html = new TextEncoder().encode('<script>alert(1)</script> padding padding');
+    for (const [name, body] of [
+      ['jpeg', jpeg],
+      ['png', png],
+      ['wav', riffButWav],
+      ['html', html],
+      ['tiny', new Uint8Array(5).fill(1)],
+    ] as const) {
+      const r = await a.put(url, body, { 'Content-Type': 'image/webp' });
+      expect(r.status, name).toBe(415);
+    }
+    expect(await env.BUCKET.head(`photos/${slot.base}-640.webp`)).toBeNull();
+  });
+  it('a rejected retry does not damage the earlier good upload', async () => {
+    const a = await admin();
+    const slot = await j(await a.post('/photos/pending', {}));
+    expect((await a.put(`/uploads/${slot.base}/640`, webp(40))).status).toBe(200);
+    expect((await a.put(`/uploads/${slot.base}/640`, new Uint8Array(40).fill(1))).status).toBe(415);
+    expect(
+      (await env.BUCKET.get(`photos/${slot.base}-640.webp`).then((o) => o!.arrayBuffer())).byteLength,
+    ).toBe(40);
+  });
+  it('the client Content-Type is ignored: the stored type is always image/webp', async () => {
+    const a = await admin();
+    const slot = await j(await a.post('/photos/pending', {}));
+    const r = await a.put(`/uploads/${slot.base}/1280`, webp(), { 'Content-Type': 'text/html' });
+    expect(r.status).toBe(200);
+    expect((await env.BUCKET.head(`photos/${slot.base}-1280.webp`))?.httpMetadata?.contentType).toBe(
+      'image/webp',
+    );
+  });
+  it('a body shorter than its declared Content-Length fails and stores nothing', async () => {
+    const a = await admin();
+    const slot = await j(await a.post('/photos/pending', {}));
+    let status: number;
+    try {
+      status = (
+        await a.put(`/uploads/${slot.base}/640`, webp(64), {
+          'Content-Type': 'image/webp',
+          'Content-Length': '999',
+        })
+      ).status;
+    } catch {
+      status = 500;
+    }
+    expect(status).toBeGreaterThanOrEqual(400);
+    expect(await env.BUCKET.head(`photos/${slot.base}-640.webp`)).toBeNull();
+  });
   it('complete needs all three sizes', async () => {
     const a = await admin();
     const slot = await j(await a.post('/photos/pending', {}));

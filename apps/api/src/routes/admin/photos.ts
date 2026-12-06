@@ -12,6 +12,7 @@ import type { Env } from '../../env';
 import { nextSort, photoKeys } from '../../lib/db';
 import { errorBody, readJson } from '../../lib/http';
 import { requestRebuild } from '../../lib/rebuild';
+import { peekWebp } from '../../lib/webp';
 
 type App = { Bindings: Env; Variables: { adminId: string } };
 export const photos = new Hono<App>();
@@ -65,18 +66,24 @@ photos.put('/uploads/:photoBase/:size', async (c) => {
       409,
     );
 
-  const type = (c.req.header('Content-Type') ?? '').split(';')[0]!.trim().toLowerCase();
-  if (type !== 'image/webp') return c.json(errorBody('unsupported_type', 'Only image/webp is accepted'), 415);
   const len = Number(c.req.header('Content-Length'));
   if (!Number.isFinite(len) || len <= 0)
     return c.json(errorBody('length_required', 'Content-Length is required'), 411);
   if (len > MAX_UPLOAD_BYTES) return c.json(errorBody('too_large', 'Photos can be at most 15 MB'), 413);
   if (!c.req.raw.body) return c.json(errorBody('invalid_request', 'Empty body'), 400);
 
+  // The first 12 bytes must be RIFF....WEBP. The client's Content-Type header is ignored; the stored type is always image/webp.
+  const peek = await peekWebp(c.req.raw.body);
+  if (!peek.ok) return c.json(errorBody('unsupported_type', 'Only WebP images are accepted'), 415);
+
   const key = `${row.base}-${size.data}.webp`; // the server picks the key
-  await c.env.BUCKET.put(key, c.req.raw.body, {
+  const { readable, writable } = new FixedLengthStream(len); // R2 needs a known length; a mismatch with the body fails the put
+  const piped = peek.stream.pipeTo(writable);
+  piped.catch(() => undefined); // the put below surfaces the failure
+  await c.env.BUCKET.put(key, readable, {
     httpMetadata: { contentType: 'image/webp', cacheControl: 'public, max-age=31536000, immutable' },
   });
+  await piped;
   return c.json({ key });
 });
 
