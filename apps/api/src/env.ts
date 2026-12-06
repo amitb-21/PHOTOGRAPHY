@@ -11,6 +11,9 @@ export interface Env {
   PUBLIC_MEDIA_URL?: string;
   EMAIL_MODE?: string;
   RESEND_API_KEY?: string;
+  MAIL_FROM?: string;
+  /** Workers Rate Limiting binding (5/min). Absent locally: an in-memory stub is used. */
+  LOGIN_LIMITER?: RateLimit;
 }
 
 export const isDev = (env: Env) => env.ENV === 'development';

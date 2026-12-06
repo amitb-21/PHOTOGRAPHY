@@ -8,7 +8,9 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply studio --local",
-    "db:migrate:remote": "wrangler d1 migrations apply studio --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply studio --remote",
+    "admin:create": "node scripts/admin.mjs create",
+    "admin:reset-password": "node scripts/admin.mjs reset-password"
   },
   "dependencies": {
     "@studio/shared": "workspace:*",
