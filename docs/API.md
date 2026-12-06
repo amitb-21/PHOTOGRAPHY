@@ -1,0 +1,86 @@
+# API — Hono on Workers (`/api/*`)
+
+All bodies JSON, validated with Zod schemas from `packages/shared`. Errors: `{ "error": { "code": string, "message": string } }` with proper HTTP status. Money in paise.
+
+Customers never log in. Admin must log in for every change.
+
+Auth: **public** (no auth) · **turnstile** (public + Turnstile token + rate limit) · **admin** (session cookie) · **pin** (gallery PIN session).
+
+## Public
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/health` | public | Liveness |
+| GET | `/api/public/site` | public | Settings safe for public (contact, whatsapp, enabled methods) — used at build time |
+| GET | `/api/public/categories` · `/stories` · `/stories/:slug` · `/packages` · `/testimonials` · `/videos` | public | Build-time content |
+| GET | `/api/availability?package=<id>&from=YYYY-MM-DD&to=YYYY-MM-DD` | public | `{ dates: [{ date, free: number }] }` for the package's tier (max 120-day range) |
+| POST | `/api/estimate` | public | Body: `{ packageId, days: [{date,label}], hours, addons: [{id, qty}] }` → `{ lines[], total, advanceDue, priceVersion }` |
+| GET | `/api/prices` | public | Live package/add-on prices + `priceVersion`; package pages call this after load to replace build-time prices |
+| POST | `/api/enquiries` | turnstile | Enquiry form |
+
+## Bookings (customer)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | `/api/bookings` | turnstile | Create booking + atomic holds. Body: estimate body + `{ customer: {name, phone, email}, method, priceVersion, expectedTotal }`. Returns `{ code, status, holdExpiresAt, total, advanceDue, paymentInstructions }`. 409 `slot_taken` if capacity gone; 409 `price_changed` `{ oldTotal, newTotal, priceVersion }` if recomputed total ≠ `expectedTotal` (customer must confirm and resubmit) |
+| GET | `/api/bookings/:code` | public (code is secret; page is `/booking/?c=<code>`) | Status, days, totals, payments (no internal notes), receipts list |
+| PUT | `/api/bookings/:code/screenshot` | turnstile | Upload payment screenshot (streamed to R2, ≤ 5 MB, images only) → `{ key }` |
+| POST | `/api/bookings/:code/payments` | turnstile | `{ method, utr, screenshotKey? }`. **Amount is fixed by the server** to the amount due (advance if unconfirmed, else balance); customers can't enter amounts. → payment `submitted`; booking moves to `payment_submitted` only if it was `pending_payment` |
+| GET | `/api/bookings/:code/receipts/:receiptId` | public (code) | Receipt data for browser PDF |
+| POST | `/api/bookings/:code/cancel-request` | turnstile | `{ reason }`. From `pending_payment` → `cancelled` immediately. From `payment_submitted`/`confirmed` → `cancellation_requested`; returns suggested refund per policy |
+| POST | `/api/bookings/:code/reschedule-request` | turnstile | `{ days: [{date,label}] }` |
+| GET | `/api/bookings/:code/refunds/:refundId` | public (code) | Refund-note data for browser PDF |
+
+## Rate limits (per IP, Workers Rate Limiting binding; see ARCHITECTURE.md → Abuse protection)
+
+| Endpoint group | Limit (start values, tune later) |
+|---|---|
+| `GET /api/availability`, `/api/estimate`, `/api/prices` | 60 / min |
+| `POST /api/bookings` | 5 / min |
+| `POST .../payments`, `PUT .../screenshot` | 5 / min |
+| `POST .../cancel-request`, `.../reschedule-request`, `/api/enquiries` | 3 / min |
+| `POST /api/admin/login`, password-reset endpoints | 5 / min + lockout after 10 failures in 15 min |
+| Gallery unlock (P6) | 5 / min |
+
+Over limit → `429 rate_limited` with `Retry-After`.
+
+## Admin (`/api/admin/*`, session cookie, Origin check on writes)
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/me` |
+| Dashboard | `GET /api/admin/summary?month=YYYY-MM`, `GET /api/admin/calendar?from&to`, `GET /api/admin/revenue?year=` |
+| Bookings | `GET /api/admin/bookings?status&payment&from&to&q`, `GET /api/admin/bookings/:id`, `PATCH /api/admin/bookings/:id` (final_total override → `advance_due` recomputed from the booking's advance snapshot, owner may edit it; notes; mark completed), `PATCH /api/admin/booking-days/:id` (team assign), `POST /api/admin/bookings/:id/payment-link` (returns URL + WhatsApp text) |
+| Payments | `GET /api/admin/payments?status&from&to`, `POST /api/admin/payments/:id/verify`, `POST /api/admin/payments/:id/reject` `{reason}`, `POST /api/admin/bookings/:id/cash` `{amount, date, note}`, `GET /api/admin/payments/export.csv?from&to` |
+| Receipts | `GET /api/admin/receipts/:id` |
+| Cancellations | `GET /api/admin/cancellations`, `POST /api/admin/bookings/:id/cancel` `{ refundAmount, reason }` (approve request or direct cancel; releases days), `POST /api/admin/bookings/:id/cancel-decline` |
+| Refunds | `GET /api/admin/refunds?status`, `POST /api/admin/refunds/:id/mark-refunded` `{ method, utr }` |
+| Reschedule | `GET /api/admin/reschedules`, `POST /api/admin/bookings/:id/reschedule` `{ days[] }` (atomic swap), `POST /api/admin/reschedules/:id/decline` |
+| Portfolio | CRUD `categories`, `stories`, `photos` (`POST /api/admin/photos` registers uploaded keys), `videos`, `testimonials`; `POST /api/admin/reorder` `{ table, ids[] }` |
+| Uploads | `PUT /api/admin/uploads/:key` (streamed to R2 via binding; ≤ 15 MB; server validates key prefix and type) |
+| Auth recovery | `POST /api/admin/password-reset/request`, `POST /api/admin/password-reset/confirm` `{ token, newPassword }` |
+| Packages | CRUD `tiers`, `teams`, `packages`, `addons`, `date-blocks` |
+| Enquiries | `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:id` |
+| Settings | `GET/PUT /api/admin/settings` |
+| Site | `POST /api/admin/rebuild` (debounced deploy hook) |
+| Galleries (P6) | CRUD `galleries`, `POST /api/admin/galleries/:id/photos`, `GET /api/admin/galleries/:id/selection.csv` |
+
+## Galleries (P6, customer)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | `/api/galleries/:id/unlock` | public + rate limit | `{ pin }` → gallery session cookie |
+| GET | `/api/galleries/:id` | pin | Photos, limit, selected ids, deadline |
+| PUT | `/api/galleries/:id/selections/:photoId` | pin | Select/unselect + comment |
+| POST | `/api/galleries/:id/submit` | pin | Lock selection, notify owner |
+
+## Webhooks (P7)
+
+| POST | `/api/webhooks/razorpay` | signature | Verify signature, idempotent on payment id, create `verified` payment + receipt |
+
+## Cron
+
+- Every 5 min: fire pending site rebuild.
+- Hourly: release expired holds.
+- Daily (IST early morning): mark completed bookings; (P6) delete expired galleries from R2 + D1.
+- Free plan allows 5 cron triggers per account; this uses 3.

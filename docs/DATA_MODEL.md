@@ -1,0 +1,97 @@
+# DATA MODEL — D1 (SQLite) via Drizzle
+
+Conventions: `id` = text (ULID/nanoid) unless noted. Money = integer **paise**. Event dates = `TEXT 'YYYY-MM-DD'` (IST). Timestamps = `TEXT` UTC ISO. Booleans = integer 0/1.
+
+## Tables
+
+| Table | Key fields | Notes |
+|---|---|---|
+| `settings` | studio_name, address, phone, email, whatsapp, instagram, upi_id, upi_name, bank_account_name, bank_account_no, ifsc, bank_name, advance_mode (`percent`/`fixed`), advance_value (int: percent or paise), refund_policy (JSON: [{minDays, pct}]), hold_hours (JSON per method), enabled_methods (JSON array), gstin (nullable), tax_rate_bp (basis points), prices_include_tax, receipt_prefix, refund_prefix, receipt_fy (e.g. '2026-27'), next_receipt_no (int, resets each 1 April), next_refund_no (int, resets each 1 April), min_lead_days (default 7), max_horizon_months (default 18), travel_zones (JSON: [{name, price}]), rebuild_pending (0/1), price_version (int, +1 on any package/add-on/advance change), last_rebuild_at | Single row (id = 1) |
+| `admin_users` | email (unique), password_hash, password_salt, iterations | One owner |
+| `sessions` | id (random), admin_id, expires_at, created_at | Cookie session |
+| `categories` | name, slug (unique), sort_order, visible | Event types |
+| `stories` | category_id, title, slug (unique), venue, event_date, description, cover_photo_id, sort_order, published | One page per event |
+| `photos` | story_id (nullable), r2_key_base, width, height, alt, sort_order | Sizes stored as `<base>-640.webp`, `-1280`, `-2048` |
+| `videos` | story_id or category_id, provider (youtube/vimeo), url, title, sort_order | |
+| `testimonials` | name, text, event_type, sort_order, visible | Real ones only |
+| `tiers` | name, sort_order | e.g. Premium, Standard |
+| `teams` | tier_id, name, active | Count of active teams per tier = daily capacity |
+| `packages` | category_id, tier_id, name, base_price, included_hours, inclusions (JSON), advance_mode_override (nullable), advance_value_override (nullable), visible, sort_order | |
+| `addons` | name, pricing_type (`flat`/`per_hour`/`per_unit`/`per_day` (travel is via settings.travel_zones)), unit_price, package_ids (JSON or join table), visible | |
+| `date_blocks` | tier_id, date, reason | Owner blocks |
+| `customers` | name, phone, email | |
+| `bookings` | code (unique), customer_id, package_id, package_price (frozen), price_version (at booking), status, estimate_total, final_total (nullable = override), advance_due, payment_method, hold_expires_at, refund_policy_snapshot (JSON), status_before_cancel_request, cancel_reason, cancel_requested_at, cancelled_at, notes, created_at, updated_at | |
+| `booking_days` | booking_id, date, event_labels (JSON, e.g. ["Haldi","Sangeet"]), hours, tier_id, team_id (nullable), state (`held`/`confirmed`/`released`) | **One row per distinct date per booking = one team slot.** Several events on the same date share that day's team. UNIQUE(booking_id, date) |
+| `booking_addons` | booking_id, addon_id, qty, unit_price, line_total, travel_zone (nullable) | Prices frozen at booking time |
+| `payments` | booking_id, method (`upi`/`bank`/`cash`/`razorpay`), amount, utr, screenshot_r2_key, status, verified_at, rejected_reason, external_id (razorpay) | |
+| `receipts` | payment_id, number (unique), type (`receipt`/`tax_invoice`), taxable_amount, tax_amount, issued_at | Continuous series |
+| `refunds` | booking_id, number (unique, refund-note series), suggested_amount, amount, method (`upi`/`bank`/`cash`/`razorpay`), utr, status (`pending`/`refunded`), refunded_at, note | Subtracted in ledger/totals |
+| `reschedule_requests` | booking_id, proposed_days (JSON), status (`open`/`accepted`/`declined`), created_at | |
+| `enquiries` | name, phone, event_type, date, venue, budget, message, status (`new`/`contacted`/`converted`), created_at | |
+| `galleries` (P6) | booking_id, pin_hash, selection_limit, extra_price, deadline, status (`open`/`submitted`/`closed`), submitted_at, delete_after | |
+| `gallery_photos` (P6) | gallery_id, r2_key, original_filename, sort_order | |
+| `selections` (P6) | gallery_photo_id, comment, selected_at | |
+
+Indexes: `booking_days(date, tier_id, state)`, `bookings(status, hold_expires_at)`, `payments(status)`, `stories(category_id, published, sort_order)`, `photos(story_id, sort_order)`.
+
+## Statuses
+
+**Booking:** `pending_payment` → `payment_submitted` → `confirmed` → `completed`; side exits `cancelled`, `expired`.
+- `payment_submitted` is used **only for the first (advance) payment** before confirmation. Balance payments on a `confirmed` booking create a `submitted` payment row (shown in the verification queue) but **do not change booking status**.
+- `pending_payment` → customer cancels → `cancelled` immediately (nothing paid, no refund), days released.
+- `cancellation_requested` (from `payment_submitted` or `confirmed`) → `cancelled`, or back to `status_before_cancel_request` on decline.
+- `completed`: daily cron sets `confirmed` → `completed` the day after the last event day (IST). Owner can also mark it manually. Payment status stays independent.
+- `payment_submitted` + reject → back to `pending_payment` (if hold valid) else `expired`.
+
+**Payment:** `submitted` → `verified` | `rejected`. Cash is created directly as `verified` by owner.
+
+**Derived payment status (not stored):** `net_paid = Σ verified payments − Σ refunds with status 'refunded'`, compared with `final_total ?? estimate_total`:
+`unpaid` (0) · `advance_paid` (≥ advance_due, < total) · `partly_paid` (> 0, < advance_due) · `fully_paid` (≥ total).
+
+## Atomic capacity check (pattern) — decided
+
+D1 `batch()` runs as one transaction: if any statement errors, the whole batch rolls back. Use a **guard table** that forces an error when any requested date is over capacity:
+
+```sql
+CREATE TABLE capacity_guard (ok INTEGER NOT NULL CHECK (ok = 1));
+```
+
+Batch, in order:
+1. `INSERT INTO bookings (...)`
+2. `INSERT INTO booking_days (...)` — one row per distinct date (unconditional)
+3. Guard — fails the CHECK (→ rollback of 1–2) if any date of this booking is now over capacity:
+```sql
+INSERT INTO capacity_guard (ok)
+SELECT 0 WHERE EXISTS (
+  SELECT 1 FROM booking_days nd
+  WHERE nd.booking_id = :booking_id AND (
+    (SELECT COUNT(*) FROM booking_days d JOIN bookings b ON b.id = d.booking_id
+      WHERE d.tier_id = nd.tier_id AND d.date = nd.date
+        AND (d.state = 'confirmed' OR (d.state = 'held' AND b.hold_expires_at > :now)))
+    + (SELECT COUNT(*) FROM date_blocks k WHERE k.tier_id = nd.tier_id AND k.date = nd.date)
+  ) > (SELECT COUNT(*) FROM teams t WHERE t.tier_id = nd.tier_id AND t.active = 1)
+);
+```
+A guard error → API returns `409 slot_taken`. Holds past `hold_expires_at` **never count** toward capacity, even before the hourly cron tidies them up; the availability endpoint uses the same rule. Reschedule uses the same pattern (release old days + insert new days + guard in one batch).
+
+Tests: two concurrent bookings for the last slot → exactly one succeeds; a multi-day booking where one date is full → nothing is written; an expired hold doesn't block.
+
+## Receipt and refund-note numbering — decided
+
+- **Financial-year series** (1 April – 31 March, IST), format `PREFIX/YY-YY/NNNN`, e.g. `AS/26-27/0042`, **max 16 characters** (keep prefixes ≤ 3 chars). Same format in receipt and tax-invoice mode. Refund notes use `refund_prefix` (e.g. `RN/26-27/0003`).
+- In the verify batch: if `receipt_fy` ≠ current FY → reset counter and update `receipt_fy`; then `UPDATE settings SET next_receipt_no = next_receipt_no + 1 WHERE id = 1 RETURNING next_receipt_no - 1 AS n`. Numbers are allocated only on verify, so rejections never skip numbers.
+- Confirm the final format with the studio's accountant before launch (open question #10).
+
+## Refund suggestion
+
+`days = first_event_day − today (IST)`; pick the tier with the largest `minDays ≤ days` from the booking's `refund_policy_snapshot`; `suggested = floor(verified_paid × pct / 100)`. Pure function in `packages/shared/refund.ts`, tested.
+
+## Hold expiry (cron, hourly)
+
+```sql
+UPDATE bookings SET status = 'expired', updated_at = :now
+ WHERE status = 'pending_payment' AND hold_expires_at < :now;
+UPDATE booking_days SET state = 'released'
+ WHERE booking_id IN (SELECT id FROM bookings WHERE status = 'expired') AND state = 'held';
+```
+- Rate limiting uses Cloudflare (WAF rule + Workers binding), never D1 writes.

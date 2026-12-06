@@ -1,0 +1,12 @@
+node_modules
+dist
+.astro
+.wrangler
+.dev.vars
+*.log
+.claude/settings.local.json
+test-results
+playwright-report
+.env
+.env.*
+!.env.example
