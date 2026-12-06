@@ -1,0 +1,2 @@
+# Copy to .dev.vars (git-ignored). Local development only; never commit real secrets.
+RESEND_API_KEY=

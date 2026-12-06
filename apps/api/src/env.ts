@@ -1,0 +1,16 @@
+export interface Env {
+  DB: D1Database;
+  BUCKET: R2Bucket;
+  ASSETS?: Fetcher;
+  /** 'development' enables dev-only routes (/media/*, PBKDF2 bench). Anything else is treated as production. */
+  ENV: string;
+  /** 'true' sets the Secure flag on the session cookie. Always true when ENV === 'production'. */
+  COOKIE_SECURE?: string;
+  ALLOWED_ORIGINS: string;
+  REBUILD_HOOK_URL?: string;
+  PUBLIC_MEDIA_URL?: string;
+  EMAIL_MODE?: string;
+  RESEND_API_KEY?: string;
+}
+
+export const isDev = (env: Env) => env.ENV === 'development';

@@ -1,0 +1,1 @@
+-- 0000_init placeholder replaced in the schema step

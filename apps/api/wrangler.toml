@@ -1,0 +1,44 @@
+name = "studio-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Local development defaults. Production values live in [env.production] and in `wrangler secret put`.
+[vars]
+ENV = "development"
+COOKIE_SECURE = "false"
+ALLOWED_ORIGINS = "http://localhost:8787,http://127.0.0.1:8787,http://localhost:4321,http://127.0.0.1:4321"
+# Local stub for the Pages deploy hook: a small Node watcher (apps/api/scripts/rebuild-watcher.mjs) runs `astro build`.
+REBUILD_HOOK_URL = "http://127.0.0.1:8788/rebuild"
+# Dev-only media route (/media/*) stands in for the R2 custom domain (img.<domain>) in production.
+PUBLIC_MEDIA_URL = "/media"
+EMAIL_MODE = "log"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "studio"
+# Placeholder id: only used for local dev. The real id comes from `wrangler d1 create studio` on the owner's account.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "studio-media"
+
+# Every 5 min: fire a pending site rebuild. Hourly: housekeeping (old login_failures, later: expired holds).
+[triggers]
+crons = ["*/5 * * * *", "0 * * * *"]
+
+# Serves the built site from the Worker so `wrangler dev` is a single origin for e2e and preview.
+# LOCAL-DEV ONLY: production is Cloudflare Pages (static) + this Worker on /api/*. See docs/ARCHITECTURE.md.
+[assets]
+directory = "../web/dist"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/media/*", "/__scheduled*"]
+not_found_handling = "404-page"
+
+[env.production]
+[env.production.vars]
+ENV = "production"
+COOKIE_SECURE = "true"
+EMAIL_MODE = "resend"
+# ALLOWED_ORIGINS, REBUILD_HOOK_URL, PUBLIC_MEDIA_URL are set on the owner's account (docs/NEEDS_OWNER_ACCOUNT.md).
