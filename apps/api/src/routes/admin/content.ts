@@ -12,7 +12,7 @@ import { nanoid } from 'nanoid';
 import type { Env } from '../../env';
 import { flag, nextSort } from '../../lib/db';
 import { errorBody, readJson } from '../../lib/http';
-import { requestRebuild } from '../../lib/rebuild';
+import { execCtx, requestRebuild } from '../../lib/rebuild';
 
 type App = { Bindings: Env; Variables: { adminId: string } };
 export const content = new Hono<App>();
@@ -55,7 +55,7 @@ content.post('/categories', async (c) => {
   await c.env.DB.prepare('INSERT INTO categories (id, name, slug, sort_order, visible) VALUES (?,?,?,?,?)')
     .bind(id, name, slug, await nextSort(c.env, 'categories'), flag(visible))
     .run();
-  if (visible) await requestRebuild(c.env);
+  if (visible) await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ id, slug }, 201);
 });
 
@@ -76,7 +76,7 @@ content.put('/categories/:id', async (c) => {
   await c.env.DB.prepare('UPDATE categories SET name = ?, slug = COALESCE(?, slug), visible = ? WHERE id = ?')
     .bind(p.data.name, p.data.slug ?? null, flag(p.data.visible), id)
     .run();
-  if (old.visible === 1 || p.data.visible) await requestRebuild(c.env);
+  if (old.visible === 1 || p.data.visible) await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
 });
 
@@ -99,7 +99,7 @@ content.delete('/categories/:id', async (c) => {
     );
   }
   await c.env.DB.prepare('DELETE FROM categories WHERE id = ?').bind(id).run();
-  if (cat.visible === 1) await requestRebuild(c.env);
+  if (cat.visible === 1) await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
 });
 
@@ -140,7 +140,7 @@ content.post('/videos', async (c) => {
       await nextSort(c.env, 'videos'),
     )
     .run();
-  await requestRebuild(c.env);
+  await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ id }, 201);
 });
 
@@ -157,14 +157,14 @@ content.put('/videos/:id', async (c) => {
   )
     .bind(p.data.storyId ?? null, p.data.categoryId ?? null, p.data.provider, p.data.url, p.data.title, id)
     .run();
-  await requestRebuild(c.env);
+  await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
 });
 
 content.delete('/videos/:id', async (c) => {
   const r = await c.env.DB.prepare('DELETE FROM videos WHERE id = ?').bind(c.req.param('id')).run();
   if (!r.meta.changes) return c.json(notFound('Film'), 404);
-  await requestRebuild(c.env);
+  await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
 });
 
@@ -192,7 +192,7 @@ content.post('/testimonials', async (c) => {
       flag(p.data.visible),
     )
     .run();
-  if (p.data.visible) await requestRebuild(c.env);
+  if (p.data.visible) await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ id }, 201);
 });
 
@@ -209,7 +209,7 @@ content.put('/testimonials/:id', async (c) => {
   )
     .bind(p.data.name, p.data.text, p.data.eventType ?? null, flag(p.data.visible), id)
     .run();
-  if (old.visible === 1 || p.data.visible) await requestRebuild(c.env);
+  if (old.visible === 1 || p.data.visible) await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
 });
 
@@ -219,7 +219,7 @@ content.delete('/testimonials/:id', async (c) => {
     .first<{ visible: number }>();
   if (!old) return c.json(notFound('Testimonial'), 404);
   await c.env.DB.prepare('DELETE FROM testimonials WHERE id = ?').bind(c.req.param('id')).run();
-  if (old.visible === 1) await requestRebuild(c.env);
+  if (old.visible === 1) await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
 });
 
@@ -257,7 +257,7 @@ content.put('/settings', async (c) => {
       d.mapsUrl,
     )
     .run();
-  await requestRebuild(c.env);
+  await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
 });
 
@@ -281,6 +281,6 @@ content.post('/reorder', async (c) => {
   await c.env.DB.batch(
     ids.map((id, i) => c.env.DB.prepare(`UPDATE ${table} SET sort_order = ? WHERE id = ?`).bind(i, id)),
   );
-  await requestRebuild(c.env);
+  await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
 });

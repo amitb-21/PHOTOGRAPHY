@@ -12,7 +12,11 @@ const api = (method: string, path: string, json?: unknown) =>
 const post = (p: string, b: unknown) => api('POST', p, b);
 const pending = async () =>
   (await env.DB.prepare('SELECT rebuild_pending AS p FROM settings WHERE id = 1').first<{ p: number }>())!.p;
-const clear = () => env.DB.prepare('UPDATE settings SET rebuild_pending = 0 WHERE id = 1').run();
+// Inside the 2-minute window every save only flags the rebuild; the immediate path is tested in rebuild.test.ts.
+const clear = () =>
+  env.DB.prepare('UPDATE settings SET rebuild_pending = 0, last_rebuild_at = ? WHERE id = 1')
+    .bind(new Date().toISOString())
+    .run();
 
 async function cat(name = 'Weddings ' + Math.random().toString(36).slice(2, 7), extra = {}) {
   const r = await post('/categories', { name, ...extra });

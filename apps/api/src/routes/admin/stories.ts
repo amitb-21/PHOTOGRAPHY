@@ -4,7 +4,7 @@ import { nanoid } from 'nanoid';
 import type { Env } from '../../env';
 import { flag, nextSort, photoKeys } from '../../lib/db';
 import { errorBody, readJson } from '../../lib/http';
-import { requestRebuild } from '../../lib/rebuild';
+import { execCtx, requestRebuild } from '../../lib/rebuild';
 import { freeSlug } from './content';
 
 type App = { Bindings: Env; Variables: { adminId: string } };
@@ -74,7 +74,7 @@ stories.post('/stories', async (c) => {
       flag(d.featured),
     )
     .run();
-  if (d.published) await requestRebuild(c.env);
+  if (d.published) await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ id, slug }, 201);
 });
 
@@ -122,7 +122,7 @@ stories.put('/stories/:id', async (c) => {
       id,
     )
     .run();
-  if (old.published === 1 || d.published) await requestRebuild(c.env);
+  if (old.published === 1 || d.published) await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
 });
 
@@ -142,7 +142,7 @@ stories.patch('/stories/:id', async (c) => {
   )
     .bind(published, featured, new Date().toISOString(), id)
     .run();
-  if (old.published === 1 || published === 1) await requestRebuild(c.env);
+  if (old.published === 1 || published === 1) await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
 });
 
@@ -158,6 +158,6 @@ stories.delete('/stories/:id', async (c) => {
   const keys = photos.results.flatMap((p) => photoKeys(p.base));
   for (let i = 0; i < keys.length; i += 900) await c.env.BUCKET.delete(keys.slice(i, i + 900));
   await c.env.DB.prepare('DELETE FROM stories WHERE id = ?').bind(id).run(); // photos and story films cascade
-  if (old.published === 1) await requestRebuild(c.env);
+  if (old.published === 1) await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
 });

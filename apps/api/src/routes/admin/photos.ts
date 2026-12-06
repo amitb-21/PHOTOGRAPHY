@@ -11,7 +11,7 @@ import { nanoid } from 'nanoid';
 import type { Env } from '../../env';
 import { nextSort, photoKeys } from '../../lib/db';
 import { errorBody, readJson } from '../../lib/http';
-import { requestRebuild } from '../../lib/rebuild';
+import { execCtx, requestRebuild } from '../../lib/rebuild';
 import { peekWebp } from '../../lib/webp';
 
 type App = { Bindings: Env; Variables: { adminId: string } };
@@ -115,7 +115,7 @@ photos.post('/photos/:base/complete', async (c) => {
     .run();
   if (!res.meta.changes)
     return c.json(errorBody('already_registered', 'This photo is already registered'), 409);
-  if (await affectsPublic(c.env, row.storyId)) await requestRebuild(c.env);
+  if (await affectsPublic(c.env, row.storyId)) await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ id: base }, 201);
 });
 
@@ -163,7 +163,7 @@ photos.put('/photos/:id', async (c) => {
     );
   await c.env.DB.batch(stmts);
   if ((await affectsPublic(c.env, row.storyId)) || (await affectsPublic(c.env, target)))
-    await requestRebuild(c.env);
+    await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
 });
 
@@ -177,6 +177,7 @@ photos.delete('/photos/:id', async (c) => {
     c.env.DB.prepare('UPDATE settings SET about_photo_id = NULL WHERE about_photo_id = ?').bind(id),
     c.env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(id),
   ]);
-  if (row.status === 'ready' && (await affectsPublic(c.env, row.storyId))) await requestRebuild(c.env);
+  if (row.status === 'ready' && (await affectsPublic(c.env, row.storyId)))
+    await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
 });

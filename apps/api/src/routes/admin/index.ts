@@ -3,6 +3,7 @@ import type { Env } from '../../env';
 import { requireAdmin } from '../../lib/session';
 import { content } from './content';
 import { photos } from './photos';
+import { rebuild } from './rebuild';
 import { stories } from './stories';
 
 /** Everything here needs a signed-in admin. Mounted after /api/admin/auth, which stays open. */
@@ -11,3 +12,4 @@ adminApi.use('*', requireAdmin);
 adminApi.route('/', content);
 adminApi.route('/', stories);
 adminApi.route('/', photos);
+adminApi.route('/', rebuild);
