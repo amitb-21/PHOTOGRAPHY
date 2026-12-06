@@ -18,6 +18,18 @@ Auth: **public** (no auth) · **turnstile** (public + Turnstile token + rate lim
 | GET | `/api/prices` | public | Live package/add-on prices + `priceVersion`; package pages call this after load to replace build-time prices |
 | POST | `/api/enquiries` | turnstile | Enquiry form |
 
+### Public content shapes (Phase 1)
+
+All `GET /api/public/*` responses send `Cache-Control: public, max-age=60`. Only published stories in visible categories, and visible testimonials, are returned; internal fields (rebuild flags, ids of hidden rows) never are.
+
+- `/site` → `{ studioName, tagline, address, phone, email, whatsapp, instagram, aboutTitle, aboutBody, mapsUrl, aboutPhoto, mediaBase }`
+- `/categories` → `{ categories: [{ id, name, slug, storyCount }] }` (sorted by `sort_order`)
+- `/stories?category=<slug>&featured=1` → `{ stories: [{ id, title, slug, venue, eventDate, description, featured, category: { slug, name }, photoCount, cover }] }`
+- `/stories/:slug` → the story fields plus `photos[]` (in order) and `videos[]`; `404 not_found` for drafts, hidden categories and unknown slugs
+- `/testimonials` → `{ testimonials: [{ id, name, text, eventType }] }`; `/videos` → `{ videos: [{ id, provider, url, title, storySlug }] }` (studio films, plus films of published stories)
+- A photo is `{ id, width, height, alt, src, srcset }`; `src` is the 1280 px file and `srcset` lists 640w, 1280w and 2048w, all under `PUBLIC_MEDIA_URL` (`/media` locally, `img.<domain>` in production). `cover` is the chosen cover photo if it belongs to the story, else the first photo, else `null`.
+- `/packages` arrives in Phase 2.
+
 ## Bookings (customer)
 
 | Method | Path | Auth | Purpose |

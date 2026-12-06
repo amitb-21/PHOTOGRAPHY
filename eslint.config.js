@@ -36,7 +36,7 @@ export default tseslint.config(
   { files: ['**/*.tsx'], ...jsxA11y.flatConfigs.recommended },
   {
     // Playwright specs run page.evaluate with browser globals typed loosely
-    files: ['**/e2e/**/*.ts'],
+    files: ['**/e2e/**/*.ts', '**/test/**/*.ts'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
 );

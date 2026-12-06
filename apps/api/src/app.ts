@@ -2,12 +2,15 @@ import { Hono } from 'hono';
 import type { Env } from './env';
 import { auth } from './routes/auth';
 import { dev } from './routes/dev';
+import { publicApi } from './routes/public';
 import { originCheck } from './lib/session';
 
 export function createApp() {
   const app = new Hono<{ Bindings: Env }>();
 
   app.get('/api/health', (c) => c.json({ ok: true }));
+
+  app.route('/api/public', publicApi);
 
   // Origin check applies to every mutating request under /api/admin (login and reset included).
   app.use('/api/admin/*', originCheck);
