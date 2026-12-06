@@ -28,6 +28,13 @@ Studio owner (admin) ──►     │
 
 Free-plan Worker limits that shape the code: **100,000 requests/day, 10 ms CPU per request.** If ever exceeded, Workers Paid ($5/month) lifts them with no code change.
 
+## Local development vs production
+
+- **Production:** the static site is served by **Cloudflare Pages**; the Hono Worker is attached to the route `/api/*` of the same domain. Photos come from R2 through the custom domain.
+- **Local development only:** `wrangler dev` also serves the built site (`apps/web/dist`) as Worker static assets, so the browser sees one origin, as in production. The Worker serving the site is a local convenience and **is not used in production**. The dev-only routes `/media/*` (stand-in for the R2 custom domain) and `/api/dev/*` (mail outbox, PBKDF2 benchmark) answer only when `ENV=development` and return 404 otherwise (tested).
+- The session cookie's `Secure` flag comes from config (`ENV=production` or `COOKIE_SECURE=true`), never from the request scheme.
+- The local rebuild hook is a Node watcher that runs `astro build`; production calls the Pages deploy hook.
+
 ## Repo layout
 
 ```
@@ -83,7 +90,7 @@ packages/shared/
 
 ## Security
 
-- **Admin auth:** single owner. Default: email + password, PBKDF2 (WebCrypto) hash; session id in `HttpOnly; Secure; SameSite=Strict` cookie, row in `sessions` table, 30-day expiry. **Measure CPU of PBKDF2 on Workers** (10 ms limit); tune iterations and add login rate limiting. Alternative to consider: Cloudflare Access (Zero Trust free tier) in front of `/admin` and `/api/admin` — see DECISIONS.md.
+- **Admin auth:** single owner. Default: email + password, PBKDF2 (WebCrypto) hash, minimum password length 16; session id in `HttpOnly; Secure; SameSite=Strict` cookie, row in `sessions` table, 30-day expiry. **Measure CPU of PBKDF2 on Workers** (10 ms limit); tune iterations and add login rate limiting. Alternative to consider: Cloudflare Access (Zero Trust free tier) in front of `/admin` and `/api/admin` — see DECISIONS.md.
 - **CSRF:** SameSite=Strict + same-origin API + check `Origin` header on mutating admin routes.
 - **Public POSTs** (bookings, payments, enquiries, cancel/reschedule requests): Cloudflare Turnstile token + rate limiting (below).
 

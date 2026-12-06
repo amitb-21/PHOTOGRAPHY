@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
-import { loginBody, resetConfirmBody, resetRequestBody } from '@studio/shared';
+import { changePasswordBody, loginBody, resetConfirmBody, resetRequestBody } from '@studio/shared';
 import { nanoid } from 'nanoid';
 import type { Env } from '../env';
 import { DEFAULT_ITERATIONS, hashPassword, randomToken, sha256Hex, verifyPassword } from '../lib/crypto';
@@ -137,6 +137,43 @@ auth.post('/password-reset/confirm', async (c) => {
     ).bind(h.hash, h.salt, h.iterations, nowIso, row.adminId),
     c.env.DB.prepare('DELETE FROM sessions WHERE admin_id = ?').bind(row.adminId),
     c.env.DB.prepare('DELETE FROM login_failures'),
+  ]);
+  return c.json({ ok: true });
+});
+
+auth.post('/change-password', requireAdmin, async (c) => {
+  const parsed = changePasswordBody.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success)
+    return c.json(err('invalid_request', parsed.error.issues[0]?.message ?? 'Invalid request'), 400);
+  const adminId = c.get('adminId');
+  const rl = await loginLimiter(c.env).hit(`change:${adminId}`);
+  if (!rl.ok) {
+    c.header('Retry-After', String(rl.retryAfter));
+    return c.json(err('rate_limited', 'Too many attempts. Try again shortly.'), 429);
+  }
+  const user = await c.env.DB.prepare(
+    'SELECT password_hash, password_salt, iterations FROM admin_users WHERE id = ?',
+  )
+    .bind(adminId)
+    .first<{ password_hash: string; password_salt: string; iterations: number }>();
+  const ok =
+    user &&
+    (await verifyPassword(parsed.data.currentPassword, {
+      hash: user.password_hash,
+      salt: user.password_salt,
+      iterations: user.iterations,
+    }));
+  if (!ok) return c.json(err('invalid_credentials', 'Current password is wrong'), 401);
+
+  const h = await hashPassword(parsed.data.newPassword);
+  const nowIso = new Date().toISOString();
+  // Keep this session, end every other one.
+  const keep = await sha256Hex(getCookie(c, SESSION_COOKIE) ?? '');
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      'UPDATE admin_users SET password_hash = ?, password_salt = ?, iterations = ?, updated_at = ? WHERE id = ?',
+    ).bind(h.hash, h.salt, h.iterations, nowIso, adminId),
+    c.env.DB.prepare('DELETE FROM sessions WHERE admin_id = ? AND id <> ?').bind(adminId, keep),
   ]);
   return c.json({ ok: true });
 });

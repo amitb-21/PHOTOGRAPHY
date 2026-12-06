@@ -244,3 +244,42 @@ describe('cookie round-trip helper', () => {
     );
   });
 });
+
+describe('change password', () => {
+  it('needs a session, the current password, and 16+ characters; ends other sessions', async () => {
+    const a = await login('7.7.7.1');
+    const other = await call('/api/admin/auth/login', {
+      method: 'POST',
+      json: { email: a.email, password: a.password },
+      ip: '7.7.7.2',
+    });
+    const otherCookie = cookieFrom(other);
+    const url = '/api/admin/auth/change-password';
+    const body = (currentPassword: string, newPassword: string) => ({
+      method: 'POST',
+      json: { currentPassword, newPassword },
+      cookie: a.cookie,
+      ip: '7.7.7.3',
+    });
+
+    expect(
+      (await call(url, { method: 'POST', json: { currentPassword: 'x', newPassword: 'x'.repeat(20) } }))
+        .status,
+    ).toBe(401); // no session
+    expect((await call(url, body(a.password, 'too-short-123'))).status).toBe(400);
+    expect((await call(url, body('wrong-current-password', 'a-new-long-passphrase'))).status).toBe(401);
+    expect((await call(url, body(a.password, 'a-new-long-passphrase'))).status).toBe(200);
+
+    expect((await call('/api/admin/auth/me', { cookie: a.cookie })).status).toBe(200); // this session survives
+    expect((await call('/api/admin/auth/me', { cookie: otherCookie })).status).toBe(401); // others end
+    expect(
+      (
+        await call('/api/admin/auth/login', {
+          method: 'POST',
+          json: { email: a.email, password: 'a-new-long-passphrase' },
+          ip: '7.7.7.4',
+        })
+      ).status,
+    ).toBe(200);
+  });
+});

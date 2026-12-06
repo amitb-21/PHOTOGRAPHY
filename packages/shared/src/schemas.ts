@@ -30,7 +30,7 @@ const httpsUrl = z
     }
   }, 'must be an https URL');
 
-export const PASSWORD_MIN = 10;
+export const PASSWORD_MIN = 16;
 export const password = z.string().min(PASSWORD_MIN, `at least ${PASSWORD_MIN} characters`).max(200);
 
 // ---- auth
@@ -144,4 +144,39 @@ export type ReorderBody = z.infer<typeof reorderBody>;
 
 export interface ApiErrorBody {
   error: { code: string; message: string };
+}
+
+export const changePasswordBody = z.object({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: password,
+});
+
+export type PasswordStrength = {
+  score: 0 | 1 | 2 | 3;
+  label: 'Too short' | 'Okay' | 'Good' | 'Strong';
+  hint: string;
+};
+
+/** Length-based hint for the admin UI (a hint only; the server rule is just PASSWORD_MIN). Passphrases score well. */
+export function passwordStrength(pw: string): PasswordStrength {
+  if (pw.length < PASSWORD_MIN) {
+    const n = PASSWORD_MIN - pw.length;
+    return {
+      score: 0,
+      label: 'Too short',
+      hint: `${n} more character${n === 1 ? '' : 's'} needed. A few random words work well.`,
+    };
+  }
+  const words = pw
+    .trim()
+    .split(/\s+/)
+    .filter((w) => w.length > 2).length;
+  const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(pw)).length;
+  const distinct = new Set(pw.toLowerCase()).size;
+  if (distinct < 6 || /^(.)\1+$/.test(pw))
+    return { score: 1, label: 'Okay', hint: 'Too repetitive. Try different words.' };
+  if (pw.length >= 24 || words >= 4) return { score: 3, label: 'Strong', hint: 'Long and hard to guess.' };
+  if (pw.length >= 20 || classes >= 3)
+    return { score: 2, label: 'Good', hint: 'Good. Adding another word makes it stronger.' };
+  return { score: 1, label: 'Okay', hint: 'Meets the minimum. Longer is safer: add another word.' };
 }

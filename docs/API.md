@@ -39,7 +39,7 @@ Auth: **public** (no auth) · **turnstile** (public + Turnstile token + rate lim
 | `POST /api/bookings` | 5 / min |
 | `POST .../payments`, `PUT .../screenshot` | 5 / min |
 | `POST .../cancel-request`, `.../reschedule-request`, `/api/enquiries` | 3 / min |
-| `POST /api/admin/login`, password-reset endpoints | 5 / min + lockout after 10 failures in 15 min |
+| `POST /api/admin/auth/login`, password-reset and change-password endpoints | 5 / min + lockout after 10 failures in 15 min |
 | Gallery unlock (P6) | 5 / min |
 
 Over limit → `429 rate_limited` with `Retry-After`.
@@ -48,7 +48,7 @@ Over limit → `429 rate_limited` with `Retry-After`.
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/me` |
+| Auth | `POST /api/admin/auth/login` `{ email, password }`, `POST /api/admin/auth/logout`, `GET /api/admin/auth/me`, `POST /api/admin/auth/change-password` `{ currentPassword, newPassword }` (keeps this session, ends the others). Passwords: minimum 16 characters (passphrases fine). Wrong login: `401 invalid_credentials`; limiter: `429 rate_limited`; lockout: `429 locked` (both send `Retry-After`) |
 | Dashboard | `GET /api/admin/summary?month=YYYY-MM`, `GET /api/admin/calendar?from&to`, `GET /api/admin/revenue?year=` |
 | Bookings | `GET /api/admin/bookings?status&payment&from&to&q`, `GET /api/admin/bookings/:id`, `PATCH /api/admin/bookings/:id` (final_total override → `advance_due` recomputed from the booking's advance snapshot, owner may edit it; notes; mark completed), `PATCH /api/admin/booking-days/:id` (team assign), `POST /api/admin/bookings/:id/payment-link` (returns URL + WhatsApp text) |
 | Payments | `GET /api/admin/payments?status&from&to`, `POST /api/admin/payments/:id/verify`, `POST /api/admin/payments/:id/reject` `{reason}`, `POST /api/admin/bookings/:id/cash` `{amount, date, note}`, `GET /api/admin/payments/export.csv?from&to` |
@@ -57,8 +57,8 @@ Over limit → `429 rate_limited` with `Retry-After`.
 | Refunds | `GET /api/admin/refunds?status`, `POST /api/admin/refunds/:id/mark-refunded` `{ method, utr }` |
 | Reschedule | `GET /api/admin/reschedules`, `POST /api/admin/bookings/:id/reschedule` `{ days[] }` (atomic swap), `POST /api/admin/reschedules/:id/decline` |
 | Portfolio | CRUD `categories`, `stories`, `photos` (`POST /api/admin/photos` registers uploaded keys), `videos`, `testimonials`; `POST /api/admin/reorder` `{ table, ids[] }` |
-| Uploads | `PUT /api/admin/uploads/:key` (streamed to R2 via binding; ≤ 15 MB; server validates key prefix and type) |
-| Auth recovery | `POST /api/admin/password-reset/request`, `POST /api/admin/password-reset/confirm` `{ token, newPassword }` |
+| Uploads | `PUT /api/admin/uploads/:photoBase/:size` (`photoBase` = 21-char nanoid chosen by the browser, `size` = 640, 1280 or 2048; the server builds the key `photos/<photoBase>-<size>.webp`, streams the body to R2, checks type and size ≤ 15 MB, and refuses to overwrite an existing key unless it is a retry of the same upload session) |
+| Auth recovery | `POST /api/admin/auth/password-reset/request` `{ email }` (always `200`, never says whether the email exists), `POST /api/admin/auth/password-reset/confirm` `{ token, newPassword }` (single use, 30 min, ends all sessions) |
 | Packages | CRUD `tiers`, `teams`, `packages`, `addons`, `date-blocks` |
 | Enquiries | `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:id` |
 | Settings | `GET/PUT /api/admin/settings` |

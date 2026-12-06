@@ -31,11 +31,11 @@ if (
 let password = process.env.ADMIN_PASSWORD;
 if (!password) {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
-  password = await rl.question('New password (min 10 chars; input is visible): ');
+  password = await rl.question('New password (min 16 chars, passphrases are fine; input is visible): ');
   rl.close();
 }
-if (!password || password.length < 10) {
-  console.error('Password must be at least 10 characters.');
+if (!password || password.length < 16) {
+  console.error('Password must be at least 16 characters.');
   process.exit(2);
 }
 

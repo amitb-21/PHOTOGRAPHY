@@ -92,7 +92,7 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | 5 | Advance values, hold hours, refund tiers (owner sets in settings) | 25%; UPI 24 h, bank 48 h; >60d 100%, 30–60d 50%, <30d 0% | Phase 3 |
 | 6 | UPI ID and bank account (business account preferred) | — | Phase 3 |
 | 7 | Initial categories, packages, add-ons, prices, teams per tier | — | Phase 2 content |
-| 8 | Admin auth: password + session (default) or Cloudflare Access in front of /admin? | Password + session, verify PBKDF2 CPU | Phase 1 |
+| 8 | Admin auth: password + session (default) or Cloudflare Access in front of /admin? | Password + session. **Plan:** keep `DEFAULT_ITERATIONS` = 100,000 (workerd maximum), minimum password length 16 (passphrases fine). Local timing is not a valid CPU measure (laptop wall time: 10k ≈ 21–29 ms, 100k ≈ 205 ms). Measure on the **deployed** Worker (`wrangler tail`). If 100k exceeds the 10 ms CPU limit: either lower the count (acceptable with the 16-character rule, the 5/min rate limit and the 10-failure lockout) or switch admin auth to Cloudflare Access. Iterations are stored per user, so lowering needs no migration. Decide on the deployed numbers. | Phase 1 (decide after first deploy) |
 | 9 | Post-launch changes: free for a period or paid? | — | Business, not code |
 | 10 | Exact tax-invoice fields and number format (confirm with studio's accountant) | FY series `PREFIX/YY-YY/NNNN` | Phase 3 |
 | 11 | Travel zones and prices | Within city ₹0; up to 50 km; outstation quoted | Phase 2 |

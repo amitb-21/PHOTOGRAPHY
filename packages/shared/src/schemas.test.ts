@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   NANOID_RE,
   categoryInput,
+  changePasswordBody,
+  passwordStrength,
   loginBody,
   photoRegisterInput,
   reorderBody,
@@ -87,5 +89,28 @@ describe('settings', () => {
       settingsInput.safeParse({ studioName: 'A', whatsapp: '919876543210', mapsUrl: 'http://maps.example' })
         .success,
     ).toBe(false);
+  });
+});
+
+describe('password policy', () => {
+  const ok = 'correct horse battery staple';
+  it('requires 16 characters on reset and change', () => {
+    expect(resetConfirmBody.safeParse({ token: 'a'.repeat(30), newPassword: 'a'.repeat(15) }).success).toBe(
+      false,
+    );
+    expect(
+      resetConfirmBody.safeParse({ token: 'a'.repeat(30), newPassword: 'a1b2c3d4e5f6g7h8' }).success,
+    ).toBe(true);
+    expect(
+      changePasswordBody.safeParse({ currentPassword: 'x', newPassword: 'short-pass-123' }).success,
+    ).toBe(false);
+    expect(changePasswordBody.safeParse({ currentPassword: 'x', newPassword: ok }).success).toBe(true);
+  });
+  it('strength hint: short < okay < good < strong, passphrases score well', () => {
+    expect(passwordStrength('abc').score).toBe(0);
+    expect(passwordStrength('abc').hint).toMatch(/13 more/);
+    expect(passwordStrength('aaaaaaaaaaaaaaaaaaaa').score).toBe(1); // long but repetitive
+    expect(passwordStrength('sixteenletters12').score).toBeLessThanOrEqual(2);
+    expect(passwordStrength(ok).label).toBe('Strong');
   });
 });
