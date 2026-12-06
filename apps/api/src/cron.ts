@@ -1,0 +1,28 @@
+import type { Env } from './env';
+import { photoKeys } from './lib/db';
+
+export const PENDING_PHOTO_TTL_MS = 24 * 3_600_000;
+export const LOGIN_FAILURE_TTL_MS = 3_600_000;
+
+/** Hourly: purge abandoned upload slots (rows + R2 objects) and stale login failures. */
+export async function housekeeping(env: Env, now = new Date()) {
+  const cutoff = new Date(now.getTime() - PENDING_PHOTO_TTL_MS).toISOString();
+  const stale = await env.DB.prepare(
+    "SELECT id, r2_key_base AS base FROM photos WHERE status = 'pending' AND created_at < ?",
+  )
+    .bind(cutoff)
+    .all<{ id: string; base: string }>();
+  for (const p of stale.results) {
+    await env.BUCKET.delete(photoKeys(p.base)); // before the row: if this throws, the row stays and the next run retries
+    await env.DB.prepare("DELETE FROM photos WHERE id = ? AND status = 'pending'").bind(p.id).run();
+  }
+  const failures = await env.DB.prepare('DELETE FROM login_failures WHERE at < ?')
+    .bind(new Date(now.getTime() - LOGIN_FAILURE_TTL_MS).toISOString())
+    .run();
+  return { pendingPhotosDeleted: stale.results.length, loginFailuresDeleted: failures.meta.changes ?? 0 };
+}
+
+export async function runScheduled(cron: string, env: Env) {
+  if (cron === '0 * * * *') await housekeeping(env);
+  // '*/5 * * * *' (pending rebuild) is wired in step 8
+}

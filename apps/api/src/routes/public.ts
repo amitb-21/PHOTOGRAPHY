@@ -5,16 +5,20 @@ import { coverFrom, mediaBase, publicPhoto } from '../lib/media';
 /** Read-only content for the static build and for client fetches. Published/visible rows only; never admin fields. */
 export const publicApi = new Hono<{ Bindings: Env }>();
 
-// Short shared cache: the site is rebuilt on change, and this keeps repeat build/preview fetches off D1.
+// Browsers may reuse a response for 60 s. The Astro build sends `Cache-Control: no-cache` and then always gets
+// `no-store`, so a build can never bake in stale content.
 publicApi.use('*', async (c, next) => {
   await next();
-  if (c.res.status === 200) c.res.headers.set('Cache-Control', 'public, max-age=60');
+  if (c.res.status !== 200) return;
+  const wantsFresh =
+    /no-cache|no-store/i.test(c.req.header('Cache-Control') ?? '') || c.req.header('Pragma') === 'no-cache';
+  c.res.headers.set('Cache-Control', wantsFresh ? 'no-store' : 'public, max-age=60');
 });
 
 const STORY_COLS = `
   s.id, s.title, s.slug, s.venue, s.event_date AS eventDate, s.description, s.featured,
   c.slug AS categorySlug, c.name AS categoryName,
-  (SELECT COUNT(*) FROM photos p WHERE p.story_id = s.id) AS photoCount,
+  (SELECT COUNT(*) FROM photos p WHERE p.story_id = s.id AND p.status = 'ready') AS photoCount,
   cp.id AS pid, cp.width AS pw, cp.height AS ph, cp.alt AS palt`;
 
 // Cover = chosen photo if it belongs to the story, else the first photo by order.
@@ -22,8 +26,8 @@ const STORY_FROM = `
   FROM stories s
   JOIN categories c ON c.id = s.category_id
   LEFT JOIN photos cp ON cp.id = COALESCE(
-    (SELECT id FROM photos WHERE id = s.cover_photo_id AND story_id = s.id),
-    (SELECT id FROM photos WHERE story_id = s.id ORDER BY sort_order, created_at LIMIT 1))
+    (SELECT id FROM photos WHERE id = s.cover_photo_id AND story_id = s.id AND status = 'ready'),
+    (SELECT id FROM photos WHERE story_id = s.id AND status = 'ready' ORDER BY sort_order, created_at LIMIT 1))
   WHERE s.published = 1 AND c.visible = 1`;
 
 interface StoryRow {
@@ -61,7 +65,7 @@ publicApi.get('/site', async (c) => {
     `SELECT studio_name AS studioName, tagline, address, phone, email, whatsapp, instagram,
             about_title AS aboutTitle, about_body AS aboutBody, maps_url AS mapsUrl,
             p.id AS pid, p.width AS pw, p.height AS ph, p.alt AS palt
-       FROM settings st LEFT JOIN photos p ON p.id = st.about_photo_id WHERE st.id = 1`,
+       FROM settings st LEFT JOIN photos p ON p.id = st.about_photo_id AND p.status = 'ready' WHERE st.id = 1`,
   ).first<Record<string, string | number | null>>();
   if (!s) return c.json({ error: { code: 'not_found', message: 'Not found' } }, 404);
   const { pid, pw, ph, palt, ...rest } = s;
@@ -111,7 +115,7 @@ publicApi.get('/stories/:slug', async (c) => {
   if (!row) return c.json({ error: { code: 'not_found', message: 'Story not found' } }, 404);
   const [photos, videos] = await c.env.DB.batch<Record<string, unknown>>([
     c.env.DB.prepare(
-      'SELECT id, width, height, alt FROM photos WHERE story_id = ? ORDER BY sort_order, created_at',
+      "SELECT id, width, height, alt FROM photos WHERE story_id = ? AND status = 'ready' ORDER BY sort_order, created_at",
     ).bind(row.id),
     c.env.DB.prepare(
       'SELECT id, provider, url, title FROM videos WHERE story_id = ? ORDER BY sort_order',

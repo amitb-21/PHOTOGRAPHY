@@ -6,6 +6,12 @@ Customers never log in. Admin must log in for every change.
 
 Auth: **public** (no auth) · **turnstile** (public + Turnstile token + rate limit) · **admin** (session cookie) · **pin** (gallery PIN session).
 
+## Caching rules
+
+- **Admin endpoints:** always `Cache-Control: no-store` (including 401/403 answers).
+- **Live endpoints** (later phases: `/api/prices`, `/api/availability`, `/api/estimate`, `/api/bookings/*`): always `Cache-Control: no-store`.
+- **`GET /api/public/*`** (content): `Cache-Control: public, max-age=60` for browsers. **The Astro build must never get a cached response:** the build-time fetcher sends the request header `Cache-Control: no-cache`, and the API then answers `no-store`. Any new build-time fetch must do the same.
+
 ## Public
 
 | Method | Path | Auth | Purpose |
@@ -68,8 +74,9 @@ Over limit → `429 rate_limited` with `Retry-After`.
 | Cancellations | `GET /api/admin/cancellations`, `POST /api/admin/bookings/:id/cancel` `{ refundAmount, reason }` (approve request or direct cancel; releases days), `POST /api/admin/bookings/:id/cancel-decline` |
 | Refunds | `GET /api/admin/refunds?status`, `POST /api/admin/refunds/:id/mark-refunded` `{ method, utr }` |
 | Reschedule | `GET /api/admin/reschedules`, `POST /api/admin/bookings/:id/reschedule` `{ days[] }` (atomic swap), `POST /api/admin/reschedules/:id/decline` |
-| Portfolio | CRUD `categories`, `stories`, `photos` (`POST /api/admin/photos` registers uploaded keys), `videos`, `testimonials`; `POST /api/admin/reorder` `{ table, ids[] }` |
-| Uploads | `PUT /api/admin/uploads/:photoBase/:size` (`photoBase` = 21-char nanoid chosen by the browser, `size` = 640, 1280 or 2048; the server builds the key `photos/<photoBase>-<size>.webp`, streams the body to R2, checks type and size ≤ 15 MB, and refuses to overwrite an existing key unless it is a retry of the same upload session) |
+| Portfolio | CRUD `categories`, `stories`, `videos`, `testimonials` (`GET/POST /<table>`, `PUT/DELETE /<table>/:id`; stories also `GET /stories/:id` with photos and `PATCH /stories/:id` `{ published?, featured? }`); `POST /api/admin/reorder` `{ table, ids[] }` (tables whitelisted; unknown ids → 404). New slugs are generated from the name/title and made unique; an explicit clashing slug is `409 slug_taken`. A category with stories cannot be deleted (`409 category_not_empty`: hide it instead). Deleting a story or photo also deletes its R2 objects. A story's cover must be one of its own ready photos |
+| Photos | Three steps, server-issued slots: **1.** `POST /api/admin/photos/pending` `{ storyId? }` → `{ base, sizes }` (creates a `photos` row with status `pending`; `base` is a 21-char nanoid and the photo id). **2.** `PUT /api/admin/uploads/:photoBase/:size` per size. **3.** `POST /api/admin/photos/:base/complete` `{ width, height, alt }` → status `ready`, appended to the story's order (409 `uploads_incomplete` unless all three sizes exist in R2). `GET /api/admin/photos?storyId`, `PUT /api/admin/photos/:id` `{ storyId?, alt }` (move/rename), `DELETE /api/admin/photos/:id`. Pending and unregistered photos are never shown publicly or in admin lists |
+| Uploads | `PUT /api/admin/uploads/:photoBase/:size` (`size` = 640, 1280 or 2048). Only works while the photo is `pending` (**overwriting is allowed while pending: that is a retry**); once `ready` → `409 already_registered`; unknown slot → 404. Requires `Content-Type: image/webp` (415), a `Content-Length` (411) of at most 15 MB (413). The server builds the key `photos/<photoBase>-<size>.webp` and streams the body to R2. Hourly cron deletes `pending` rows older than 24 h together with their R2 objects |
 | Auth recovery | `POST /api/admin/auth/password-reset/request` `{ email }` (always `200`, never says whether the email exists), `POST /api/admin/auth/password-reset/confirm` `{ token, newPassword }` (single use, 30 min, ends all sessions) |
 | Packages | CRUD `tiers`, `teams`, `packages`, `addons`, `date-blocks` |
 | Enquiries | `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:id` |

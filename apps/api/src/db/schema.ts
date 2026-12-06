@@ -125,9 +125,14 @@ export const photos = sqliteTable(
     height: integer('height').notNull(),
     alt: text('alt').notNull().default(''),
     sortOrder: integer('sort_order').notNull().default(0),
+    /** 'pending' = slot issued, uploads allowed; 'ready' = registered, uploads refused. Pending rows older than 24 h are purged. */
+    status: text('status').notNull().default('ready'),
     createdAt: createdAt(),
   },
-  (t) => [index('photos_story_idx').on(t.storyId, t.sortOrder)],
+  (t) => [
+    index('photos_story_idx').on(t.storyId, t.sortOrder),
+    index('photos_status_idx').on(t.status, t.createdAt),
+  ],
 );
 
 export const videos = sqliteTable(

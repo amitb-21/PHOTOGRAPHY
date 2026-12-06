@@ -5,7 +5,9 @@ import {
   changePasswordBody,
   passwordStrength,
   loginBody,
-  photoRegisterInput,
+  photoCompleteInput,
+  pendingPhotoInput,
+  storyPatch,
   reorderBody,
   resetConfirmBody,
   settingsInput,
@@ -52,10 +54,17 @@ describe('portfolio', () => {
     expect(categoryInput.safeParse({ name: 'Haldi', slug: 'Bad Slug' }).success).toBe(false);
     expect(categoryInput.parse({ name: 'Haldi' }).visible).toBe(true);
   });
-  it('photo registration validates base and size bounds', () => {
-    expect(photoRegisterInput.safeParse({ base: ID, width: 2048, height: 1365 }).success).toBe(true);
-    expect(photoRegisterInput.safeParse({ base: 'short', width: 2048, height: 1365 }).success).toBe(false);
-    expect(photoRegisterInput.safeParse({ base: ID, width: 0, height: 10 }).success).toBe(false);
+  it('photo slots: pending needs only an optional story; complete validates size bounds', () => {
+    expect(pendingPhotoInput.safeParse({}).success).toBe(true);
+    expect(pendingPhotoInput.safeParse({ storyId: ID }).success).toBe(true);
+    expect(pendingPhotoInput.safeParse({ storyId: 'nope' }).success).toBe(false);
+    expect(photoCompleteInput.parse({ width: 2048, height: 1365 }).alt).toBe('');
+    expect(photoCompleteInput.safeParse({ width: 0, height: 10 }).success).toBe(false);
+    expect(photoCompleteInput.safeParse({ width: 2048.5, height: 10 }).success).toBe(false);
+  });
+  it('story patch needs at least one known field', () => {
+    expect(storyPatch.safeParse({ published: true }).success).toBe(true);
+    expect(storyPatch.safeParse({}).success).toBe(false);
   });
   it('upload sizes are limited to the three web sizes', () => {
     expect(uploadSize.safeParse('1280').success).toBe(true);

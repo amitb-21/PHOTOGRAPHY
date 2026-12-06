@@ -66,9 +66,10 @@ export const storyInput = z.object({
   published: z.boolean().default(false),
   featured: z.boolean().default(false),
 });
-export const photoRegisterInput = z.object({
-  storyId: id.nullish(),
-  base: photoBase,
+/** Step 1 of an upload: the server issues a slot (photos row, status 'pending') and returns its base id. */
+export const pendingPhotoInput = z.object({ storyId: id.nullish() });
+/** Step 3: after the three sizes are uploaded, register dimensions and alt text; the photo becomes 'ready'. */
+export const photoCompleteInput = z.object({
   width: z.number().int().min(1).max(10000),
   height: z.number().int().min(1).max(10000),
   alt: text(200).default(''),
@@ -77,6 +78,10 @@ export const photoUpdateInput = z.object({
   storyId: id.nullish(),
   alt: text(200),
 });
+export const storyPatch = z
+  .object({ published: z.boolean(), featured: z.boolean() })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'nothing to change');
 export const videoInput = z
   .object({
     storyId: id.nullish(),
@@ -136,7 +141,7 @@ export const settingsInput = z.object({
 export type LoginBody = z.infer<typeof loginBody>;
 export type CategoryInput = z.infer<typeof categoryInput>;
 export type StoryInput = z.infer<typeof storyInput>;
-export type PhotoRegisterInput = z.infer<typeof photoRegisterInput>;
+export type PhotoCompleteInput = z.infer<typeof photoCompleteInput>;
 export type VideoInput = z.infer<typeof videoInput>;
 export type TestimonialInput = z.infer<typeof testimonialInput>;
 export type SettingsInput = z.infer<typeof settingsInput>;
