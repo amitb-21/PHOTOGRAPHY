@@ -12,12 +12,14 @@ test.describe('prefers-reduced-motion: reduce', () => {
         if (document.querySelector('.intro__flash, #intro-cover')) w.__flashSeen = true;
       }).observe(document, { childList: true, subtree: true });
     });
-    await page.goto('/');
+    await page.goto('/demo');
     await expect(page.locator('.hero__title')).toBeVisible();
     await page.evaluate(() => new Promise((r) => setTimeout(r, 300))); // let any (wrongly) scheduled motion show up
     await expect(page.locator('#intro-cover')).toHaveCount(0);
     await expect(page.locator('.intro__flash')).toHaveCount(0);
-    expect(await page.evaluate(() => (window as unknown as { __flashSeen: boolean }).__flashSeen)).toBe(false);
+    expect(await page.evaluate(() => (window as unknown as { __flashSeen: boolean }).__flashSeen)).toBe(
+      false,
+    );
     await expect(page.locator('html')).not.toHaveClass(/lenis/);
     await expect(page.locator('.hero__img')).toHaveCSS('filter', 'none');
     await expect(page.locator('.hero__title')).toBeVisible();
@@ -26,7 +28,9 @@ test.describe('prefers-reduced-motion: reduce', () => {
     await expect(page.locator('[data-prints]')).not.toHaveClass(/is-table|is-pile/);
     await expect(page.locator('.vf-cursor')).toHaveCount(0);
     // No reveal filters on any photo, without even scrolling to them
-    const filtered = await page.locator('.grid__item img').evaluateAll((imgs) => imgs.filter((i) => getComputedStyle(i).filter !== 'none').length);
+    const filtered = await page
+      .locator('.grid__item img')
+      .evaluateAll((imgs) => imgs.filter((i) => getComputedStyle(i).filter !== 'none').length);
     expect(filtered).toBe(0);
     // Booking: instant swap, no petals
     await page.locator('#booking').scrollIntoViewIfNeeded();

@@ -37,7 +37,11 @@ export function initTheme() {
       .then(() => {
         root.animate(
           { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-          { duration: 600, easing: 'cubic-bezier(.23,1,.32,1)', pseudoElement: '::view-transition-new(root)' },
+          {
+            duration: 600,
+            easing: 'cubic-bezier(.23,1,.32,1)',
+            pseudoElement: '::view-transition-new(root)',
+          },
         );
       })
       .catch(() => {});

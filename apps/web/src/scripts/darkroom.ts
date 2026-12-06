@@ -39,7 +39,11 @@ export function initDarkroom() {
       gsap.fromTo(
         img,
         { yPercent: -5 },
-        { yPercent: 5, ease: 'none', scrollTrigger: { trigger: fig, start: 'top bottom', end: 'bottom top', scrub: true } },
+        {
+          yPercent: 5,
+          ease: 'none',
+          scrollTrigger: { trigger: fig, start: 'top bottom', end: 'bottom top', scrub: true },
+        },
       );
     });
   }

@@ -82,7 +82,9 @@ for (const [i, p] of photos.entries()) {
   const sunR = Math.min(w, h) * (0.07 + r() * 0.04);
   let bokeh = '';
   for (let k = 0; k < 16; k++) {
-    const bx = r() * w, by = r() * h * 0.75, br = Math.min(w, h) * (0.015 + r() * 0.05);
+    const bx = r() * w,
+      by = r() * h * 0.75,
+      br = Math.min(w, h) * (0.015 + r() * 0.05);
     bokeh += `<circle cx="${bx.toFixed(0)}" cy="${by.toFixed(0)}" r="${br.toFixed(0)}" fill="#fff" opacity="${(0.04 + r() * 0.1).toFixed(2)}"/>`;
   }
   const groundY = h * 0.84;

@@ -6,7 +6,10 @@ export const formatINR = (paise: number) => inr.format(paise / 100);
 /** Event days are YYYY-MM-DD strings (IST calendar days) - never go through toISOString(). */
 export function formatDay(day: string) {
   const [y, m, d] = day.split('-').map(Number);
-  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(Date.UTC(y, m - 1, d)),
-  );
+  return new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y, m - 1, d)));
 }

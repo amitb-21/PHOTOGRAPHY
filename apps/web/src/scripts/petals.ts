@@ -2,8 +2,20 @@ import { gsap } from 'gsap';
 import { phoneMQ, reducedMotion } from './lib';
 
 interface Particle {
-  x: number; y: number; vy: number; sway: number; swayRate: number; phase: number;
-  rot: number; spin: number; flip: number; flipRate: number; size: number; color: string; kind: 'petal' | 'fleck'; delay: number;
+  x: number;
+  y: number;
+  vy: number;
+  sway: number;
+  swayRate: number;
+  phase: number;
+  rot: number;
+  spin: number;
+  flip: number;
+  flipRate: number;
+  size: number;
+  color: string;
+  kind: 'petal' | 'fleck';
+  delay: number;
 }
 
 const PETAL_COLORS = ['#f59e0b', '#f97316', '#fbbf24', '#ea8a0c', '#fb923c'];
@@ -52,7 +64,10 @@ export function petals() {
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     let alive = 0;
     for (const p of parts) {
-      if (t < p.delay) { alive++; continue; }
+      if (t < p.delay) {
+        alive++;
+        continue;
+      }
       p.y += p.vy * dt;
       p.rot += p.spin * dt;
       p.flip += p.flipRate * dt;

@@ -8,14 +8,24 @@ const SLATS = 7;
 const FLASH_MAX = 0.3;
 
 declare global {
-  interface Window { __introTaken?: boolean }
+  interface Window {
+    __introTaken?: boolean;
+  }
 }
 
 function seen() {
-  try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; }
+  try {
+    return sessionStorage.getItem(KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 function markSeen() {
-  try { sessionStorage.setItem(KEY, '1'); } catch { /* ignore */ }
+  try {
+    sessionStorage.setItem(KEY, '1');
+  } catch {
+    /* ignore */
+  }
 }
 
 /**
@@ -84,17 +94,23 @@ export function runIntro({ force = false } = {}): Promise<void> {
       // Shutter: flash, then slats open from the centre outward
       .to(flash, { opacity: FLASH_MAX, duration: 0.07, ease: 'none' }, 0.88)
       .to(flash, { opacity: 0, duration: 0.3, ease: 'power2.out' })
-      .to(slats, {
-        scaleY: 0,
-        duration: 0.42,
-        ease: 'power3.inOut',
-        stagger: { each: 0.05, from: 'center' },
-        transformOrigin: (i: number) => (i < mid ? '50% 0%' : i > mid ? '50% 100%' : '50% 50%'),
-      }, 0.92)
+      .to(
+        slats,
+        {
+          scaleY: 0,
+          duration: 0.42,
+          ease: 'power3.inOut',
+          stagger: { each: 0.05, from: 'center' },
+          transformOrigin: (i: number) => (i < mid ? '50% 0%' : i > mid ? '50% 100%' : '50% 50%'),
+        },
+        0.92,
+      )
       .to([vf, ...reads], { opacity: 0, duration: 0.2 }, 0.92);
     if (phoneMQ.matches) tl.timeScale(1.3);
 
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') done(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') done();
+    };
     window.addEventListener('keydown', onKey);
     root.addEventListener('click', done);
     skip.focus({ preventScroll: true });

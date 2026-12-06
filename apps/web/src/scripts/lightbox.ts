@@ -79,8 +79,16 @@ export function initLightbox() {
     gsap.to(bg, { opacity: 1, duration: 0.3, ease: 'power2.out' });
     gsap.to(controls, { opacity: 1, duration: 0.25, delay: 0.2, ease: 'power2.out' });
     gsap.to(frame, {
-      x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.55, ease: 'expo.out',
-      onComplete: () => { anim = 'idle'; gsap.set(frame, { clearProps: 'transform' }); },
+      x: 0,
+      y: 0,
+      scaleX: 1,
+      scaleY: 1,
+      duration: 0.55,
+      ease: 'expo.out',
+      onComplete: () => {
+        anim = 'idle';
+        gsap.set(frame, { clearProps: 'transform' });
+      },
     });
   }
 
@@ -107,9 +115,20 @@ export function initLightbox() {
     gsap.set(frame, { clearProps: 'opacity' });
     gsap.to([bg, ...controls], { opacity: 0, duration: viaKey ? 0.2 : 0.3, ease: 'power2.out' });
     if (onScreen) {
-      F.fit(frame, target, { scale: true, duration: viaKey ? KEY_TOTAL : 0.45, ease: 'power3.inOut', onComplete: finishClose });
+      F.fit(frame, target, {
+        scale: true,
+        duration: viaKey ? KEY_TOTAL : 0.45,
+        ease: 'power3.inOut',
+        onComplete: finishClose,
+      });
     } else {
-      gsap.to(frame, { opacity: 0, scale: 0.96, duration: 0.25, ease: 'power2.out', onComplete: finishClose });
+      gsap.to(frame, {
+        opacity: 0,
+        scale: 0.96,
+        duration: 0.25,
+        ease: 'power2.out',
+        onComplete: finishClose,
+      });
     }
   }
 
@@ -126,13 +145,26 @@ export function initLightbox() {
     anim = 'nav';
     // Exit is quicker and subtler than the enter (small fixed offset, ease-out both ways)
     gsap.to(frame, {
-      x: -24 * dir, opacity: 0, duration: viaKey ? 0.09 : 0.15, ease: 'power2.out',
+      x: -24 * dir,
+      opacity: 0,
+      duration: viaKey ? 0.09 : 0.15,
+      ease: 'power2.out',
       onComplete() {
         show(index + dir);
-        gsap.fromTo(frame, { x: 24 * dir, opacity: 0 }, {
-          x: 0, opacity: 1, duration: viaKey ? KEY_TOTAL - 0.09 : 0.25, ease: 'power2.out',
-          onComplete: () => { anim = 'idle'; gsap.set(frame, { clearProps: 'transform,opacity' }); },
-        });
+        gsap.fromTo(
+          frame,
+          { x: 24 * dir, opacity: 0 },
+          {
+            x: 0,
+            opacity: 1,
+            duration: viaKey ? KEY_TOTAL - 0.09 : 0.25,
+            ease: 'power2.out',
+            onComplete: () => {
+              anim = 'idle';
+              gsap.set(frame, { clearProps: 'transform,opacity' });
+            },
+          },
+        );
       },
     });
   }
@@ -148,12 +180,16 @@ export function initLightbox() {
   prevBtn.addEventListener('click', () => go(-1));
   nextBtn.addEventListener('click', () => go(1));
   bg.addEventListener('click', () => void close());
-  stage.addEventListener('click', (e) => { if (e.target === stage) void close(); });
+  stage.addEventListener('click', (e) => {
+    if (e.target === stage) void close();
+  });
 
   document.addEventListener('keydown', (e) => {
     if (!isOpen) return;
-    if (e.key === 'Escape') { e.preventDefault(); void close(true); }
-    else if (e.key === 'ArrowRight') go(1, true);
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      void close(true);
+    } else if (e.key === 'ArrowRight') go(1, true);
     else if (e.key === 'ArrowLeft') go(-1, true);
     else if (e.key === 'Tab') {
       const f = [closeBtn, prevBtn, nextBtn];
@@ -165,14 +201,25 @@ export function initLightbox() {
   });
 
   // Swipe
-  let sx = 0, sy = 0, tracking = false;
-  stage.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; tracking = true; });
+  let sx = 0,
+    sy = 0,
+    tracking = false;
+  stage.addEventListener('pointerdown', (e) => {
+    sx = e.clientX;
+    sy = e.clientY;
+    tracking = true;
+  });
   stage.addEventListener('pointerup', (e) => {
     if (!tracking) return;
     tracking = false;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
+    const dx = e.clientX - sx,
+      dy = e.clientY - sy;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1);
   });
-  stage.addEventListener('pointercancel', () => { tracking = false; });
-  addEventListener('resize', () => { if (isOpen && anim === 'idle') fit(); });
+  stage.addEventListener('pointercancel', () => {
+    tracking = false;
+  });
+  addEventListener('resize', () => {
+    if (isOpen && anim === 'idle') fit();
+  });
 }

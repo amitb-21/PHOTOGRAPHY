@@ -2,7 +2,7 @@ import { expect, type Page, type ConsoleMessage } from '@playwright/test';
 
 /** Load the page and wait until the intro (if any) is gone and the hero has locked focus. */
 export async function ready(page: Page) {
-  await page.goto('/');
+  await page.goto('/demo');
   await expect(page.locator('#intro-cover')).toHaveCount(0, { timeout: 10_000 });
   await expect(page.locator('[data-readout]')).toContainText('LOCK', { timeout: 10_000 });
 }
@@ -19,6 +19,9 @@ export function collectErrors(page: Page) {
 }
 
 /** Resolve after the next painted frame (instead of arbitrary sleeps). */
-export const frame = (page: Page) => page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+export const frame = (page: Page) =>
+  page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  );
 
 export const GOLD = 'rgb(212, 188, 138)';

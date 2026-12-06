@@ -15,13 +15,17 @@ test.describe('Phase 0 demo page', () => {
   });
 
   test('shutter intro runs, then is skipped once per session', async ({ page, hasTouch }) => {
-    await page.goto('/', { waitUntil: 'commit' }); // don't wait for load: the intro can finish before slow engines fire it
+    await page.goto('/demo', { waitUntil: 'commit' }); // don't wait for load: the intro can finish before slow engines fire it
     // waitFor reacts the moment the element exists (a polling count assertion can miss a 1.6 s intro on a loaded machine)
     await page.waitForFunction(() => document.querySelectorAll('.intro__slats i').length === 7); // immediate, rAF-polled
     await page.getByRole('button', { name: 'Skip intro' }).waitFor({ state: 'visible' });
     // Skip: Esc on desktop, tap on the Skip button on touch
     // force: skip Playwright's "stable" wait (the page is busy animating); if the intro already ended on its own, the next assertion still holds
-    if (hasTouch) await page.getByRole('button', { name: 'Skip intro' }).tap({ force: true, timeout: 3_000 }).catch(() => {});
+    if (hasTouch)
+      await page
+        .getByRole('button', { name: 'Skip intro' })
+        .tap({ force: true, timeout: 3_000 })
+        .catch(() => {});
     else await page.keyboard.press('Escape');
     await expect(page.locator('#intro-cover')).toHaveCount(0, { timeout: 2_000 });
     expect(await page.evaluate(() => sessionStorage.getItem('intro-seen'))).toBe('1');
@@ -32,7 +36,7 @@ test.describe('Phase 0 demo page', () => {
   });
 
   test('intro plays through on its own and "Replay intro" runs it again', async ({ page }) => {
-    await page.goto('/', { waitUntil: 'commit' });
+    await page.goto('/demo', { waitUntil: 'commit' });
     await page.locator('#intro-cover').waitFor({ state: 'attached' });
     await expect(page.locator('#intro-cover')).toHaveCount(0, { timeout: 8_000 });
     const replay = page.getByRole('button', { name: 'Replay intro' });
@@ -52,7 +56,10 @@ test.describe('Phase 0 demo page', () => {
       const read = (el: Element) => {
         const o = Number(getComputedStyle(el).opacity);
         w.__flash.max = Math.max(w.__flash.max, o);
-        if (low && o > 0.05) { w.__flash.peaks++; low = false; }
+        if (low && o > 0.05) {
+          w.__flash.peaks++;
+          low = false;
+        }
         if (o < 0.02) low = true;
       };
       new MutationObserver((records) => {
@@ -62,10 +69,12 @@ test.describe('Phase 0 demo page', () => {
         }
       }).observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
     });
-    await page.goto('/', { waitUntil: 'commit' });
+    await page.goto('/demo', { waitUntil: 'commit' });
     await page.locator('#intro-cover').waitFor({ state: 'attached' });
     await expect(page.locator('#intro-cover')).toHaveCount(0, { timeout: 10_000 });
-    const f = await page.evaluate(() => (window as unknown as { __flash: { max: number; peaks: number } }).__flash);
+    const f = await page.evaluate(
+      () => (window as unknown as { __flash: { max: number; peaks: number } }).__flash,
+    );
     expect(f.max).toBeGreaterThan(0); // it did flash (lower bound is loose: a starved machine renders few frames of a 70 ms peak)
     expect(f.max).toBeLessThanOrEqual(0.3 + 0.005); // never brighter than 30% white
     expect(f.peaks).toBeLessThanOrEqual(1); // never more than one flash
@@ -78,7 +87,11 @@ test.describe('Phase 0 demo page', () => {
     await expect(page.locator('.hero__img')).toHaveCSS('filter', 'none');
   });
 
-  test('carousel: loops with buttons and keys (arc) / swipes (flat)', async ({ page, viewport, browserName }) => {
+  test('carousel: loops with buttons and keys (arc) / swipes (flat)', async ({
+    page,
+    viewport,
+    browserName,
+  }) => {
     await ready(page);
     await page.locator('#stories').scrollIntoViewIfNeeded();
     const isArc = (viewport?.width ?? 0) >= 768;
@@ -103,7 +116,9 @@ test.describe('Phase 0 demo page', () => {
       await page.keyboard.press('ArrowLeft');
       await expect.poll(() => label(page)).toContain('Diya & Karan');
       // Both sides of the arc are filled
-      const visible = await page.locator('.card').evaluateAll((els) => els.filter((e) => (e as HTMLElement).style.visibility !== 'hidden').length);
+      const visible = await page
+        .locator('.card')
+        .evaluateAll((els) => els.filter((e) => (e as HTMLElement).style.visibility !== 'hidden').length);
       expect(visible).toBeGreaterThanOrEqual(7);
     } else {
       await expect(page.locator('.carousel')).not.toHaveClass(/is-arc/);
@@ -116,7 +131,10 @@ test.describe('Phase 0 demo page', () => {
         const pt = (x: number) => [{ x, y, id: 1 }];
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(box.x + 330) });
         for (let i = 1; i <= 12; i++) {
-          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(box.x + 330 - i * 22) });
+          await cdp.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: pt(box.x + 330 - i * 22),
+          });
           await page.waitForTimeout(16);
         }
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -137,7 +155,13 @@ test.describe('Phase 0 demo page', () => {
       await frame(page);
     }
     await expect
-      .poll(() => page.locator('.grid__item img').evaluateAll((imgs) => imgs.filter((i) => getComputedStyle(i).filter !== 'none').length), { timeout: 15_000 })
+      .poll(
+        () =>
+          page
+            .locator('.grid__item img')
+            .evaluateAll((imgs) => imgs.filter((i) => getComputedStyle(i).filter !== 'none').length),
+        { timeout: 15_000 },
+      )
       .toBe(0);
   });
 
@@ -164,7 +188,10 @@ test.describe('Phase 0 demo page', () => {
     await expect(page.locator('.grid__item').nth(1)).toBeFocused();
   });
 
-  test('prints: stepped mouse drag moves a print (desktop) / tap spreads and stacks (phone)', async ({ page, isMobile }) => {
+  test('prints: stepped mouse drag moves a print (desktop) / tap spreads and stacks (phone)', async ({
+    page,
+    isMobile,
+  }) => {
     await ready(page);
     const table = page.locator('[data-prints]');
     await table.scrollIntoViewIfNeeded();
@@ -173,12 +200,16 @@ test.describe('Phase 0 demo page', () => {
       await expect(table).toHaveClass(/is-table/);
       await expect(action).toHaveText('Shuffle prints');
       const b = (await page.locator('.print').first().boundingBox())!;
-      const cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+      const cx = b.x + b.width / 2,
+        cy = b.y + b.height / 2;
       // whichever print is on top at that point is the one we grab
-      const idx = await page.evaluate(([x, y]) => {
-        const hit = document.elementFromPoint(x, y)?.closest('.print');
-        return hit ? Array.from(document.querySelectorAll('.print')).indexOf(hit) : -1;
-      }, [cx, cy]);
+      const idx = await page.evaluate(
+        ([x, y]) => {
+          const hit = document.elementFromPoint(x, y)?.closest('.print');
+          return hit ? Array.from(document.querySelectorAll('.print')).indexOf(hit) : -1;
+        },
+        [cx, cy],
+      );
       expect(idx).toBeGreaterThanOrEqual(0);
       const print = page.locator('.print').nth(idx);
       const before = await print.evaluate((e) => (e as HTMLElement).style.transform);
@@ -196,7 +227,12 @@ test.describe('Phase 0 demo page', () => {
             const t = document.querySelector('[data-prints]')!.getBoundingClientRect();
             return Array.from(document.querySelectorAll('.print')).every((p) => {
               const r = p.getBoundingClientRect();
-              return r.left >= t.left - 1 && r.right <= t.right + 1 && r.top >= t.top - 1 && r.bottom <= t.bottom + 1;
+              return (
+                r.left >= t.left - 1 &&
+                r.right <= t.right + 1 &&
+                r.top >= t.top - 1 &&
+                r.bottom <= t.bottom + 1
+              );
             });
           }),
         )
@@ -244,7 +280,9 @@ test.describe('Phase 0 demo page', () => {
 
   test('no horizontal scroll', async ({ page }) => {
     await ready(page);
-    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
     expect(over).toBeLessThanOrEqual(0);
   });
 
@@ -255,8 +293,14 @@ test.describe('Phase 0 demo page', () => {
       Array.from(document.querySelectorAll<HTMLElement>('a, button'))
         .filter((e) => !e.classList.contains('skip'))
         .map((e) => ({ e, r: e.getBoundingClientRect(), cs: getComputedStyle(e) }))
-        .filter(({ r, cs }) => r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && (r.width < 43.5 || r.height < 43.5))
-        .map(({ e, r }) => `${e.className || e.tagName}:${e.textContent?.trim().slice(0, 20)} ${Math.round(r.width)}x${Math.round(r.height)}`),
+        .filter(
+          ({ r, cs }) =>
+            r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && (r.width < 43.5 || r.height < 43.5),
+        )
+        .map(
+          ({ e, r }) =>
+            `${e.className || e.tagName}:${e.textContent?.trim().slice(0, 20)} ${Math.round(r.width)}x${Math.round(r.height)}`,
+        ),
     );
     expect(small).toEqual([]);
   });

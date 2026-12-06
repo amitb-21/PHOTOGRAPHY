@@ -19,7 +19,10 @@ export function initPrints() {
   const rand = gsap.utils.random;
 
   async function mountTable() {
-    const [{ Draggable }, { InertiaPlugin }] = await Promise.all([import('gsap/Draggable'), import('gsap/InertiaPlugin')]);
+    const [{ Draggable }, { InertiaPlugin }] = await Promise.all([
+      import('gsap/Draggable'),
+      import('gsap/InertiaPlugin'),
+    ]);
     if (phoneMQ.matches || cleanup) return;
     gsap.registerPlugin(Draggable, InertiaPlugin);
     table!.classList.add('is-table');
@@ -37,10 +40,14 @@ export function initPrints() {
       const rows = Math.ceil(prints.length / cols);
       const order = gsap.utils.shuffle([...prints]);
       order.forEach((el, k) => {
-        const c = k % cols, r = Math.floor(k / cols);
+        const c = k % cols,
+          r = Math.floor(k / cols);
         const cellW = (W - pw) / (cols - 1 || 1);
         const cellH = (H - ph) / (rows - 1 || 1);
-        const x = Math.max(M, Math.min(W - pw - M, c * cellW + rand(-cellW * 0.25, cellW * 0.25) + (r % 2 ? cellW * 0.2 : 0)));
+        const x = Math.max(
+          M,
+          Math.min(W - pw - M, c * cellW + rand(-cellW * 0.25, cellW * 0.25) + (r % 2 ? cellW * 0.2 : 0)),
+        );
         const y = Math.max(M, Math.min(H - ph - M, r * cellH + rand(-cellH * 0.2, cellH * 0.2)));
         const vars = { x, y, rotation: rand(-10, 10), zIndex: ++z };
         if (animate) gsap.to(el, { ...vars, duration: 0.7, ease: 'power3.out', delay: k * 0.035 });
@@ -57,10 +64,22 @@ export function initPrints() {
       allowContextMenu: true,
       onPress() {
         this.target.style.zIndex = String(++z);
-        gsap.to(this.target, { scale: 1.05, rotation: `+=${rand(-2, 2)}`, duration: 0.2, ease: 'power2.out', filter: 'drop-shadow(0 14px 14px rgba(0,0,0,.35))' });
+        gsap.to(this.target, {
+          scale: 1.05,
+          rotation: `+=${rand(-2, 2)}`,
+          duration: 0.2,
+          ease: 'power2.out',
+          filter: 'drop-shadow(0 14px 14px rgba(0,0,0,.35))',
+        });
       },
       onRelease() {
-        gsap.to(this.target, { scale: 1, duration: 0.3, ease: 'power2.out', filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))', clearProps: 'filter' });
+        gsap.to(this.target, {
+          scale: 1,
+          duration: 0.3,
+          ease: 'power2.out',
+          filter: 'drop-shadow(0 0 0 rgba(0,0,0,0))',
+          clearProps: 'filter',
+        });
       },
     });
 
@@ -94,7 +113,11 @@ export function initPrints() {
       gsap.set(table, { height: spread ? rows * (ph + gap) : 360 });
       prints.forEach((el, k) => {
         const vars = spread
-          ? { x: (k % cols) * (pw + gap) + (W - (pw * cols + gap)) / 2, y: Math.floor(k / cols) * (ph + gap), rotation: k % 2 ? 2 : -2 }
+          ? {
+              x: (k % cols) * (pw + gap) + (W - (pw * cols + gap)) / 2,
+              y: Math.floor(k / cols) * (ph + gap),
+              rotation: k % 2 ? 2 : -2,
+            }
           : { x: (W - pw) / 2 + rand(-14, 14), y: 60 + rand(-10, 10), rotation: rand(-9, 9) };
         if (animate) gsap.to(el, { ...vars, duration: 0.6, ease: 'power3.out', delay: k * 0.03 });
         else gsap.set(el, vars);
@@ -106,7 +129,10 @@ export function initPrints() {
     place(false);
     prints.forEach((el, k) => gsap.set(el, { zIndex: k }));
 
-    const toggle = () => { spread = !spread; place(true); };
+    const toggle = () => {
+      spread = !spread;
+      place(true);
+    };
     btn!.addEventListener('click', toggle);
     table!.addEventListener('click', toggle);
     cleanup = () => {

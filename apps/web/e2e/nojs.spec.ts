@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('JavaScript disabled', () => {
   test('headline, photos and booking numbers are visible', async ({ page }, info) => {
-    await page.goto('/');
+    await page.goto('/demo');
     await expect(page.locator('h1')).toBeVisible();
     await expect(page.locator('h1')).toContainText('Stories told in the light');
     await expect(page.locator('#intro-cover')).toHaveCount(0);

@@ -25,7 +25,11 @@ export function initHero() {
     gsap.fromTo(
       img,
       { yPercent: 0 },
-      { yPercent: 8, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } },
+      {
+        yPercent: 8,
+        ease: 'none',
+        scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true },
+      },
     );
     if (!phoneMQ.matches) {
       const grain = qs('.hero__grain');
@@ -74,11 +78,26 @@ export function initHero() {
       .to(img, { filter: 'blur(0px)', scale: 1, duration: 0.7, ease: 'power3.out' })
       .to(vf, { scale: 1, x: 0, duration: 0.35, ease: 'back.out(3)' }, '<')
       .to(vf, { color: GOLD, duration: 0.2 }, '<0.05')
-      .call(() => {
-        if (readout) readout.textContent = 'AF-S ● LOCK';
-      }, [], '<0.1')
+      .call(
+        () => {
+          if (readout) readout.textContent = 'AF-S ● LOCK';
+        },
+        [],
+        '<0.1',
+      )
       .to(split!.lines, { yPercent: 0, duration: 0.9, stagger: 0.12, ease: 'power4.out' }, '-=0.45')
-      .to(rest, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.1, ease: 'power2.out', clearProps: 'transform,opacity,visibility' }, '-=0.6');
+      .to(
+        rest,
+        {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.7,
+          stagger: 0.1,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity,visibility',
+        },
+        '-=0.6',
+      );
   }
 
   return { play };
