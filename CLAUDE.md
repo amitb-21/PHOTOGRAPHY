@@ -98,6 +98,6 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 ## Current status
 
 - Phase 0 done (on `main`, tag `phase-0-demo`).
-- Phase 1 built and tested **locally** on branch `phase-1`, not merged, awaiting owner review (2026-12-07). Playwright: 265 passed, 3 skipped, 1 flaky on Chrome, Firefox, WebKit, emulated Pixel 7 and iPhone 14, reduced motion and JS off, with axe on every page and admin screen. Published story appears on the locally rebuilt site in about 12 s. Lighthouse mobile (local): performance 84–94, accessibility 100, best practices 100, LCP ≤ 1.2 s.
+- Phase 1 built and tested **locally** on branch `phase-1`, not merged, awaiting owner review (2026-12-07). Playwright (last full run): 2 failures in desktop Firefox ("Page crashed", cause not yet found), otherwise passing, on Chrome, Firefox, WebKit, emulated Pixel 7 and iPhone 14, reduced motion and JS off, with axe on every page and admin screen. Published story appears on the locally rebuilt site in about 12 s. Lighthouse mobile (local, fonts self-hosted): performance 100, accessibility 100, best practices 100, LCP ≤ 1.2 s.
 - Not tested: real phones, live site, deployed CPU, real email. See `docs/NEEDS_OWNER_ACCOUNT.md`.
 - Do not start Phase 2 or merge to `main` until approved.
