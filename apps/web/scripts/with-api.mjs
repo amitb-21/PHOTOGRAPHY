@@ -29,7 +29,10 @@ const run = (args, opts = {}) =>
 
 rmSync(state, { recursive: true, force: true });
 if (!existsSync(distDir)) mkdirSync(distDir, { recursive: true }); // wrangler needs the assets folder to exist
-const mig = run(['wrangler', 'd1', 'migrations', 'apply', 'studio', '--local', '--persist-to', state]);
+// no keyboard input: in a terminal window wrangler would stop and ask before applying
+const mig = run(['wrangler', 'd1', 'migrations', 'apply', 'studio', '--local', '--persist-to', state], {
+  stdio: ['ignore', 'inherit', 'inherit'],
+});
 if (mig.status !== 0) process.exit(mig.status ?? 1);
 
 // With STACK_SEED=1: a local admin with a random one-off password, then placeholder content once the API is up.
