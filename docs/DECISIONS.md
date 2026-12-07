@@ -80,6 +80,7 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | 4 | `!important` in reduced-motion CSS | Kept as a safety net; JS also skips the motion |
 | 5 | Card hinge easing | Booking-card flip keeps ease-in on its first half (a physical hinge) |
 | 6 | Intro flash | Exactly one flash, never brighter than 30% white opacity, and the flash layer is not created at all under `prefers-reduced-motion`. Covered by Playwright (`smoke.spec.ts`, `reduced.spec.ts`) |
+| 7 | Intro time limit | The intro is removed after 3 s of real time even if the browser delivers no animation frames (it normally takes 1.2–1.5 s). Added after a flaky test showed the overlay could only end on an animation frame |
 
 ## Phase 1 decisions (2026-12-06)
 

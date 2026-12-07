@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, frame, ready, GOLD } from './helpers';
+import { collectErrors, frame, freezeClock, ready, GOLD } from './helpers';
 
 const label = (page: Page) => page.locator('.card[aria-current]').getAttribute('aria-label');
 
@@ -15,17 +15,13 @@ test.describe('Phase 0 demo page', () => {
   });
 
   test('shutter intro runs, then is skipped once per session', async ({ page, hasTouch }) => {
-    await page.goto('/demo', { waitUntil: 'commit' }); // don't wait for load: the intro can finish before slow engines fire it
-    // waitFor reacts the moment the element exists (a polling count assertion can miss a 1.6 s intro on a loaded machine)
-    await page.waitForFunction(() => document.querySelectorAll('.intro__slats i').length === 7); // immediate, rAF-polled
+    await freezeClock(page); // the intro cannot end on its own, so what we see below is the skip working
+    await page.goto('/demo');
+    await expect(page.locator('.intro__slats i')).toHaveCount(7);
     await page.getByRole('button', { name: 'Skip intro' }).waitFor({ state: 'visible' });
     // Skip: Esc on desktop, tap on the Skip button on touch
-    // force: skip Playwright's "stable" wait (the page is busy animating); if the intro already ended on its own, the next assertion still holds
-    if (hasTouch)
-      await page
-        .getByRole('button', { name: 'Skip intro' })
-        .tap({ force: true, timeout: 3_000 })
-        .catch(() => {});
+    // force: with the clock frozen there are no frames for Playwright's "stable" wait
+    if (hasTouch) await page.getByRole('button', { name: 'Skip intro' }).tap({ force: true });
     else await page.keyboard.press('Escape');
     await expect(page.locator('#intro-cover')).toHaveCount(0, { timeout: 2_000 });
     expect(await page.evaluate(() => sessionStorage.getItem('intro-seen'))).toBe('1');
@@ -33,6 +29,18 @@ test.describe('Phase 0 demo page', () => {
     // Once per session: a reload shows no intro
     await page.reload();
     await expect(page.locator('#intro-cover')).toHaveCount(0);
+  });
+
+  test('intro still ends if the browser stops delivering animation frames', async ({ page }) => {
+    // Frames stop as soon as the intro builds itself, as on a starved or throttled device.
+    await page.addInitScript(() => {
+      const raf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) => (document.querySelector('.intro__slats') ? 0 : raf(cb));
+    });
+    await page.goto('/demo', { waitUntil: 'commit' });
+    await page.locator('#intro-cover').waitFor({ state: 'attached' });
+    await expect(page.locator('#intro-cover')).toHaveCount(0, { timeout: 6_000 });
+    await expect(page.locator('html')).not.toHaveClass(/lenis-stopped/);
   });
 
   test('intro plays through on its own and "Replay intro" runs it again', async ({ page }) => {
@@ -47,8 +55,9 @@ test.describe('Phase 0 demo page', () => {
   });
 
   test('intro flash is a single flash, at most 30% white', async ({ page }) => {
-    // Record every opacity value written to the flash layer (a MutationObserver sees each GSAP tick,
-    // so a loaded machine with few animation frames cannot make us miss the peak)
+    // Record every opacity value written to the flash layer (a MutationObserver sees each GSAP tick).
+    // The clock is stepped by hand, so every frame of the intro is rendered however busy the machine is.
+    await freezeClock(page);
     await page.addInitScript(() => {
       const w = window as unknown as { __flash: { max: number; peaks: number } };
       w.__flash = { max: 0, peaks: 0 };
@@ -69,13 +78,14 @@ test.describe('Phase 0 demo page', () => {
         }
       }).observe(document, { subtree: true, attributes: true, attributeFilter: ['style'] });
     });
-    await page.goto('/demo', { waitUntil: 'commit' });
-    await page.locator('#intro-cover').waitFor({ state: 'attached' });
-    await expect(page.locator('#intro-cover')).toHaveCount(0, { timeout: 10_000 });
+    await page.goto('/demo');
+    await expect(page.locator('.intro__slats i')).toHaveCount(7);
+    for (let ms = 0; ms < 2000; ms += 20) await page.clock.runFor(20);
+    await expect(page.locator('#intro-cover')).toHaveCount(0);
     const f = await page.evaluate(
       () => (window as unknown as { __flash: { max: number; peaks: number } }).__flash,
     );
-    expect(f.max).toBeGreaterThan(0); // it did flash (lower bound is loose: a starved machine renders few frames of a 70 ms peak)
+    expect(f.max).toBeGreaterThan(0.2); // it did flash
     expect(f.max).toBeLessThanOrEqual(0.3 + 0.005); // never brighter than 30% white
     expect(f.peaks).toBeLessThanOrEqual(1); // never more than one flash
   });

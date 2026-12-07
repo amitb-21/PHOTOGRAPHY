@@ -6,6 +6,8 @@ const KEY = 'intro-seen';
 const SLATS = 7;
 /** One soft flash, never brighter than 30% white (DECISIONS.md: motion). Not created at all under reduced motion. */
 const FLASH_MAX = 0.3;
+/** Hard limit in real time. The timeline only advances on animation frames, and a starved browser may not send any. */
+const MAX_MS = 3000;
 
 declare global {
   interface Window {
@@ -77,6 +79,7 @@ export function runIntro({ force = false } = {}): Promise<void> {
     const done = () => {
       if (finished) return;
       finished = true;
+      window.clearTimeout(cap);
       window.removeEventListener('keydown', onKey);
       tl.kill();
       root.remove();
@@ -84,6 +87,7 @@ export function runIntro({ force = false } = {}): Promise<void> {
       resolve();
     };
 
+    const cap = window.setTimeout(done, MAX_MS);
     const tl = gsap.timeline({ onComplete: done });
     // Readouts and brackets appear
     tl.from(vf, { scale: 1.35, opacity: 0, duration: 0.45, ease: 'power3.out' })

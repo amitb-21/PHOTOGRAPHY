@@ -25,3 +25,9 @@ export const frame = (page: Page) =>
   );
 
 export const GOLD = 'rgb(212, 188, 138)';
+
+/** Freeze the page's clock (timers, animation frames, performance.now) so a 1.5 s animation cannot outrun the test. */
+export async function freezeClock(page: Page) {
+  await page.clock.install({ time: new Date('2027-01-01T00:00:00Z') });
+  await page.clock.pauseAt(new Date('2027-01-01T00:00:01Z'));
+}
