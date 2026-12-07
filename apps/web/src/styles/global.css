@@ -1230,3 +1230,96 @@ html.has-vf .carousel.is-arc .carousel__track {
     --vf-w: min(68vw, 320px);
   }
 }
+
+/* ---------- Effects round 1 ---------- */
+/* Featured arc: only the card in the middle shows its words. */
+.carousel.is-arc .story-card__title,
+.carousel.is-arc .story-card__meta {
+  text-align: center;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+.carousel.is-arc [aria-current='true'] :is(.story-card__title, .story-card__meta) {
+  opacity: 1;
+}
+.carousel__nav button[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Story cover, and the card-to-cover morph between pages */
+.story-cover {
+  margin-top: 24px;
+}
+.story-cover img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--surface);
+  view-transition-name: story-cover;
+}
+@media (min-width: 700px) {
+  .story-cover img {
+    aspect-ratio: 16 / 9;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+::view-transition-group(story-cover),
+::view-transition-group(switch-pill) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+::view-transition-old(story-cover),
+::view-transition-new(story-cover) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Photos / Films switch */
+.switch {
+  display: inline-flex;
+  margin: 0 0 20px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.switch a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 112px;
+  min-height: 44px;
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+  transition: transform 150ms ease-out;
+}
+.switch a:active {
+  transform: scale(0.97);
+}
+.switch a[aria-current='true'] {
+  color: var(--on-accent);
+}
+.switch a[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  border-radius: inherit;
+  view-transition-name: switch-pill;
+}
+.switch a span {
+  position: relative;
+}
+.switch + .cat-nav {
+  margin-top: 0;
+}

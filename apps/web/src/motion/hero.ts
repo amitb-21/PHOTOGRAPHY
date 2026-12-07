@@ -18,7 +18,7 @@ export function initHero() {
   const title = qs('.hero__title');
   const readout = qs('[data-readout]');
   const rest = gsap.utils.toArray<HTMLElement>('.hero .eyebrow, .hero__sub, .hero__cta');
-  if (!hero || !img || !vf || !title) return { play() {} };
+  if (!hero || !img || !vf || !title) return { prime() {}, play() {} };
 
   // Parallax on scroll (both layouts). Not part of the intro, so it's wired even for the static case below.
   if (!reducedMotion) {
@@ -100,5 +100,9 @@ export function initHero() {
       );
   }
 
-  return { play };
+  const prime = () => {
+    if (!reducedMotion) arm();
+  };
+
+  return { prime, play };
 }

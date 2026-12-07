@@ -1,9 +1,10 @@
 ---
+import '@fontsource/caveat/latin-500.css';
 import { whatsappUrl } from '@studio/shared';
 import Base from '../layouts/Base.astro';
 import StoryCard from '../components/StoryCard.astro';
 import { api, getSite } from '../lib/site';
-import { storyCount } from '../lib/view';
+import { printsFrom, storyCount } from '../lib/view';
 
 const [site, categories, stories, testimonials] = await Promise.all([
   getSite(),
@@ -14,10 +15,13 @@ const [site, categories, stories, testimonials] = await Promise.all([
 const featured = stories.filter((s) => s.featured).slice(0, 10);
 const shown = featured.length ? featured : stories.slice(0, 6);
 const hero = shown.find((s) => s.cover)?.cover ?? null;
+// Prints on the table: a few photos from the featured stories, captioned with the place.
+const details = await Promise.all(shown.map((s) => api.story(s.slug)));
+const prints = printsFrom(details);
 const wa = whatsappUrl(site.whatsapp, `Hi ${site.studioName}, I'd like to check a date.`);
 ---
 
-<Base site={site} preload={hero ? { src: hero.src, srcset: hero.srcset, sizes: '100vw' } : undefined}>
+<Base site={site} intro preload={hero ? { src: hero.src, srcset: hero.srcset, sizes: '100vw' } : undefined}>
   <section class="hero hero--page" aria-labelledby="hero-title">
     {hero && (
       <img
@@ -68,20 +72,60 @@ const wa = whatsappUrl(site.whatsapp, `Hi ${site.studioName}, I'd like to check 
       <div class="wrap">
         <h2 id="featured-title">Recent celebrations</h2>
       </div>
-      <div class="carousel">
+      <div
+        class="carousel"
+        data-carousel
+        data-noun="story"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Featured stories"
+      >
         <ul class="carousel__track story-row">
           {shown.map((s) => (
             <li class="card">
-              <StoryCard story={s} sizes="(min-width: 600px) 300px, 72vw" />
+              <StoryCard story={s} sizes="(min-width: 600px) 320px, 72vw" />
             </li>
           ))}
         </ul>
+        <p class="sr-only" aria-live="polite" data-carousel-status></p>
       </div>
     </section>
   ) : (
     <section class="section">
       <div class="wrap empty">
         <p>Our stories are being added. Message us and we will send you recent work.</p>
+      </div>
+    </section>
+  )}
+
+  {prints.length >= 4 && (
+    <section class="section section--table" aria-labelledby="moments-title">
+      <div class="wrap">
+        <h2 id="moments-title">Moments</h2>
+        <p class="lede" data-prints-hint>
+          A few prints from recent celebrations.
+        </p>
+        <p class="prints__actions">
+          <button type="button" class="btn btn--ghost" data-prints-action hidden>
+            Spread prints
+          </button>
+        </p>
+        <div class="prints" data-prints>
+          {prints.map((p) => (
+            <figure class="print">
+              <img
+                src={p.src}
+                width={p.width}
+                height={p.height}
+                alt={p.alt}
+                loading="lazy"
+                decoding="async"
+                draggable="false"
+              />
+              <figcaption>{p.caption}</figcaption>
+            </figure>
+          ))}
+        </div>
       </div>
     </section>
   )}

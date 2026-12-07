@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Film from '../components/Film.astro';
+import ViewSwitch from '../components/ViewSwitch.astro';
 import { api, getSite } from '../lib/site';
 
 const [site, videos] = await Promise.all([getSite(), api.videos()]);
@@ -10,6 +11,7 @@ const [site, videos] = await Promise.all([getSite(), api.videos()]);
   <section class="section section--page">
     <div class="wrap">
       <h1 class="page-title">Films</h1>
+      <ViewSwitch current="films" />
       {videos.length > 0 ? (
         <div class="films">
           {videos.map((v) => (

@@ -1,4 +1,11 @@
+import { initCarousel } from '../scripts/carousel';
+import { runIntro } from '../scripts/intro';
+import { initPrints } from '../scripts/prints';
 import { initHero } from './hero';
 
-/** Home page: focus-pull hero. The shutter intro is Phase 5; until then the hero plays on load. */
-void initHero().play();
+/** Home page: shutter intro (once per visit), focus-pull hero, arc of stories, prints on a table. */
+const hero = initHero();
+if (document.getElementById('intro-cover')) hero.prime();
+void runIntro().then(() => hero.play());
+initCarousel();
+initPrints();

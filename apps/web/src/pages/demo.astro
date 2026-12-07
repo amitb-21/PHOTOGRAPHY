@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import IntroCover from '../components/IntroCover.astro';
 import '@fontsource/caveat/latin-500.css';
 import headingFont from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2?url';
 import { photos, stories, prints, effects } from '../data/photos';
@@ -32,27 +33,7 @@ const hero = photos[0];
     </script>
   </head>
   <body>
-    <!-- Intro cover: created by JS so the page is never hidden without JS. Removed by the intro module,
-         or by this failsafe if the module never loads. -->
-    <script is:inline>
-      /* eslint-disable no-var, no-empty, @typescript-eslint/no-unused-vars -- ES5 on purpose: runs before any bundle */
-      (function () {
-        try {
-          if (sessionStorage.getItem('intro-seen')) return;
-          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        } catch (e) {
-          return;
-        }
-        var c = document.createElement('div');
-        c.id = 'intro-cover';
-        c.setAttribute('aria-hidden', 'true');
-        c.style.cssText = 'position:fixed;inset:0;z-index:1000;background:#0A0A0B';
-        document.body.appendChild(c);
-        setTimeout(function () {
-          if (c.parentNode && !window.__introTaken) c.remove();
-        }, 4000);
-      })();
-    </script>
+    <IntroCover />
 
     <a class="skip" href="#main">
       Skip to content

@@ -8,9 +8,9 @@ const UNDEVELOPED = 'brightness(2.4) sepia(1) contrast(0.55) blur(8px)';
 const DEVELOPED = 'brightness(1) sepia(0) contrast(1) blur(0px)';
 
 /** Darkroom reveal: each photo develops from overexposed/sepia/soft to sharp, staggered. Inner parallax on desktop. */
-export function initDarkroom() {
+export function initDarkroom({ selector = '.grid__item', parallax = true } = {}) {
   if (reducedMotion) return;
-  const items = qsa('.grid__item');
+  const items = qsa(selector);
   const imgs = items.map((el) => el.querySelector('img')!).filter(Boolean);
 
   gsap.set(imgs, { filter: UNDEVELOPED });
@@ -31,7 +31,7 @@ export function initDarkroom() {
       }),
   });
 
-  if (!phoneMQ.matches) {
+  if (parallax && !phoneMQ.matches) {
     items.forEach((fig) => {
       const img = fig.querySelector('img');
       if (!img) return;

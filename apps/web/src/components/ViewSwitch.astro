@@ -1,0 +1,16 @@
+---
+// Quick way between the two kinds of work. The pill slides across on navigation (view transition, CSS only).
+const { current } = Astro.props as { current: 'photos' | 'films' };
+const options = [
+  { key: 'photos', label: 'Photos', href: '/portfolio/' },
+  { key: 'films', label: 'Films', href: '/films/' },
+];
+---
+
+<nav class="switch" aria-label="Photos or films">
+  {options.map((o) => (
+    <a href={o.href} aria-current={current === o.key ? 'true' : undefined}>
+      <span>{o.label}</span>
+    </a>
+  ))}
+</nav>

@@ -20,9 +20,16 @@ export async function getStaticPaths() {
 const { more } = Astro.props as { more: PublicStory[] };
 const [site, story] = await Promise.all([getSite(), api.story(Astro.params.slug!)]);
 const meta = storyWhereWhen(story);
+const coverSizes = '(min-width: 1240px) 1200px, 100vw';
 ---
 
-<Base site={site} title={story.title} description={meta} current="portfolio">
+<Base
+  site={site}
+  title={story.title}
+  description={meta}
+  current="portfolio"
+  preload={story.cover ? { src: story.cover.src, srcset: story.cover.srcset, sizes: coverSizes } : undefined}
+>
   <article class="section section--page">
     <div class="wrap">
       <p class="crumb">
@@ -30,6 +37,19 @@ const meta = storyWhereWhen(story);
       </p>
       <h1 class="page-title">{story.title}</h1>
       {meta && <p class="lead">{meta}</p>}
+      {story.cover && (
+        <div class="story-cover">
+          <img
+            src={story.cover.src}
+            srcset={story.cover.srcset}
+            sizes={coverSizes}
+            width={story.cover.width}
+            height={story.cover.height}
+            alt=""
+            fetchpriority="high"
+          />
+        </div>
+      )}
       {story.description && paragraphs(story.description).map((p) => <p>{p}</p>)}
 
       {story.photos.length > 0 ? (

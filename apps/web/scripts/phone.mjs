@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Try the site and the dashboard from a phone on the same network (for example the phone's own hotspot).
 //   pnpm --filter web phone          Ctrl+C or closing the window stops it
+// SEED_PHOTOS=<folder> shows your own test pictures instead of the placeholder art (see seed.mjs).
 // Starts a throwaway local stack with placeholder content on all network interfaces, plus the rebuild watcher.
 // LOCAL TESTING ONLY: anyone on that network can reach it, including the dev routes, so use a network you trust.
 import { spawnSync } from 'node:child_process';

@@ -17,6 +17,10 @@ export function initCarousel() {
   const status = qs('[data-carousel-status]');
   if (!root || !track || reducedMotion) return;
   const cards = qsa('.card', track);
+  if (cards.length < 3) return;
+  const noun = root.dataset.noun ?? 'wedding';
+  const nameOf = (c: HTMLElement) =>
+    c.getAttribute('aria-label') ?? c.querySelector('h3')?.textContent?.trim() ?? '';
   let teardown: (() => void) | null = null;
 
   async function mount() {
@@ -33,12 +37,16 @@ export function initCarousel() {
     const aborter = new AbortController();
     const dummy = document.createElement('div');
     let spacing = 0;
-    let pos = 0; // fractional index at the centre
+    // A ring needs enough cards that none jumps across in sight; with fewer, the arc has two ends.
+    const loop = n >= 7;
+    const start = loop ? 0 : Math.floor((n - 1) / 2);
+    let pos = start; // fractional index at the centre
     let drift = 0;
     let active = -1;
 
     // Looping ring: pos is unbounded, each card sits at its wrapped offset from the centre.
-    const wrap = (d: number) => ((((d + n / 2) % n) + n) % n) - n / 2;
+    const wrap = (d: number) => (loop ? ((((d + n / 2) % n) + n) % n) - n / 2 : d);
+    const within = (i: number) => (loop ? i : Math.max(0, Math.min(n - 1, i)));
 
     function measure() {
       spacing = Math.max(150, Math.min(300, track!.clientWidth * 0.24));
@@ -71,7 +79,8 @@ export function initCarousel() {
         cards.forEach((c, i) =>
           i === idx ? c.setAttribute('aria-current', 'true') : c.removeAttribute('aria-current'),
         );
-        if (status) status.textContent = `${cards[idx].getAttribute('aria-label')}, ${idx + 1} of ${n}`;
+        if (status) status.textContent = `${nameOf(cards[idx])}, ${idx + 1} of ${n}`;
+        updateEnds?.(idx);
       }
     }
 
@@ -80,8 +89,9 @@ export function initCarousel() {
       render();
     };
 
+    let updateEnds: ((idx: number) => void) | null = null;
     measure();
-    gsap.set(dummy, { x: 0 });
+    gsap.set(dummy, { x: -start * spacing });
 
     const drag = Draggable.create(dummy, {
       type: 'x',
@@ -89,19 +99,40 @@ export function initCarousel() {
       inertia: true,
       minimumMovement: 5,
       allowContextMenu: true,
-      snap: { x: (v: number) => Math.round(v / spacing) * spacing },
+      snap: { x: (v: number) => -within(Math.round(-v / spacing)) * spacing },
+      bounds: loop ? undefined : { minX: -(n - 1) * spacing, maxX: 0 },
       onDrag: sync,
       onThrowUpdate: sync,
-      onClick(e: Event) {
-        const card = (e.target as HTMLElement).closest<HTMLElement>('.card');
-        if (card) goTo(Math.round(pos) + Math.round(wrap(cards.indexOf(card) - pos)));
-      },
     })[0];
+
+    const bring = (card: HTMLElement, duration?: number) =>
+      goTo(Math.round(pos) + Math.round(wrap(cards.indexOf(card) - pos)), duration);
+    // A click on a side card brings it to the middle; only the middle one follows its link.
+    track!.addEventListener(
+      'click',
+      (e) => {
+        const card = (e.target as HTMLElement).closest<HTMLElement>('.card');
+        if (!card || card.getAttribute('aria-current') === 'true') return;
+        e.preventDefault();
+        e.stopPropagation();
+        bring(card);
+      },
+      { capture: true, signal: aborter.signal },
+    );
+    // Tabbing to a card turns the arc to it, so the focused link is never off to the side.
+    track!.addEventListener(
+      'focusin',
+      (e) => {
+        const card = (e.target as HTMLElement).closest<HTMLElement>('.card');
+        if (card?.matches(':has(:focus-visible)')) bring(card, KEY_DURATION);
+      },
+      { signal: aborter.signal },
+    );
 
     // Pointer/buttons settle in 0.6 s; arrow keys are capped at 0.25 s (DECISIONS.md: motion)
     function goTo(i: number, duration = 0.6) {
       gsap.to(dummy, {
-        x: -i * spacing,
+        x: -within(i) * spacing,
         duration,
         ease: 'power3.out',
         overwrite: true,
@@ -115,12 +146,20 @@ export function initCarousel() {
     const nav = document.createElement('div');
     nav.className = 'carousel__nav';
     nav.innerHTML =
-      '<button type="button" aria-label="Previous wedding"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
-      '<button type="button" aria-label="Next wedding"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+      `<button type="button" aria-label="Previous ${noun}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` +
+      `<button type="button" aria-label="Next ${noun}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
     root!.appendChild(nav);
     const [prev, next] = nav.querySelectorAll('button');
     prev.addEventListener('click', () => step(-1));
     next.addEventListener('click', () => step(1));
+    if (!loop) {
+      // aria-disabled, not disabled: the button keeps focus at the end of the arc
+      updateEnds = (idx) => {
+        prev.setAttribute('aria-disabled', String(idx === 0));
+        next.setAttribute('aria-disabled', String(idx === n - 1));
+      };
+      updateEnds(start);
+    }
     track!.addEventListener(
       'keydown',
       (e) => {
@@ -150,6 +189,7 @@ export function initCarousel() {
     function onResize() {
       measure();
       const idx = Math.round(pos);
+      if (!loop) drag.applyBounds({ minX: -(n - 1) * spacing, maxX: 0 });
       gsap.set(dummy, { x: -idx * spacing });
       drag.update();
       sync();

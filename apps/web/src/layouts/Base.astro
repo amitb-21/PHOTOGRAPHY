@@ -5,6 +5,7 @@ import type { PublicSite } from '@studio/shared';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import ContactButtons from '../components/ContactButtons.astro';
+import IntroCover from '../components/IntroCover.astro';
 
 interface Props {
   site: PublicSite;
@@ -14,8 +15,10 @@ interface Props {
   current?: string;
   /** Preload the first (largest) image of the page. */
   preload?: { src: string; srcset: string; sizes: string };
+  /** Shutter intro on this page (the page script must run it). */
+  intro?: boolean;
 }
-const { site, title, description, current, preload } = Astro.props;
+const { site, title, description, current, preload, intro } = Astro.props;
 const pageTitle = title ? `${title} — ${site.studioName}` : site.studioName;
 const desc = description || site.tagline;
 ---
@@ -52,6 +55,7 @@ const desc = description || site.tagline;
     <slot name="head" />
   </head>
   <body>
+    {intro && <IntroCover />}
     <a class="skip" href="#main">
       Skip to content
     </a>

@@ -1,0 +1,24 @@
+---
+// Placed first in <body>: covers the first paint so the page does not flash before the shutter intro.
+// Removed by scripts/intro.ts, or by this failsafe if the module never loads.
+---
+
+<script is:inline>
+  /* eslint-disable no-var, no-empty, @typescript-eslint/no-unused-vars -- ES5 on purpose: runs before any bundle */
+  (function () {
+    try {
+      if (sessionStorage.getItem('intro-seen')) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    } catch (e) {
+      return;
+    }
+    var c = document.createElement('div');
+    c.id = 'intro-cover';
+    c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:fixed;inset:0;z-index:1000;background:#0A0A0B';
+    document.body.appendChild(c);
+    setTimeout(function () {
+      if (c.parentNode && !window.__introTaken) c.remove();
+    }, 4000);
+  })();
+</script>

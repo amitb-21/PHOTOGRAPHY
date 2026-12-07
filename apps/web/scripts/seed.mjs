@@ -2,7 +2,9 @@
 // Fills a LOCAL stack with placeholder content, through the real admin API (same upload flow as the browser).
 //   node scripts/seed.mjs http://127.0.0.1:8787     (needs SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD)
 // Used by with-api.mjs when STACK_SEED is set. Placeholder artwork from public/art; no real people.
-import { readFileSync } from 'node:fs';
+// SEED_PHOTOS=<folder> uses the .jpg/.png/.webp files in it instead, for judging the look on a local stack.
+// Keep that folder outside the repo: those pictures are never committed.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -16,6 +18,16 @@ if (!base || !email || !password) {
 }
 const art = resolve(dirname(fileURLToPath(import.meta.url)), '../public/art');
 let cookie = '';
+
+const folder = process.env.SEED_PHOTOS;
+const own =
+  folder && existsSync(folder)
+    ? readdirSync(folder)
+        .filter((f) => /.(jpe?g|png|webp)$/i.test(f))
+        .sort()
+        .map((f) => resolve(folder, f))
+    : [];
+if (folder && !own.length) throw new Error(`SEED_PHOTOS: no .jpg, .png or .webp files in ${folder}`);
 
 async function call(method, path, { json, body, type } = {}) {
   const headers = { Origin: base };
@@ -34,14 +46,17 @@ async function call(method, path, { json, body, type } = {}) {
 }
 
 const rendered = new Map();
-/** The three web sizes of one placeholder, as WebP. */
+/** The three web sizes of one picture, as WebP. */
 async function sizes(n) {
   if (rendered.has(n)) return rendered.get(n);
-  const svg = readFileSync(resolve(art, `p${String(n).padStart(2, '0')}.svg`));
+  const source = own.length
+    ? readFileSync(own[(n - 1) % own.length])
+    : readFileSync(resolve(art, `p${String(n).padStart(2, '0')}.svg`));
   const out = [];
   let dim;
   for (const w of [640, 1280, 2048]) {
-    const { data, info } = await sharp(svg, { density: 144 })
+    const { data, info } = await sharp(source, own.length ? {} : { density: 144 })
+      .rotate() // honour the camera's orientation tag
       .resize({ width: w, height: w, fit: 'inside' })
       .webp({ quality: 72 })
       .toBuffer({ resolveWithObject: true });
@@ -138,4 +153,8 @@ await call('PUT', '/settings', {
     mapsUrl: 'https://maps.google.com/?q=Bhubaneswar',
   },
 });
-console.log('[seed] placeholder content added');
+console.log(
+  own.length
+    ? `[seed] content added using ${own.length} photos from ${folder}`
+    : '[seed] placeholder content added',
+);
