@@ -100,6 +100,9 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | Rebuild | Debounce rule and atomic claim as in ARCHITECTURE.md; manual "Rebuild site" endpoint, 3 per minute |
 | Category delete | Refused while it has stories (hide it instead). Photos and stories are hard-deleted with their R2 objects |
 | Local email | `EMAIL_MODE=log`: mails go to a stub outbox (`/api/dev/outbox`); production uses Resend |
+| Public pages | Home headline is the studio tagline. Featured stories show up to 10, or the latest 6 if none is featured. Unknown URLs get a 404 page |
+| Films | Click-to-load: no YouTube/Vimeo request until the visitor presses play (YouTube via the no-cookie host). No third-party thumbnails; without JavaScript the tile is a plain link |
+| Local sample content | `STACK_SEED=1 pnpm --filter web build:local` fills a throwaway local stack with clearly-labelled placeholder content through the real admin API |
 
 ## Open (ask the user before building the affected part)
 

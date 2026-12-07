@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import { getSite } from '../lib/site';
+import { paragraphs } from '../lib/view';
+
+const site = await getSite();
+const body = paragraphs(site.aboutBody);
+const photo = site.aboutPhoto;
+---
+
+<Base site={site} title="About" current="about">
+  <section class="section section--page">
+    <div class:list={['wrap', photo ? 'about' : 'wrap--narrow']}>
+      <div>
+        <h1 class="page-title">{site.aboutTitle || `About ${site.studioName}`}</h1>
+        {body.length > 0 ? (
+          body.map((p) => <p class="prose">{p}</p>)
+        ) : (
+          <p class="prose">We are still writing this page. Message us and ask anything.</p>
+        )}
+        <p class="actions">
+          <a class="btn" href="/contact/">
+            Contact the studio
+          </a>
+        </p>
+      </div>
+      {photo && (
+        <img
+          class="about__photo"
+          src={photo.src}
+          srcset={photo.srcset}
+          sizes="(min-width: 900px) 40vw, 100vw"
+          width={photo.width}
+          height={photo.height}
+          alt={photo.alt || `${site.studioName} at work`}
+          decoding="async"
+        />
+      )}
+    </div>
+  </section>
+</Base>

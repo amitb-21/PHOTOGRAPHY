@@ -55,6 +55,8 @@ const dir = mkdtempSync(join(tmpdir(), 'admin-'));
 const file = join(dir, 'stmt.sql');
 writeFileSync(file, sql);
 const args = ['wrangler', 'd1', 'execute', 'studio', remote ? '--remote' : '--local', '--file', file];
+// Local stacks (tests, seed) keep their own database folder.
+if (!remote && process.env.WRANGLER_PERSIST_TO) args.push('--persist-to', process.env.WRANGLER_PERSIST_TO);
 const res = spawnSync('pnpm', ['exec', ...args], { stdio: 'inherit', shell: process.platform === 'win32' });
 rmSync(dir, { recursive: true, force: true });
 process.exit(res.status ?? 1);

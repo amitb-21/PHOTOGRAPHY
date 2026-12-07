@@ -2,8 +2,9 @@
 // Runs a command with a throwaway local API available (fresh local D1/R2 in apps/api/.wrangler/stack).
 //   node scripts/with-api.mjs astro build
 // The build reads its content from the API (PUBLIC_API_URL), so a local build needs one running. This starts
-// `wrangler dev`, applies migrations, optionally seeds, runs your command with PUBLIC_API_URL set, and always stops it.
+// `wrangler dev`, applies migrations, seeds when STACK_SEED=1, runs your command with PUBLIC_API_URL set, and always stops it.
 import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,9 +31,23 @@ if (!existsSync(distDir)) mkdirSync(distDir, { recursive: true }); // wrangler n
 const mig = run(['wrangler', 'd1', 'migrations', 'apply', 'studio', '--local', '--persist-to', state]);
 if (mig.status !== 0) process.exit(mig.status ?? 1);
 
-if (process.env.STACK_SEED) {
-  const seed = spawnSync('node', [resolve(here, process.env.STACK_SEED), apiUrl], { stdio: 'inherit' });
-  if (seed.status !== 0) process.exit(seed.status ?? 1);
+// With STACK_SEED=1: a local admin with a random one-off password, then placeholder content once the API is up.
+const seeding = Boolean(process.env.STACK_SEED);
+const seedEnv = {
+  SEED_ADMIN_EMAIL: 'seed@aarambh.test',
+  SEED_ADMIN_PASSWORD: randomBytes(18).toString('base64url'),
+};
+if (seeding) {
+  const admin = spawnSync(
+    'node',
+    [resolve(apiDir, 'scripts/admin.mjs'), 'create', seedEnv.SEED_ADMIN_EMAIL],
+    {
+      cwd: apiDir,
+      stdio: ['ignore', 'ignore', 'inherit'],
+      env: { ...process.env, ADMIN_PASSWORD: seedEnv.SEED_ADMIN_PASSWORD, WRANGLER_PERSIST_TO: state },
+    },
+  );
+  if (admin.status !== 0) process.exit(admin.status ?? 1);
 }
 
 const api = spawn(
@@ -67,11 +82,18 @@ async function waitForApi() {
 
 try {
   await waitForApi();
+  if (seeding) {
+    const seed = spawnSync('node', [resolve(here, 'seed.mjs'), apiUrl], {
+      stdio: 'inherit',
+      env: { ...process.env, ...seedEnv },
+    });
+    if (seed.status !== 0) throw new Error('Seeding failed');
+  }
   const res = spawnSync(cmd[0], cmd.slice(1), {
     cwd: resolve(here, '..'),
     stdio: 'inherit',
     shell: win,
-    env: { ...process.env, PUBLIC_API_URL: apiUrl },
+    env: { ...process.env, ...(seeding ? seedEnv : {}), PUBLIC_API_URL: apiUrl },
   });
   process.exitCode = res.status ?? 1;
 } catch (err) {

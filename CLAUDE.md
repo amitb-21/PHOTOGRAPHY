@@ -61,6 +61,7 @@ A website + admin dashboard for one photography studio in India that shoots wedd
 pnpm install
 pnpm --filter web dev                     # Astro dev server (proxies /api and /media to the local Worker)
 pnpm --filter web build:local             # astro build with a throwaway local API (the build needs PUBLIC_API_URL)
+# add STACK_SEED=1 in front of build:local for placeholder content (local only)
 pnpm --filter api rebuild-watcher         # local stand-in for the Pages deploy hook (port 8788)
 pnpm --filter api admin:create -- <email> # first admin (password from ADMIN_PASSWORD or prompt; min 16 chars)
 pnpm --filter api dev                     # wrangler dev (Hono API, local D1/R2)

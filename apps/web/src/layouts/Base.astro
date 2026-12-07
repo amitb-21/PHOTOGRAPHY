@@ -12,13 +12,13 @@ interface Props {
   /** Header link to mark as the current page: portfolio | films | about | contact */
   current?: string;
   /** Preload the first (largest) image of the page. */
-  preloadImage?: string;
+  preload?: { src: string; srcset: string; sizes: string };
 }
-const { site, title, description, current, preloadImage } = Astro.props;
+const { site, title, description, current, preload } = Astro.props;
 const fonts =
   'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500&family=Caveat:wght@500&display=swap';
 const pageTitle = title ? `${title} — ${site.studioName}` : site.studioName;
-const desc = description ?? site.tagline ?? '';
+const desc = description || site.tagline;
 ---
 
 <!doctype html>
@@ -36,7 +36,15 @@ const desc = description ?? site.tagline ?? '';
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preload" as="style" href={fonts} />
     <link rel="stylesheet" href={fonts} />
-    {preloadImage && <link rel="preload" as="image" href={preloadImage} />}
+    {preload && (
+      <link
+        rel="preload"
+        as="image"
+        href={preload.src}
+        imagesrcset={preload.srcset}
+        imagesizes={preload.sizes}
+      />
+    )}
     <!-- Theme before first paint. Only sets an attribute, never hides content. -->
     <script is:inline>
       /* eslint-disable no-var, no-empty, @typescript-eslint/no-unused-vars -- ES5 on purpose: runs before any bundle */
@@ -60,6 +68,5 @@ const desc = description ?? site.tagline ?? '';
     <script>
       import '../motion/site';
     </script>
-    <slot name="scripts" />
   </body>
 </html>

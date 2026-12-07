@@ -1,0 +1,38 @@
+---
+import type { PublicStory } from '@studio/shared';
+import { storyWhereWhen } from '../lib/view';
+
+interface Props {
+  story: PublicStory;
+  sizes?: string;
+  eager?: boolean;
+  /** Heading level inside the card. */
+  level?: 'h2' | 'h3';
+}
+const {
+  story,
+  sizes = '(min-width: 900px) 33vw, (min-width: 600px) 50vw, 100vw',
+  eager = false,
+  level: H = 'h3',
+} = Astro.props;
+const meta = storyWhereWhen(story);
+---
+
+<a class="story-card" href={`/stories/${story.slug}/`}>
+  <span class="story-card__frame">
+    {story.cover && (
+      <img
+        src={story.cover.src}
+        srcset={story.cover.srcset}
+        sizes={sizes}
+        width={story.cover.width}
+        height={story.cover.height}
+        alt=""
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+      />
+    )}
+  </span>
+  <H class="story-card__title">{story.title}</H>
+  {meta && <p class="story-card__meta">{meta}</p>}
+</a>

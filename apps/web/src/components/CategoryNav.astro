@@ -1,0 +1,24 @@
+---
+import type { PublicCategory } from '@studio/shared';
+
+const { categories, current = '' } = Astro.props as { categories: PublicCategory[]; current?: string };
+---
+
+{categories.length > 0 && (
+  <nav class="cat-nav" aria-label="Portfolio categories">
+    <ul>
+      <li>
+        <a href="/portfolio/" aria-current={current === '' ? 'page' : undefined}>
+          All
+        </a>
+      </li>
+      {categories.map((c) => (
+        <li>
+          <a href={`/portfolio/${c.slug}/`} aria-current={current === c.slug ? 'page' : undefined}>
+            {c.name}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}

@@ -1,0 +1,39 @@
+---
+import Base from '../layouts/Base.astro';
+import Film from '../components/Film.astro';
+import { api, getSite } from '../lib/site';
+
+const [site, videos] = await Promise.all([getSite(), api.videos()]);
+---
+
+<Base site={site} title="Films" current="films">
+  <section class="section section--page">
+    <div class="wrap">
+      <h1 class="page-title">Films</h1>
+      {videos.length > 0 ? (
+        <div class="films">
+          {videos.map((v) => (
+            <div>
+              <Film film={v} />
+              {v.storySlug && (
+                <p class="film__story">
+                  <a href={`/stories/${v.storySlug}/`}>See the photographs</a>
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div class="empty">
+          <p>Our films will appear here soon.</p>
+          <p>
+            <a href="/portfolio/">Browse the photographs</a>
+          </p>
+        </div>
+      )}
+    </div>
+  </section>
+  <script>
+    import '../lib/embed';
+  </script>
+</Base>

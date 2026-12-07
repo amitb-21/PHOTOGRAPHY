@@ -1,18 +1,147 @@
 ---
+import { whatsappUrl } from '@studio/shared';
 import Base from '../layouts/Base.astro';
-import { getSite } from '../lib/site';
+import StoryCard from '../components/StoryCard.astro';
+import { api, getSite } from '../lib/site';
+import { storyCount } from '../lib/view';
 
-const site = await getSite();
+const [site, categories, stories, testimonials] = await Promise.all([
+  getSite(),
+  api.categories(),
+  api.stories(),
+  api.testimonials(),
+]);
+const featured = stories.filter((s) => s.featured).slice(0, 10);
+const shown = featured.length ? featured : stories.slice(0, 6);
+const hero = shown.find((s) => s.cover)?.cover ?? null;
+const wa = whatsappUrl(site.whatsapp, `Hi ${site.studioName}, I'd like to check a date.`);
 ---
 
-<Base site={site}>
-  <section class="section">
-    <div class="wrap">
-      <h1 class="page-title">{site.studioName}</h1>
-      {site.tagline && <p class="lead">{site.tagline}</p>}
-      <p class="muted">
-        Home page content arrives in the next step. <a href="/demo">Motion demo</a>
+<Base site={site} preload={hero ? { src: hero.src, srcset: hero.srcset, sizes: '100vw' } : undefined}>
+  <section class="hero hero--page" aria-labelledby="hero-title">
+    {hero && (
+      <img
+        class="hero__img"
+        src={hero.src}
+        srcset={hero.srcset}
+        sizes="100vw"
+        width={hero.width}
+        height={hero.height}
+        alt=""
+        fetchpriority="high"
+        decoding="async"
+      />
+    )}
+    <div class="hero__shade"></div>
+    <div class="hero__grain" aria-hidden="true"></div>
+    <svg class="vf" viewBox="0 0 400 260" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square">
+        <path d="M12 52V12h40"></path>
+        <path d="M348 12h40v40"></path>
+        <path d="M12 208v40h40"></path>
+        <path d="M348 248h40v-40"></path>
+        <path d="M190 130h20M200 120v20" stroke-width="1.5"></path>
+      </g>
+    </svg>
+    <p class="hero__readout" aria-hidden="true">
+      <span data-readout>AF-C</span> · f/1.8 · 1/250 · ISO 200
+    </p>
+    <div class="hero__copy">
+      <h1 id="hero-title" class="hero__title">
+        {site.tagline || site.studioName}
+      </h1>
+      <p class="hero__cta">
+        <a class="btn" href="/portfolio/">
+          View portfolio
+        </a>
+        {wa && (
+          <a class="btn btn--ghost" href={wa} target="_blank" rel="noopener noreferrer">
+            Check a date on WhatsApp
+          </a>
+        )}
       </p>
     </div>
   </section>
+
+  {shown.length > 0 ? (
+    <section class="section" aria-labelledby="featured-title">
+      <div class="wrap">
+        <h2 id="featured-title">Recent celebrations</h2>
+      </div>
+      <div class="carousel">
+        <ul class="carousel__track story-row">
+          {shown.map((s) => (
+            <li class="card">
+              <StoryCard story={s} sizes="(min-width: 600px) 300px, 72vw" />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  ) : (
+    <section class="section">
+      <div class="wrap empty">
+        <p>Our stories are being added. Message us and we will send you recent work.</p>
+      </div>
+    </section>
+  )}
+
+  {categories.length > 0 && (
+    <section class="section" aria-labelledby="categories-title">
+      <div class="wrap">
+        <h2 id="categories-title">What we photograph</h2>
+        <ul class="cat-list">
+          {categories.map((c) => (
+            <li>
+              <a href={`/portfolio/${c.slug}/`}>
+                <span class="cat-list__name">{c.name}</span>
+                <span class="cat-list__count">{storyCount(c.storyCount)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  {testimonials.length > 0 && (
+    <section class="section" aria-labelledby="words-title">
+      <div class="wrap">
+        <h2 id="words-title">In their words</h2>
+        <div class="quotes">
+          {testimonials.map((t) => (
+            <figure class="quote">
+              <blockquote>
+                <p>{t.text}</p>
+              </blockquote>
+              <figcaption>
+                {t.name}
+                {t.eventType && <span class="muted">, {t.eventType}</span>}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="section closing" aria-labelledby="closing-title">
+    <div class="wrap wrap--narrow">
+      <h2 id="closing-title">Tell us your dates</h2>
+      <p class="lede">Send the days and the venue, and we will tell you whether we are free.</p>
+      <p class="actions">
+        {wa && (
+          <a class="btn" href={wa} target="_blank" rel="noopener noreferrer">
+            Message us on WhatsApp
+          </a>
+        )}
+        <a class="btn btn--ghost" href="/contact/">
+          All contact details
+        </a>
+      </p>
+    </div>
+  </section>
+  <script>
+    import '../motion/home';
+  </script>
 </Base>

@@ -1,0 +1,97 @@
+---
+import type { PublicStory } from '@studio/shared';
+import Base from '../../layouts/Base.astro';
+import Film from '../../components/Film.astro';
+import Lightbox from '../../components/Lightbox.astro';
+import StoryCard from '../../components/StoryCard.astro';
+import { api, getSite } from '../../lib/site';
+import { paragraphs, photoAlt, storyWhereWhen } from '../../lib/view';
+
+export async function getStaticPaths() {
+  const stories = await api.stories();
+  return stories.map((s) => ({
+    params: { slug: s.slug },
+    props: {
+      more: stories.filter((o) => o.category.slug === s.category.slug && o.slug !== s.slug).slice(0, 3),
+    },
+  }));
+}
+
+const { more } = Astro.props as { more: PublicStory[] };
+const [site, story] = await Promise.all([getSite(), api.story(Astro.params.slug!)]);
+const meta = storyWhereWhen(story);
+---
+
+<Base site={site} title={story.title} description={meta} current="portfolio">
+  <article class="section section--page">
+    <div class="wrap">
+      <p class="crumb">
+        <a href={`/portfolio/${story.category.slug}/`}>{story.category.name}</a>
+      </p>
+      <h1 class="page-title">{story.title}</h1>
+      {meta && <p class="lead">{meta}</p>}
+      {story.description && paragraphs(story.description).map((p) => <p>{p}</p>)}
+
+      {story.photos.length > 0 ? (
+        <div class="grid" data-grid>
+          {story.photos.map((p, i) => (
+            <a
+              class="grid__item"
+              href={p.src.replace('-1280.webp', '-2048.webp')}
+              style={`aspect-ratio:${p.width}/${p.height}`}
+              data-title={story.title}
+              aria-label={`Open ${photoAlt(p.alt, story.title, i)}`}
+            >
+              <img
+                src={p.src}
+                srcset={p.srcset}
+                sizes="(min-width: 900px) 33vw, (min-width: 600px) 50vw, 100vw"
+                width={p.width}
+                height={p.height}
+                alt={photoAlt(p.alt, story.title, i)}
+                loading={i < 3 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+            </a>
+          ))}
+        </div>
+      ) : (
+        <div class="empty">
+          <p>Photos for this story are coming soon.</p>
+        </div>
+      )}
+
+      {story.videos.length > 0 && (
+        <section class="story-films" aria-labelledby="films-title">
+          <h2 id="films-title">Films</h2>
+          <div class="films">
+            {story.videos.map((v) => (
+              <Film film={v} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  </article>
+
+  {more.length > 0 && (
+    <section class="section" aria-labelledby="more-title">
+      <div class="wrap">
+        <h2 id="more-title">More {story.category.name.toLowerCase()}</h2>
+        <ul class="stories">
+          {more.map((s) => (
+            <li>
+              <StoryCard story={s} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  {story.photos.length > 0 && <Lightbox />}
+  <script>
+    import '../../motion/gallery';
+    import '../../lib/embed';
+  </script>
+</Base>

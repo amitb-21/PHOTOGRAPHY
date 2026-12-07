@@ -1,0 +1,30 @@
+---
+import { videoEmbedUrl, type PublicVideo } from '@studio/shared';
+
+const { film } = Astro.props as { film: Omit<PublicVideo, 'storySlug'> };
+const embed = videoEmbedUrl(film.provider, film.url);
+const providerName = film.provider === 'youtube' ? 'YouTube' : 'Vimeo';
+---
+
+<figure class="film">
+  <!-- A plain link without JavaScript; with it, the player loads here only when asked (no third-party requests before). -->
+  <a
+    class="film__play"
+    href={film.url}
+    target="_blank"
+    rel="noopener noreferrer"
+    data-embed={embed || undefined}
+    data-title={film.title}
+  >
+    <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" focusable="false">
+      <path d="M8 5.5v13l11-6.5z" fill="currentColor"></path>
+    </svg>
+    <span class="sr-only">Play film: {film.title}</span>
+  </a>
+  <figcaption>
+    <span class="film__title">{film.title}</span>
+    <a href={film.url} target="_blank" rel="noopener noreferrer">
+      Watch on {providerName}
+    </a>
+  </figcaption>
+</figure>
