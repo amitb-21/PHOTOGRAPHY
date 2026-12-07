@@ -34,8 +34,8 @@ describe('upload queue', () => {
     expect(d.put).toHaveBeenCalledTimes(6);
     expect(prepare.mock.calls[0]?.[1]).toBe('Studio');
     expect(saved.mock.calls).toEqual([
-      ['story1', 'slot1'],
-      ['story1', 'slot2'],
+      ['story1', { id: 'slot1', width: prepared.width, height: prepared.height }],
+      ['story1', { id: 'slot2', width: prepared.width, height: prepared.height }],
     ]);
     expect(overallProgress(q.getSnapshot())).toEqual({ done: 2, total: 2, fraction: 1 });
   });

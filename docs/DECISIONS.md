@@ -110,6 +110,8 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | "When is it live?" | After a save the admin reads the rebuild state: "about 2 minutes", or "about 7 minutes" when a build has just started and this change waits for the 5-minute run. Drafts say they are not on the site |
 | Screen during uploads | A Screen Wake Lock is held while uploads run, released when they finish or are cancelled, and taken again when the page becomes visible. Without wake lock support (or if refused) the admin says "Keep this screen on until uploads finish" |
 | End-to-end tests | Run against the local Worker, which serves the built site and the API. Failed attempts keep a trace and screenshot in a folder per run (`apps/web/test-results/runs/<time>/`). Admin tests run one at a time on one shared local database |
+| Fonts (2026-12-07) | Cormorant Garamond, Manrope and Caveat are served from the site itself (`@fontsource`, Latin subset, `swap`, heading font preloaded), not Google Fonts. Reasons: no third-party dependency; faster (Lighthouse mobile performance went from 84–94 to 100 locally); no visitor data sent to Google; removes the font-network cause of flaky page loads in tests |
+| Photo list during uploads | Each uploaded photo is added to the screen from the upload itself; the story is read from the server once when the batch ends, not after every photo |
 
 ## Open (ask the user before building the affected part)
 

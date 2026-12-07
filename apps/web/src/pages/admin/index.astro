@@ -1,5 +1,6 @@
 ---
 import '../../styles/global.css';
+import headingFont from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2?url';
 import App from '../../admin/App';
 // One static shell for the whole dashboard (public/_redirects sends /admin/* here).
 ---
@@ -13,12 +14,7 @@ import App from '../../admin/App';
     <meta name="referrer" content="same-origin" />
     <title>Studio dashboard</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" as="font" type="font/woff2" href={headingFont} crossorigin />
     <script is:inline>
       /* eslint-disable no-var, no-empty, @typescript-eslint/no-unused-vars -- ES5 on purpose: runs before any bundle */
       try {

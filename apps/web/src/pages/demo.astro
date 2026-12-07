@@ -1,12 +1,12 @@
 ---
 import '../styles/global.css';
+import '@fontsource/caveat/latin-500.css';
+import headingFont from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2?url';
 import { photos, stories, prints, effects } from '../data/photos';
 import { TOTAL_PAISE, ADVANCE_PAISE, ADVANCE_PERCENT, EVENT_DAYS } from '../data/booking-demo';
 import { formatDay, formatINR } from '../scripts/format';
 
 const studio = 'Aarambh Studio';
-const fonts =
-  'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500&family=Caveat:wght@500&display=swap';
 const hero = photos[0];
 ---
 
@@ -20,10 +20,7 @@ const hero = photos[0];
     <meta name="robots" content="noindex" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" as="style" href={fonts} />
-    <link rel="stylesheet" href={fonts} />
+    <link rel="preload" as="font" type="font/woff2" href={headingFont} crossorigin />
     <link rel="preload" as="image" href={hero.src} />
     <!-- Theme before first paint. Only sets an attribute, never hides content. -->
     <script is:inline>

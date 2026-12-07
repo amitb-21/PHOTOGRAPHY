@@ -38,6 +38,41 @@ test.describe('public pages', () => {
     await scan(page, '/demo');
   });
 
+  test('fonts come from the site itself: nothing is requested from anyone else', async ({
+    page,
+    baseURL,
+  }) => {
+    const outside: string[] = [];
+    page.on('request', (r) => {
+      if (/^https?:/.test(r.url()) && !r.url().startsWith(baseURL!)) outside.push(r.url());
+    });
+    for (const path of [
+      '/',
+      '/portfolio/',
+      '/stories/anaya-and-rohan/',
+      '/films/',
+      '/about/',
+      '/contact/',
+      '/demo',
+    ]) {
+      await page.goto(path);
+      await expect(page.locator('link[rel="preload"][as="font"]')).toHaveAttribute(
+        'href',
+        /cormorant-garamond-latin-500-normal.*\.woff2$/,
+      );
+      await expect
+        .poll(() =>
+          page.evaluate(async () => {
+            await document.fonts.ready;
+            const loaded = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family);
+            return [...new Set(loaded.map((f) => f.replace(/["']/g, '')))];
+          }),
+        )
+        .toEqual(expect.arrayContaining(['Cormorant Garamond', 'Manrope']));
+    }
+    expect(outside).toEqual([]);
+  });
+
   test('portfolio to category to story; drafts are not published', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: 'View portfolio' }).click();

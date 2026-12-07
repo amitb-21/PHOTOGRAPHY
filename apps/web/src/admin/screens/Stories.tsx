@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'wouter';
 import { storyInput } from '@studio/shared';
 import { api } from '../api';
 import { thumb, useSite } from '../media';
 import { MoveButtons } from '../reorder';
 import { Check, Field, Loading, Submit, Title, useDraft, useFeedback, useFocusError, useLoad } from '../ui';
+import { uploads } from '../upload/browser';
 import { Photos, type Photo } from './Photos';
 
 export type Category = { id: string; name: string; visible: boolean; storyCount: number };
@@ -324,19 +325,40 @@ export function NewStory() {
 }
 
 export function Story({ id }: { id: string }) {
-  const { data, error, reload } = useLoad(async () => {
+  const { data, error, reload, setData } = useLoad(async () => {
     const [story, categories] = await Promise.all([
       api<StoryDetail>('GET', `/stories/${id}`),
       getCategories(),
     ]);
     return { story, categories };
   }, [id]);
+  const changePhotos = useCallback(
+    (change: (photos: Photo[]) => Photo[]) =>
+      setData((d) => d && { ...d, story: { ...d.story, photos: change(d.story.photos) } }),
+    [setData],
+  );
+  // An uploaded photo is added to what is on screen; the story is read again only when the batch is done.
+  const loaded = useRef(false);
+  loaded.current = data !== null;
+  useEffect(
+    () =>
+      uploads.onSaved((storyId, photo) => {
+        if (storyId !== id) return;
+        if (!loaded.current) return void reload(); // still loading: that answer may be older than this photo
+        changePhotos((photos) => [...photos.filter((p) => p.id !== photo.id), { ...photo, alt: '' }]);
+      }),
+    [id, reload, changePhotos],
+  );
   return (
     <>
       <Link className="a-back" href="/">
         ‹ All stories
       </Link>
-      {!data ? <Loading error={error} onRetry={reload} /> : <Editor {...data} reload={reload} />}
+      {!data ? (
+        <Loading error={error} onRetry={reload} />
+      ) : (
+        <Editor {...data} reload={reload} changePhotos={changePhotos} />
+      )}
     </>
   );
 }
@@ -345,10 +367,12 @@ function Editor({
   story,
   categories,
   reload,
+  changePhotos,
 }: {
   story: StoryDetail;
   categories: Category[];
   reload: () => Promise<void>;
+  changePhotos: (change: (photos: Photo[]) => Photo[]) => void;
 }) {
   const [, navigate] = useLocation();
   const { saved, fail, confirm, say } = useFeedback();
@@ -435,7 +459,7 @@ function Editor({
         </button>
       </div>
 
-      <Photos story={story} reload={reload} />
+      <Photos story={story} reload={reload} changePhotos={changePhotos} />
 
       <h2 className="a-subtitle">Details</h2>
       <form

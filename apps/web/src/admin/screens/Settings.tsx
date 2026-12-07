@@ -37,9 +37,9 @@ async function setAboutPhoto(aboutPhotoId: string | null) {
 
 // Registered once, outside the component: the photo is attached even if the owner has left this screen.
 const photoListeners = new Set<(error?: unknown) => void>();
-uploads.onSaved((storyId, photoId) => {
+uploads.onSaved((storyId, photo) => {
   if (storyId !== null) return;
-  setAboutPhoto(photoId).then(
+  setAboutPhoto(photo.id).then(
     () => photoListeners.forEach((l) => l()),
     (err) => photoListeners.forEach((l) => l(err)),
   );

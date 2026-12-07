@@ -27,41 +27,55 @@ import type { StoryDetail } from './Stories';
 
 export type Photo = { id: string; width: number; height: number; alt: string };
 
-export function Photos({ story, reload }: { story: StoryDetail; reload: () => Promise<void> }) {
+export function Photos({
+  story,
+  reload,
+  changePhotos,
+}: {
+  story: StoryDetail;
+  reload: () => Promise<void>;
+  changePhotos: (change: (photos: Photo[]) => Photo[]) => void;
+}) {
   const { saved, fail, confirm } = useFeedback();
   const reorder = useReorder('photos');
-  const [photos, setPhotos] = useState(story.photos);
+  const { photos } = story;
   const [open, setOpen] = useState<string | null>(null);
-  useEffect(() => setPhotos(story.photos), [story.photos]);
 
-  // Show each photo as it lands; announce once when the batch is finished.
-  const added = useRef(0);
   // A yes/no snapshot: upload progress ticks must not redraw the whole photo grid on a phone.
   const busy = useSyncExternalStore(uploads.subscribe, () =>
     uploads.getSnapshot().some((i) => i.storyId === story.id && isActive(i)),
   );
+  // When a batch ends, read the story once and say when the site will change.
+  const wasBusy = useRef(busy);
+  const added = useRef(0);
   useEffect(
     () =>
       uploads.onSaved((storyId) => {
-        if (storyId !== story.id) return;
-        added.current++;
-        void reload();
+        if (storyId === story.id) added.current++;
       }),
-    [story.id, reload],
+    [story.id],
   );
   useEffect(() => {
-    if (!busy && added.current > 0) {
+    if (wasBusy.current && !busy) {
+      void reload();
+      if (added.current > 0) void saved(story.published);
       added.current = 0;
-      void saved(story.published);
     }
-  }, [busy, story.published, saved]);
+    wasBusy.current = busy;
+  }, [busy, story.published, reload, saved]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
   const order = (from: number, to: number) =>
-    reorder(photos, move(photos, from, to), setPhotos, story.published);
+    reorder(
+      photos,
+      move(photos, from, to),
+      // keeps any photo that arrived from an upload while the new order was being saved
+      (list) => changePhotos((now) => [...list, ...now.filter((p) => !list.some((q) => q.id === p.id))]),
+      story.published,
+    );
   const index = photos.findIndex((p) => p.id === open);
   // What a screen reader hears while a photo is dragged with the keyboard: positions, never internal ids.
   const at = (id: string | number) =>

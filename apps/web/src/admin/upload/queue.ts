@@ -17,6 +17,9 @@ export interface UploadItem {
   photoId?: string;
 }
 
+/** What a finished upload adds to the story. */
+export type SavedPhoto = { id: string; width: number; height: number };
+
 export interface Prepared {
   width: number;
   height: number;
@@ -63,7 +66,7 @@ export function createUploadQueue(deps: UploadDeps) {
   let running = false;
   const jobs = new Map<number, { file: File; watermark: string; abort: AbortController }>();
   const listeners = new Set<() => void>();
-  const savedListeners = new Set<(storyId: string | null, photoId: string) => void>();
+  const savedListeners = new Set<(storyId: string | null, photo: SavedPhoto) => void>();
 
   const emit = () => listeners.forEach((l) => l());
   const update = (key: number, patch: Partial<UploadItem>) => {
@@ -108,7 +111,8 @@ export function createUploadQueue(deps: UploadDeps) {
       await deps.complete(base, photo.width, photo.height);
       update(item.key, { status: 'done', progress: 1 });
       jobs.delete(item.key);
-      savedListeners.forEach((l) => l(item.storyId, base));
+      const saved = { id: base, width: photo.width, height: photo.height };
+      savedListeners.forEach((l) => l(item.storyId, saved));
     } catch (err) {
       if (!live()) return;
       update(item.key, {
@@ -188,7 +192,7 @@ export function createUploadQueue(deps: UploadDeps) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    onSaved(listener: (storyId: string | null, photoId: string) => void) {
+    onSaved(listener: (storyId: string | null, photo: SavedPhoto) => void) {
       savedListeners.add(listener);
       return () => void savedListeners.delete(listener);
     },

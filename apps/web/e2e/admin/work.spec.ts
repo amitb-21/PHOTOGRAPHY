@@ -30,6 +30,10 @@ test.describe('the owner’s work', () => {
 
     const files = await galleryFiles();
     await page.getByLabel('Write the studio name on new photos').check();
+    const storyReads: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'GET' && /\/api\/admin\/stories\/[^/?]+$/.test(r.url())) storyReads.push(r.url());
+    });
     await filePicker(page).setInputFiles([files.jpeg, files.png, files.webp, files.brokenHeic, files.text]);
     await expect(page.getByText('3 added, 2 not added.')).toBeVisible({ timeout: 45_000 });
     await expect(page.locator('li', { hasText: files.brokenHeic.name })).toContainText(
@@ -39,6 +43,8 @@ test.describe('the owner’s work', () => {
       'Only JPEG, PNG, WebP and HEIC',
     );
     await expect(page.locator('.a-photo img')).toHaveCount(3);
+    await expect(notice(page)).toHaveText(/Saved as a draft/);
+    expect(storyReads).toHaveLength(1); // once for the whole batch, not once per photo
 
     // stored as WebP, upright, with the camera's data gone
     // a picture has no address until the media location has loaded: wait for all three first
@@ -71,6 +77,8 @@ test.describe('the owner’s work', () => {
     await page.getByRole('button', { name: 'Drag photo 1 to reorder' }).focus();
     await page.keyboard.press('Space');
     await expect(page.locator('.a-photo.is-dragging')).toHaveCount(1);
+    // the keyboard sensor is ready once it has announced the starting position
+    await expect(page.getByRole('status').filter({ hasText: 'Now at position 1 of 3.' })).toHaveCount(1);
     await page.keyboard.press('ArrowRight');
     await expect(page.getByRole('status').filter({ hasText: 'Now at position 2 of 3.' })).toHaveCount(1);
     await page.keyboard.press('Space');

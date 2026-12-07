@@ -7,12 +7,11 @@ export async function ready(page: Page) {
   await expect(page.locator('[data-readout]')).toContainText('LOCK', { timeout: 10_000 });
 }
 
-/** Console errors/page errors, ignoring Google Fonts (blocked or slow networks must not fail the suite). */
+/** Console errors and page errors. */
 export function collectErrors(page: Page) {
   const errors: string[] = [];
-  const ignore = (url: string) => /fonts\.(googleapis|gstatic)\.com/.test(url);
   page.on('console', (m: ConsoleMessage) => {
-    if (m.type() === 'error' && !ignore(m.location().url)) errors.push(`${m.text()} @ ${m.location().url}`);
+    if (m.type() === 'error') errors.push(`${m.text()} @ ${m.location().url}`);
   });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   return errors;
