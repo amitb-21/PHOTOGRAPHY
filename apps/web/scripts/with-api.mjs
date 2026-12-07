@@ -36,7 +36,7 @@ if (mig.status !== 0) process.exit(mig.status ?? 1);
 const seeding = seedFlag || Boolean(process.env.STACK_SEED);
 const seedEnv = {
   SEED_ADMIN_EMAIL: 'seed@aarambh.test',
-  SEED_ADMIN_PASSWORD: randomBytes(18).toString('base64url'),
+  SEED_ADMIN_PASSWORD: process.env.STACK_ADMIN_PASSWORD ?? randomBytes(18).toString('base64url'),
 };
 if (seeding) {
   const admin = spawnSync(
@@ -60,12 +60,17 @@ const api = spawn(
     '--port',
     port,
     '--ip',
-    '127.0.0.1',
+    // scripts/phone.mjs opens the stack to the local network; everything else stays on this computer
+    process.env.STACK_IP ?? '127.0.0.1',
     '--persist-to',
     state,
     // the local rebuild watcher (not a secret; production uses a Pages deploy hook stored as one)
     '--var',
     'REBUILD_HOOK_URL:http://127.0.0.1:8788/rebuild',
+    // the address a phone uses must pass the Origin check
+    ...(process.env.STACK_ORIGIN
+      ? ['--var', `ALLOWED_ORIGINS:http://127.0.0.1:${port},${process.env.STACK_ORIGIN}`]
+      : []),
   ],
   {
     cwd: apiDir,

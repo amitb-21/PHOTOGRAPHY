@@ -67,6 +67,7 @@ pnpm --filter api admin:create -- <email> # first admin (password from ADMIN_PAS
 pnpm --filter api dev                     # wrangler dev (Hono API, local D1/R2)
 pnpm --filter api db:migrate:local        # wrangler d1 migrations apply <db> --local
 pnpm --filter api db:migrate:remote       # wrangler d1 migrations apply <db> --remote
+pnpm --filter web phone                   # local stack open to the Wi-Fi network, to test from a phone
 pnpm test                                 # vitest across packages
 pnpm lint && pnpm typecheck
 pnpm --filter web test:e2e                # local Worker + build + Playwright: site, admin, done-when (about 25 min)
@@ -98,6 +99,10 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 ## Current status
 
 - Phase 0 done (on `main`, tag `phase-0-demo`).
-- Phase 1 built and tested **locally** on branch `phase-1`, not merged, awaiting owner review (2026-12-07). Playwright (last full run): 2 failures in desktop Firefox ("Page crashed", cause not yet found), otherwise passing, on Chrome, Firefox, WebKit, emulated Pixel 7 and iPhone 14, reduced motion and JS off, with axe on every page and admin screen. Published story appears on the locally rebuilt site in about 12 s. Lighthouse mobile (local, fonts self-hosted): performance 100, accessibility 100, best practices 100, LCP ≤ 1.2 s.
+- Phase 1 built and tested **locally** on branch `phase-1`, not merged, awaiting owner review (2026-12-07). Playwright (last full run): passing apart from the known issue below, on Chrome, Firefox, WebKit, emulated Pixel 7 and iPhone 14, reduced motion and JS off, with axe on every page and admin screen. Published story appears on the locally rebuilt site in about 12 s. Lighthouse mobile (local, fonts self-hosted): performance 100, accessibility 100, best practices 100, LCP ≤ 1.2 s.
 - Not tested: real phones, live site, deployed CPU, real email. See `docs/NEEDS_OWNER_ACCOUNT.md`.
 - Do not start Phase 2 or merge to `main` until approved.
+
+## Known issues
+
+- **Desktop Firefox, test browser only so far:** "Page crashed" when a test switches to dark mode on public pages or the story editor. Not caused by parallel workers or the self-hosted fonts (same with one worker and on the commit before). The page checks and the story editor scan are `test.fixme` on Firefox. **Manual check in real Firefox before launch.**
