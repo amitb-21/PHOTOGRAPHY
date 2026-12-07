@@ -1,0 +1,211 @@
+---
+import '@fontsource/cormorant-garamond/latin-500.css';
+import '@fontsource/cormorant-garamond/latin-600.css';
+import '@fontsource/manrope/latin-400.css';
+import '@fontsource/manrope/latin-500.css';
+
+interface Props {
+  title: string;
+  dir: 'a' | 'b' | 'c';
+  page: 'home' | 'story';
+}
+const { title, dir, page } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title}</title>
+  </head>
+  <body class={dir}>
+    <slot />
+    <nav class="picker" aria-label="Design options">
+      {(['a', 'b', 'c'] as const).map((d) => (
+        <a
+          href={`/design-options/${d}/${page === 'story' ? 'story/' : ''}`}
+          aria-current={d === dir ? 'page' : undefined}
+        >
+          {d.toUpperCase()}
+        </a>
+      ))}
+      <a href={`/design-options/${dir}/${page === 'home' ? 'story/' : ''}`}>
+        {page === 'home' ? 'Story' : 'Home'}
+      </a>
+    </nav>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --cream: #f5f3ee;
+    --paper: #ffffff;
+    --navy: #0b1020;
+    --navy2: #121933;
+    --ink: #141b2d;
+    --ivory: #ece7dd;
+    --muted: #5f6573;
+    --muted-d: #9097a8;
+    --accent: #1f2d4d;
+    --gold: #c2a878;
+    --gold-d: #d4bc8a;
+    --head: 'Cormorant Garamond', Georgia, serif;
+    --body: 'Manrope', system-ui, sans-serif;
+    --pad: clamp(20px, 5vw, 80px);
+    --space: clamp(88px, 12vw, 200px);
+  }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font: 400 1.09rem/1.65 var(--body);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  p,
+  figure,
+  blockquote,
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+  }
+  ul,
+  ol {
+    list-style: none;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--head);
+    font-weight: 500;
+    text-wrap: balance;
+  }
+  p {
+    max-width: 62ch;
+    text-wrap: pretty;
+  }
+  a {
+    color: inherit;
+  }
+  a:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 4px;
+  }
+  .display,
+  .title {
+    font-family: var(--head);
+    font-weight: 500;
+  }
+  .display {
+    font-size: clamp(3.5rem, 10vw, 9rem);
+    line-height: 0.92;
+    letter-spacing: -0.018em;
+  }
+  .title {
+    font-size: clamp(2.75rem, 5.2vw, 4.75rem);
+    line-height: 0.98;
+    letter-spacing: -0.01em;
+  }
+  .label {
+    font: 500 0.75rem/1.5 var(--body);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+  .pic {
+    position: relative;
+    aspect-ratio: var(--r, auto);
+    overflow: hidden;
+  }
+  .pic img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .pic::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    outline: 1px solid rgb(255 255 255 / 0.08);
+    outline-offset: -1px;
+    pointer-events: none;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 24px;
+    padding: 14px var(--pad);
+  }
+  .bar .brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font: 600 1.6rem/1 var(--head);
+    text-decoration: none;
+  }
+  .bar ul {
+    display: flex;
+    gap: clamp(14px, 3vw, 36px);
+  }
+  .bar ul a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    text-decoration: none;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 56px;
+    padding: 0 32px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: transform 150ms ease-out;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .picker {
+    position: fixed;
+    z-index: 50;
+    left: 12px;
+    bottom: 12px;
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: #fff;
+    color: #141b2d;
+    box-shadow: 0 8px 30px rgb(0 0 0 / 0.25);
+  }
+  .picker a {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font: 500 0.85rem var(--body);
+    text-decoration: none;
+  }
+  .picker a[aria-current] {
+    background: #1f2d4d;
+    color: #fff;
+  }
+</style>

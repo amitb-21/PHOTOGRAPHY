@@ -1,0 +1,266 @@
+---
+// Direction C, "The Exhibition": quiet rooms, large empty walls, each photograph hung and labelled.
+import Shell from '../_Shell.astro';
+import Pic from '../_Pic.astro';
+import Work from './_Work.astro';
+import { picker } from '../_photos';
+const p = picker(2);
+const hero = p.wide();
+const w1 = p.tall();
+const w2 = p.wide();
+const w3 = p.tall();
+const n1 = p.wide();
+const n2 = p.tall();
+---
+
+<Shell title="C. The Exhibition — home" dir="c" page="home">
+  <header class="bar">
+    <a class="brand" href="#">
+      Aarambh Studio
+    </a>
+    <ul>
+      <li>
+        <a href="#">Portfolio</a>
+      </li>
+      <li>
+        <a href="#">Films</a>
+      </li>
+      <li>
+        <a href="#">About</a>
+      </li>
+      <li>
+        <a href="#">Contact</a>
+      </li>
+    </ul>
+  </header>
+  <main>
+    <section class="entrance">
+      <h1 class="display">Stories told in the light you remember.</h1>
+      <div class="first">
+        <div class="wall">
+          <p>Weddings and celebrations across India, photographed as they felt.</p>
+          <a class="btn solid" href="#">
+            Check your dates
+          </a>
+        </div>
+        <Pic shot={hero} alt="A couple on their wedding day" class="big" />
+      </div>
+    </section>
+
+    <section class="room" aria-labelledby="r1">
+      <h2 id="r1" class="title">
+        Recent weddings
+      </h2>
+      <div class="hang">
+        <Work
+          shot={w1}
+          no={1}
+          title="Anaya & Rohan"
+          note="Udaipur, February"
+          ratio="3/4"
+          class="s1"
+          href="/design-options/c/story/"
+        />
+        <Work
+          shot={w2}
+          no={2}
+          title="Meera & Kabir"
+          note="Jaipur, November"
+          ratio="4/3"
+          class="s2"
+          href="#"
+        />
+        <Work shot={w3} no={3} title="Isha & Dev" note="Goa, October" ratio="4/5" class="s3" href="#" />
+      </div>
+    </section>
+
+    <section class="room dark" aria-labelledby="r2">
+      <h2 id="r2" class="title">
+        After dark
+      </h2>
+      <p class="about">Sangeet and reception. We light very little and let the room keep its colour.</p>
+      <div class="hang night">
+        <Work shot={n1} no={4} title="The floor opens" note="Sangeet, Jodhpur" ratio="3/2" class="n1" />
+        <Work shot={n2} no={5} title="Last dance" note="Reception, Mumbai" ratio="3/4" class="n2" />
+      </div>
+    </section>
+
+    <section class="words">
+      <blockquote>
+        <p>“We saw our grandmother’s face during the pheras. We had completely missed it.”</p>
+        <p class="label">Placeholder client, Jaipur</p>
+      </blockquote>
+    </section>
+
+    <section class="close">
+      <h2 class="display">Tell us your dates.</h2>
+      <a class="btn solid" href="#">
+        Check availability
+      </a>
+    </section>
+  </main>
+</Shell>
+
+<style>
+  .entrance {
+    padding: 56px var(--pad) var(--space);
+  }
+  h1 {
+    max-width: 11ch;
+    margin-bottom: 56px;
+  }
+  .first {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 32px;
+  }
+  .big {
+    height: 120vw;
+    max-height: 640px;
+    margin-right: calc(-1 * var(--pad));
+  }
+  .wall {
+    border-top: 1px solid var(--gold);
+    padding-top: 20px;
+  }
+  .wall p {
+    max-width: 28ch;
+    margin-bottom: 24px;
+  }
+  .solid {
+    background: var(--accent);
+    color: var(--cream);
+  }
+  .room {
+    padding: 0 var(--pad) var(--space);
+  }
+  .room h2 {
+    margin-bottom: 56px;
+  }
+  .hang {
+    display: grid;
+    gap: 72px;
+    border-top: 1px solid var(--gold);
+  }
+  .hang :global(.s1) {
+    width: 86%;
+  }
+  .hang :global(.s2) {
+    margin-right: calc(-1 * var(--pad) + 20px);
+  }
+  .hang :global(.s3) {
+    width: 78%;
+    margin-left: auto;
+  }
+  .dark {
+    background: var(--navy);
+    color: var(--ivory);
+    padding-top: var(--space);
+  }
+  .dark h2 {
+    margin-bottom: 18px;
+  }
+  .about {
+    max-width: 34ch;
+    margin-bottom: 56px;
+    color: var(--muted-d);
+  }
+  .night :global(.n2) {
+    width: 72%;
+    margin-left: auto;
+  }
+  .words {
+    padding: var(--space) var(--pad);
+  }
+  blockquote p:first-child {
+    font: 500 clamp(2.4rem, 5vw, 4.75rem)/1.1 var(--head);
+    max-width: 17ch;
+    margin-bottom: 28px;
+  }
+  .words .label {
+    color: var(--muted);
+  }
+  .close {
+    padding: var(--space) var(--pad) calc(var(--space) + 40px);
+    border-top: 1px solid var(--gold);
+  }
+  .close h2 {
+    max-width: 9ch;
+    margin-bottom: 40px;
+  }
+  @media (min-width: 900px) {
+    .entrance {
+      padding-top: 120px;
+    }
+    h1 {
+      margin-bottom: 96px;
+      max-width: 12ch;
+    }
+    .first {
+      display: grid;
+      grid-template-columns: 3fr 9fr;
+      gap: 48px;
+      align-items: end;
+    }
+    .big {
+      height: 820px;
+      max-height: none;
+    }
+    .room h2 {
+      margin-left: 33%;
+    }
+    .hang {
+      grid-template-columns: repeat(12, 1fr);
+      gap: 0 24px;
+      align-items: start;
+    }
+    .hang :global(.s1) {
+      grid-column: 1 / 6;
+      width: 100%;
+    }
+    .hang :global(.s2) {
+      grid-column: 7 / 13;
+      margin: 0;
+      padding-top: 180px;
+    }
+    .hang :global(.s2)::before,
+    .hang :global(.s2)::after {
+      height: 180px;
+    }
+    .hang :global(.s3) {
+      grid-column: 4 / 8;
+      width: 100%;
+      margin: 120px 0 0;
+    }
+    .hang :global(.s3)::before,
+    .hang :global(.s3)::after {
+      display: none;
+    }
+    .about {
+      margin-left: 33%;
+    }
+    .dark h2 {
+      margin-left: 33%;
+    }
+    .night :global(.n1) {
+      grid-column: 1 / 9;
+    }
+    .night :global(.n2) {
+      grid-column: 10 / 13;
+      width: 100%;
+      margin: 0;
+      padding-top: 220px;
+    }
+    .night :global(.n2)::before,
+    .night :global(.n2)::after {
+      height: 220px;
+    }
+    blockquote {
+      margin-left: 25%;
+    }
+    .close h2,
+    .close .btn {
+      margin-left: 25%;
+    }
+  }
+</style>

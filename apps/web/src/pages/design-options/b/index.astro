@@ -1,0 +1,305 @@
+---
+// Direction B, "The Film": dark, full-screen scenes, and the photographer's contact sheet.
+import Shell from '../_Shell.astro';
+import Pic from '../_Pic.astro';
+import { days, picker } from '../_photos';
+const p = picker(1);
+const hero = p.wide();
+const scenes = [
+  { shot: p.wide(), title: 'Anaya & Rohan', place: 'Udaipur, three days on the lake' },
+  { shot: p.wide(), title: 'Meera & Kabir', place: 'Jaipur, a courtyard of marigolds' },
+  { shot: p.wide(), title: 'Isha & Dev', place: 'Goa, the evening before' },
+];
+const [d1, d2] = [p.tall(), p.tall()];
+const sheet = Array.from({ length: 8 }, (_, i) => (i % 2 ? p.wide() : p.tall()));
+---
+
+<Shell title="B. The Film — home" dir="b" page="home">
+  <main>
+    <section class="open">
+      <Pic shot={hero} alt="A couple on their wedding evening" class="bg" />
+      <header class="bar">
+        <a class="brand" href="#">
+          Aarambh Studio
+        </a>
+        <ul>
+          <li>
+            <a href="#">Portfolio</a>
+          </li>
+          <li>
+            <a href="#">Films</a>
+          </li>
+          <li>
+            <a href="#">About</a>
+          </li>
+          <li>
+            <a href="#">Contact</a>
+          </li>
+        </ul>
+      </header>
+      <div class="words">
+        <h1 class="display">Stories told in the light you remember.</h1>
+        <ol class="days">
+          {days.map((d, i) => (
+            <li class="label">
+              <span>{String(i + 1).padStart(2, '0')}</span>
+              {d}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="intro">
+      <p>
+        We photograph Indian weddings the way a film is shot: wide when the room is the story, close when a
+        face is.
+      </p>
+      <a class="btn solid" href="#">
+        Check your dates
+      </a>
+    </section>
+
+    {scenes.map((s, i) => (
+      <a class:list={['scene', { right: i % 2 }]} href="/design-options/b/story/">
+        <Pic shot={s.shot} alt={`${s.title} in ${s.place}`} class="bg" />
+        <span class="caption">
+          <span class="label">Story {String(i + 1).padStart(2, '0')}</span>
+          <span class="title">{s.title}</span>
+          <span class="place">{s.place}</span>
+        </span>
+      </a>
+    ))}
+
+    <section class="pair" aria-label="Portraits">
+      <Pic
+        shot={d1}
+        alt="The bride before the ceremony"
+        class="l"
+        ratio="3/4"
+        sizes="(min-width: 900px) 40vw, 80vw"
+      />
+      <Pic
+        shot={d2}
+        alt="The groom with his family"
+        class="r"
+        ratio="3/4"
+        sizes="(min-width: 900px) 30vw, 64vw"
+      />
+      <h2 class="title">The faces you were too busy to see</h2>
+    </section>
+
+    <section class="sheet" aria-labelledby="sheet-title">
+      <h2 id="sheet-title" class="label">
+        Contact sheet, last season
+      </h2>
+      <ul tabindex="0" aria-label="Frames">
+        {sheet.map((s, i) => (
+          <li>
+            <Pic shot={s} alt={`Frame ${i + 1}`} ratio="2/3" sizes="260px" />
+            <span class="label">{String(i + 11)}A</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="close">
+      <h2 class="display">Tell us your dates.</h2>
+      <p>We take one wedding at a time, per team, per day.</p>
+      <a class="btn navy" href="#">
+        Check availability
+      </a>
+    </section>
+  </main>
+</Shell>
+
+<style is:global>
+  body.b {
+    background: var(--navy);
+    color: var(--ivory);
+  }
+</style>
+<style>
+  .open {
+    position: relative;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    isolation: isolate;
+  }
+  .bg {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+  }
+  .open::after,
+  .scene::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      to bottom,
+      rgb(11 16 32 / 0.6),
+      rgb(11 16 32 / 0.08) 26%,
+      rgb(11 16 32 / 0.25) 48%,
+      rgb(11 16 32 / 0.94)
+    );
+  }
+  .words {
+    padding: 0 var(--pad) 84px;
+  }
+  h1 {
+    max-width: 11ch;
+    margin-bottom: 40px;
+  }
+  .days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 0;
+    border-top: 1px solid var(--gold-d);
+  }
+  .days li {
+    padding: 14px 22px 0 0;
+  }
+  .days span {
+    color: var(--gold-d);
+    margin-right: 8px;
+  }
+  .intro {
+    padding: var(--space) var(--pad);
+  }
+  .intro p {
+    font: 500 clamp(2rem, 4vw, 3.8rem)/1.16 var(--head);
+    max-width: 22ch;
+    margin-bottom: 40px;
+  }
+  .solid {
+    background: var(--gold-d);
+    color: var(--navy);
+  }
+  .scene {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    min-height: 82svh;
+    margin-bottom: 8px;
+    padding: var(--pad) var(--pad) 48px;
+    text-decoration: none;
+  }
+  .caption {
+    display: grid;
+    gap: 10px;
+    border-left: 1px solid var(--gold-d);
+    padding-left: 20px;
+  }
+  .caption .label {
+    color: var(--gold-d);
+  }
+  .pair {
+    padding: var(--space) var(--pad);
+    display: grid;
+    gap: 24px;
+  }
+  .pair .l {
+    width: 82%;
+  }
+  .pair .r {
+    width: 66%;
+    margin: -96px 0 0 auto;
+    border: 8px solid var(--navy);
+  }
+  .sheet {
+    padding: 0 0 var(--space);
+  }
+  .sheet h2 {
+    font-family: var(--body);
+    color: var(--gold-d);
+    padding: 0 var(--pad) 18px;
+  }
+  .sheet ul {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 20px var(--pad);
+    border-block: 1px solid var(--gold-d);
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--pad);
+  }
+  .sheet li {
+    flex: 0 0 clamp(180px, 20vw, 280px);
+    scroll-snap-align: start;
+  }
+  .sheet li .label {
+    display: block;
+    color: var(--muted-d);
+    padding-top: 10px;
+  }
+  .close {
+    background: var(--cream);
+    color: var(--ink);
+    padding: var(--space) var(--pad) calc(var(--space) + 40px);
+  }
+  .close h2 {
+    max-width: 9ch;
+  }
+  .close p {
+    margin: 32px 0;
+    padding-top: 24px;
+    border-top: 1px solid var(--gold);
+  }
+  .navy {
+    background: var(--accent);
+    color: var(--cream);
+  }
+  @media (min-width: 900px) {
+    h1 {
+      font-size: 9.5rem;
+    }
+    .days li {
+      flex: 1;
+    }
+    .intro p {
+      margin-left: 28%;
+    }
+    .intro .btn {
+      margin-left: 28%;
+    }
+    .scene {
+      min-height: 100svh;
+      padding-bottom: 88px;
+    }
+    .scene.right {
+      justify-content: flex-end;
+    }
+    .pair {
+      grid-template-columns: repeat(12, 1fr);
+      align-items: start;
+      gap: 0 24px;
+    }
+    .pair .l {
+      grid-column: 2 / 7;
+      grid-row: 1;
+      width: 100%;
+    }
+    .pair .r {
+      grid-column: 6 / 10;
+      grid-row: 1;
+      width: 100%;
+      margin-top: 320px;
+      border-width: 12px;
+    }
+    .pair h2 {
+      grid-column: 9 / 13;
+      grid-row: 1;
+      margin-top: 60px;
+    }
+    .close h2,
+    .close p,
+    .close .btn {
+      margin-left: 20%;
+    }
+  }
+</style>

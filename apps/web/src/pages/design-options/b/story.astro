@@ -1,0 +1,197 @@
+---
+import Shell from '../_Shell.astro';
+import Pic from '../_Pic.astro';
+import { picker } from '../_photos';
+const p = picker(4);
+const hero = p.wide();
+const l1 = p.wide();
+const [a, b] = [p.tall(), p.tall()];
+const solo = p.tall();
+const l2 = p.wide();
+const trio = [p.tall(), p.tall(), p.tall()];
+const last = p.wide();
+---
+
+<Shell title="B. The Film — Anaya & Rohan" dir="b" page="story">
+  <main>
+    <section class="open">
+      <Pic shot={hero} alt="Anaya and Rohan in Udaipur" class="bg" />
+      <header class="bar">
+        <a class="brand" href="/design-options/b/">
+          Aarambh Studio
+        </a>
+        <ul>
+          <li>
+            <a href="#">Portfolio</a>
+          </li>
+          <li>
+            <a href="#">Films</a>
+          </li>
+          <li>
+            <a href="#">About</a>
+          </li>
+          <li>
+            <a href="#">Contact</a>
+          </li>
+        </ul>
+      </header>
+      <div class="words">
+        <h1 class="display">Anaya &amp; Rohan</h1>
+        <p class="label">Udaipur, February 2027, three days</p>
+      </div>
+    </section>
+
+    <section class="chapter">
+      <p class="label">01</p>
+      <h2 class="title">Haldi</h2>
+      <p>The turmeric went everywhere. Rohan’s cousins made sure of it.</p>
+    </section>
+    <Pic shot={l1} alt="The haldi courtyard" class="scope" />
+    <div class="duo">
+      <Pic shot={a} alt="Turmeric being applied" ratio="4/5" sizes="50vw" />
+      <Pic shot={b} alt="Laughter during haldi" ratio="4/5" sizes="50vw" />
+    </div>
+
+    <section class="chapter">
+      <p class="label">02</p>
+      <h2 class="title">Sangeet</h2>
+      <p>He said he would not dance. This is nine minutes later.</p>
+    </section>
+    <div class="single">
+      <Pic shot={solo} alt="Her father dancing" ratio="3/4" sizes="(min-width: 900px) 44vw, 100vw" />
+    </div>
+    <Pic shot={l2} alt="The whole floor dancing" class="scope" />
+
+    <section class="chapter">
+      <p class="label">03</p>
+      <h2 class="title">Pheras</h2>
+      <p>At dusk, with the lake behind them.</p>
+    </section>
+    <div class="trio">
+      {trio.map((t, i) => (
+        <Pic shot={t} alt={`Pheras, frame ${i + 1}`} ratio="2/3" sizes="(min-width: 900px) 33vw, 100vw" />
+      ))}
+    </div>
+    <Pic shot={last} alt="The couple after the ceremony" class="end" />
+
+    <a class="next" href="#">
+      <span class="label">Next story, Jaipur</span>
+      <span class="display">Meera &amp; Kabir</span>
+    </a>
+  </main>
+</Shell>
+
+<style is:global>
+  body.b {
+    background: var(--navy);
+    color: var(--ivory);
+  }
+</style>
+<style>
+  .open {
+    position: relative;
+    isolation: isolate;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .bg {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+  }
+  .open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      to bottom,
+      rgb(11 16 32 / 0.6),
+      rgb(11 16 32 / 0.05) 30%,
+      rgb(11 16 32 / 0.2) 55%,
+      rgb(11 16 32 / 0.94)
+    );
+  }
+  .words {
+    padding: 0 var(--pad) 84px;
+  }
+  h1 {
+    margin-bottom: 24px;
+  }
+  .words .label {
+    color: var(--gold-d);
+    border-top: 1px solid var(--gold-d);
+    padding-top: 16px;
+  }
+  .chapter {
+    padding: var(--space) var(--pad) 48px;
+  }
+  .chapter .label {
+    color: var(--gold-d);
+    width: 72px;
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--gold-d);
+  }
+  .chapter h2 {
+    margin-bottom: 14px;
+  }
+  .chapter p:last-child {
+    color: var(--muted-d);
+  }
+  .scope {
+    height: 62vw;
+    max-height: 80svh;
+  }
+  .duo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .single {
+    padding: 0 var(--pad) var(--space);
+  }
+  .trio {
+    display: grid;
+    gap: 4px;
+  }
+  .end {
+    height: 100svh;
+    margin-top: 4px;
+  }
+  .next {
+    display: grid;
+    gap: 16px;
+    padding: var(--space) var(--pad);
+    background: var(--cream);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .next .label {
+    color: var(--muted);
+  }
+  @media (min-width: 900px) {
+    h1 {
+      font-size: 10.5rem;
+    }
+    .chapter {
+      padding-left: 22%;
+    }
+    .scope {
+      height: 80svh;
+    }
+    .single {
+      padding-left: 38%;
+      padding-right: 14%;
+    }
+    .trio {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .next {
+      padding-left: 24%;
+    }
+  }
+</style>

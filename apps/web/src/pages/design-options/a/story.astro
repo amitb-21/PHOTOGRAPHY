@@ -1,0 +1,292 @@
+---
+import Shell from '../_Shell.astro';
+import Pic from '../_Pic.astro';
+import { picker } from '../_photos';
+const p = picker(3);
+const cover = p.wide();
+const [h1, h2] = [p.tall(), p.tall()];
+const m1 = p.wide();
+const s1 = p.wide();
+const [s2, s3] = [p.tall(), p.tall()];
+const f1 = p.tall();
+const f2 = p.wide();
+---
+
+<Shell title="A. The Album — Anaya & Rohan" dir="a" page="story">
+  <header class="bar mast">
+    <a class="brand" href="/design-options/a/">
+      Aarambh Studio
+    </a>
+    <ul>
+      <li>
+        <a href="#">Portfolio</a>
+      </li>
+      <li>
+        <a href="#">Films</a>
+      </li>
+      <li>
+        <a href="#">About</a>
+      </li>
+      <li>
+        <a href="#">Contact</a>
+      </li>
+    </ul>
+  </header>
+  <main>
+    <section class="top">
+      <h1 class="display">
+        Anaya
+        <br />
+        &amp; Rohan
+      </h1>
+      <ul class="facts">
+        <li>
+          <span class="label">Place</span>Udaipur
+        </li>
+        <li>
+          <span class="label">Month</span>February 2027
+        </li>
+        <li>
+          <span class="label">Days</span>Three
+        </li>
+      </ul>
+    </section>
+    <Pic shot={cover} alt="Anaya and Rohan in Udaipur" class="cover" />
+
+    <section class="chapter one">
+      <header>
+        <p class="label">Day 01</p>
+        <h2 class="title">Haldi</h2>
+        <p>The turmeric went everywhere. Rohan’s cousins made sure of it.</p>
+      </header>
+      <Pic
+        shot={h1}
+        alt="Turmeric being applied"
+        class="p1"
+        ratio="3/4"
+        sizes="(min-width: 900px) 38vw, 82vw"
+      />
+      <Pic
+        shot={h2}
+        alt="Laughter during haldi"
+        class="p2"
+        ratio="4/5"
+        sizes="(min-width: 900px) 28vw, 62vw"
+      />
+    </section>
+
+    <Pic shot={m1} alt="The courtyard dressed for mehendi" class="bleed" ratio="21/10" />
+
+    <section class="night">
+      <header>
+        <p class="label">Day 02</p>
+        <h2 class="title">Sangeet</h2>
+      </header>
+      <Pic
+        shot={s1}
+        alt="Dancing at the sangeet"
+        class="n1"
+        ratio="3/2"
+        sizes="(min-width: 900px) 62vw, 100vw"
+      />
+      <Pic shot={s2} alt="The bride’s friends" class="n2" ratio="3/4" sizes="(min-width: 900px) 26vw, 66vw" />
+      <Pic shot={s3} alt="Her father watching" class="n3" ratio="3/4" sizes="(min-width: 900px) 22vw, 52vw" />
+      <p class="aside">He said he would not dance. This is nine minutes later.</p>
+    </section>
+
+    <section class="chapter two">
+      <header>
+        <p class="label">Day 03</p>
+        <h2 class="title">Pheras</h2>
+        <p>At dusk, with the lake behind them.</p>
+      </header>
+      <Pic
+        shot={f1}
+        alt="The couple around the fire"
+        class="p1"
+        ratio="3/4"
+        sizes="(min-width: 900px) 44vw, 100vw"
+      />
+      <Pic
+        shot={f2}
+        alt="Families at the mandap"
+        class="p2"
+        ratio="3/2"
+        sizes="(min-width: 900px) 34vw, 78vw"
+      />
+    </section>
+
+    <a class="next" href="#">
+      <span class="label">Next story, Jaipur</span>
+      <span class="display">Meera &amp; Kabir</span>
+    </a>
+  </main>
+</Shell>
+
+<style>
+  .mast {
+    border-bottom: 1px solid var(--gold);
+  }
+  .top {
+    padding: 56px var(--pad) 40px;
+    display: grid;
+    gap: 32px;
+  }
+  h1 {
+    font-size: clamp(4.5rem, 13vw, 11.5rem);
+  }
+  .facts li {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    align-items: baseline;
+    padding: 12px 0;
+    border-top: 1px solid var(--gold);
+  }
+  .facts .label {
+    color: var(--muted);
+  }
+  .cover {
+    height: 78vw;
+    max-height: 90svh;
+    margin-left: var(--pad);
+  }
+  .chapter {
+    padding: var(--space) var(--pad);
+    display: grid;
+    gap: 28px;
+  }
+  .chapter .label {
+    color: var(--accent);
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--gold);
+  }
+  .chapter h2 {
+    margin-bottom: 16px;
+  }
+  .one .p1 {
+    width: 86%;
+  }
+  .one .p2 {
+    width: 64%;
+    margin: -72px 0 0 auto;
+    border: 6px solid var(--cream);
+  }
+  .two .p2 {
+    width: 82%;
+    margin: -48px 0 0 auto;
+    border: 6px solid var(--cream);
+  }
+  .night {
+    background: var(--navy);
+    color: var(--ivory);
+    padding: var(--space) var(--pad);
+    display: grid;
+    gap: 28px;
+  }
+  .night .label {
+    color: var(--gold-d);
+    margin-bottom: 14px;
+  }
+  .night .n2 {
+    width: 70%;
+    margin-left: auto;
+  }
+  .night .n3 {
+    width: 56%;
+    margin-top: -56px;
+    border: 6px solid var(--navy);
+  }
+  .aside {
+    font: 500 clamp(1.8rem, 3vw, 2.8rem)/1.2 var(--head);
+    max-width: 18ch;
+    border-top: 1px solid var(--gold-d);
+    padding-top: 24px;
+  }
+  .next {
+    display: grid;
+    gap: 16px;
+    padding: var(--space) var(--pad);
+    border-top: 1px solid var(--gold);
+    text-decoration: none;
+  }
+  .next .label {
+    color: var(--muted);
+  }
+
+  @media (min-width: 900px) {
+    .top {
+      grid-template-columns: 8fr 4fr;
+      align-items: end;
+      padding-top: 100px;
+      padding-bottom: 56px;
+    }
+    .cover {
+      height: 90svh;
+      margin-left: 12%;
+    }
+    .chapter,
+    .night {
+      grid-template-columns: repeat(12, 1fr);
+      align-items: start;
+      column-gap: 24px;
+      row-gap: 0;
+    }
+    .one header {
+      grid-column: 1 / 4;
+    }
+    .one header {
+      grid-row: 1;
+    }
+    .one .p1 {
+      grid-column: 5 / 10;
+      grid-row: 1;
+      width: 100%;
+    }
+    .one .p2 {
+      grid-column: 9 / 13;
+      grid-row: 1;
+      width: 100%;
+      margin-top: 340px;
+      border-width: 10px;
+    }
+    .two header {
+      grid-column: 9 / 13;
+      grid-row: 1;
+    }
+    .two .p1 {
+      grid-column: 1 / 7;
+      grid-row: 1 / span 2;
+    }
+    .two .p2 {
+      grid-column: 6 / 12;
+      width: 100%;
+      margin-top: 140px;
+      border-width: 10px;
+    }
+    .night header {
+      grid-column: 1 / 4;
+    }
+    .night .n1 {
+      grid-column: 5 / 13;
+      margin-right: calc(-1 * var(--pad));
+    }
+    .night .n2 {
+      grid-column: 2 / 6;
+      width: 100%;
+      margin-top: -120px;
+    }
+    .night .n3 {
+      grid-column: 7 / 10;
+      width: 100%;
+      margin-top: 100px;
+    }
+    .aside {
+      grid-column: 10 / 13;
+      margin-top: 260px;
+    }
+    .next {
+      padding-left: 24%;
+    }
+  }
+</style>

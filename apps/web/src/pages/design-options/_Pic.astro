@@ -1,0 +1,23 @@
+---
+import type { Shot } from './_photos';
+interface Props {
+  shot: Shot;
+  alt: string;
+  ratio?: string;
+  sizes?: string;
+  class?: string;
+}
+const { shot, alt, ratio, sizes = '100vw', class: cls, ...rest } = Astro.props;
+---
+
+<figure {...rest} class:list={['pic', cls]} style={ratio ? `--r:${ratio}` : undefined}>
+  <img
+    src={shot.src}
+    srcset={shot.srcset}
+    sizes={sizes}
+    width={shot.w}
+    height={shot.h}
+    alt={alt}
+    decoding="async"
+  />
+</figure>

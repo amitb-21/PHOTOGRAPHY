@@ -1,0 +1,366 @@
+---
+// Direction A, "The Album": the site reads like a wedding issue of a magazine.
+import Shell from '../_Shell.astro';
+import Pic from '../_Pic.astro';
+import { days, picker } from '../_photos';
+const p = picker();
+const hero = p.tall();
+const inset = p.wide();
+const contents = days.map((d) => ({ d, shot: p.tall() }));
+const spreadWide = p.wide();
+const spreadTall = p.tall();
+const c1 = p.wide();
+const c2 = p.tall();
+const c3 = p.tall();
+const lines = [
+  'The morning of turmeric, laughter and ruined white kurtas.',
+  'Hands held still for an hour, and the talk that fills it.',
+  'The night the uncles finally dance.',
+  'Seven steps around the fire.',
+  'Everyone you love, in one room.',
+];
+---
+
+<Shell title="A. The Album — home" dir="a" page="home">
+  <header class="bar mast">
+    <a class="brand" href="#">
+      Aarambh Studio
+    </a>
+    <ul>
+      <li>
+        <a href="#">Portfolio</a>
+      </li>
+      <li>
+        <a href="#">Films</a>
+      </li>
+      <li>
+        <a href="#">About</a>
+      </li>
+      <li>
+        <a href="#">Contact</a>
+      </li>
+    </ul>
+  </header>
+  <main>
+    <section class="cover">
+      <div class="words">
+        <p class="label">Weddings and celebrations, India</p>
+        <h1 class="display">Stories told in the light you remember.</h1>
+        <p class="sub">Five days, two families, a thousand small moments. We photograph them as they felt.</p>
+        <a class="btn solid" href="#">
+          Check your dates
+        </a>
+      </div>
+      <div class="art">
+        <Pic
+          shot={hero}
+          alt="A couple on their wedding day"
+          class="main"
+          sizes="(min-width: 900px) 46vw, 100vw"
+        />
+        <Pic shot={inset} alt="A quiet moment between ceremonies" class="inset" ratio="4/3" sizes="30vw" />
+      </div>
+    </section>
+
+    <section class="contents" aria-labelledby="c-title">
+      <h2 id="c-title" class="title">
+        Five days,
+        <br />
+        in order
+      </h2>
+      <ol>
+        {contents.map((c, i) => (
+          <li>
+            <span class="label">Day {String(i + 1).padStart(2, '0')}</span>
+            <div>
+              <h3>{c.d}</h3>
+              <p>{lines[i]}</p>
+            </div>
+            <Pic shot={c.shot} alt={`${c.d} ceremony`} ratio="3/4" sizes="160px" />
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="spread" aria-labelledby="s-title">
+      <div class="head">
+        <p class="label">The feature, Udaipur</p>
+        <h2 id="s-title" class="display">
+          Anaya &amp; Rohan
+        </h2>
+      </div>
+      <Pic shot={spreadWide} alt="Anaya and Rohan by the lake" class="wide" ratio="16/9" />
+      <div class="below">
+        <Pic
+          shot={spreadTall}
+          alt="Anaya before the ceremony"
+          class="tall"
+          ratio="3/4"
+          sizes="(min-width: 900px) 34vw, 70vw"
+        />
+        <div class="text">
+          <p>
+            They asked for no posing. So we stayed close, kept quiet, and let three days on the water happen.
+          </p>
+          <a class="btn outline" href="/design-options/a/story/">
+            Read their story
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="collage" aria-label="Recent moments">
+      <Pic
+        shot={c1}
+        alt="Family gathered at a ceremony"
+        class="one"
+        ratio="3/2"
+        sizes="(min-width: 900px) 58vw, 100vw"
+      />
+      <Pic shot={c2} alt="Bridal details" class="two" ratio="3/4" sizes="(min-width: 900px) 28vw, 62vw" />
+      <Pic shot={c3} alt="A guest laughing" class="three" ratio="4/5" sizes="(min-width: 900px) 22vw, 52vw" />
+      <blockquote>
+        <p>“We saw our grandmother’s face during the pheras. We had completely missed it.”</p>
+        <p class="label">Placeholder client, Jaipur</p>
+      </blockquote>
+    </section>
+
+    <section class="close">
+      <h2 class="display">Tell us your dates.</h2>
+      <a class="btn gold" href="#">
+        Check availability
+      </a>
+    </section>
+  </main>
+</Shell>
+
+<style>
+  .mast {
+    border-bottom: 1px solid var(--gold);
+  }
+  .cover {
+    display: grid;
+    gap: 40px;
+  }
+  .words {
+    padding: 40px var(--pad) 0;
+  }
+  .words .label {
+    color: var(--accent);
+  }
+  h1 {
+    margin: 20px 0 28px;
+  }
+  .sub {
+    max-width: 34ch;
+    margin-bottom: 32px;
+  }
+  .solid {
+    background: var(--accent);
+    color: var(--cream);
+  }
+  .outline {
+    border: 1px solid var(--gold);
+  }
+  .gold {
+    background: var(--gold-d);
+    color: var(--navy);
+  }
+  .art {
+    position: relative;
+    padding-bottom: 48px;
+  }
+  .art .main {
+    margin-left: 14%;
+    height: 118vw;
+    max-height: 720px;
+  }
+  .art .inset {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 52%;
+    border: 6px solid var(--cream);
+  }
+  .contents {
+    padding: var(--space) var(--pad);
+    display: grid;
+    gap: 40px;
+  }
+  .contents li {
+    display: grid;
+    grid-template-columns: 1fr 84px;
+    gap: 6px 18px;
+    padding: 24px 0;
+    border-top: 1px solid var(--gold);
+    align-items: start;
+  }
+  .contents li .label {
+    grid-column: 1 / -1;
+    color: var(--accent);
+  }
+  .contents h3 {
+    font-size: clamp(2.2rem, 4vw, 3.6rem);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .contents li p {
+    color: var(--muted);
+    max-width: 38ch;
+    font-size: 1.02rem;
+  }
+  .spread {
+    background: var(--navy);
+    color: var(--ivory);
+    padding: var(--space) 0;
+  }
+  .spread .head {
+    padding: 0 var(--pad);
+  }
+  .spread .label {
+    color: var(--gold-d);
+    margin-bottom: 16px;
+  }
+  .spread .wide {
+    margin: 48px 0 0 var(--pad);
+  }
+  .below {
+    padding: 0 var(--pad);
+    display: grid;
+    gap: 32px;
+  }
+  .below .tall {
+    width: 74%;
+    margin-top: -56px;
+    border: 8px solid var(--navy);
+  }
+  .text p {
+    font: 500 clamp(1.6rem, 2.4vw, 2.2rem)/1.35 var(--head);
+    max-width: 24ch;
+    margin-bottom: 32px;
+  }
+  .collage {
+    padding: var(--space) var(--pad);
+    display: grid;
+    gap: 28px;
+  }
+  .collage .two {
+    width: 68%;
+    margin-left: auto;
+  }
+  .collage .three {
+    width: 58%;
+    margin-top: -64px;
+    border: 6px solid var(--cream);
+  }
+  blockquote {
+    border-top: 1px solid var(--gold);
+    padding-top: 28px;
+  }
+  blockquote p:first-child {
+    font: 500 clamp(2rem, 3.4vw, 3.2rem)/1.18 var(--head);
+    margin-bottom: 20px;
+  }
+  blockquote .label {
+    color: var(--muted);
+  }
+  .close {
+    background: var(--navy);
+    color: var(--ivory);
+    padding: var(--space) var(--pad) calc(var(--space) + 40px);
+    border-top: 1px solid var(--gold-d);
+  }
+  .close h2 {
+    max-width: 9ch;
+    margin-bottom: 40px;
+  }
+
+  @media (min-width: 900px) {
+    .cover {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5.4fr);
+      gap: 0;
+    }
+    .words {
+      padding: 12vh 32px 80px var(--pad);
+    }
+    h1 {
+      position: relative;
+      z-index: 1;
+    }
+    .art {
+      padding-bottom: 90px;
+    }
+    .art .main {
+      margin-left: 0;
+      height: 900px;
+      max-height: none;
+    }
+    .art .inset {
+      width: 58%;
+      left: -26%;
+      border-width: 10px;
+    }
+    .contents {
+      grid-template-columns: 4fr 8fr;
+      gap: 64px;
+    }
+    .contents h2 {
+      position: sticky;
+      top: 48px;
+      align-self: start;
+    }
+    .contents li {
+      grid-template-columns: 110px 1fr 150px;
+      padding: 36px 0;
+    }
+    .contents li .label {
+      grid-column: auto;
+      padding-top: 14px;
+    }
+    .contents li:nth-child(even) .pic {
+      transform: translateX(-72px);
+    }
+    .spread .wide {
+      margin-left: 18%;
+    }
+    .below {
+      grid-template-columns: 5fr 7fr;
+      gap: 80px;
+      align-items: end;
+    }
+    .below .tall {
+      width: 100%;
+      margin-top: -260px;
+    }
+    .collage {
+      grid-template-columns: repeat(12, 1fr);
+      align-items: start;
+      column-gap: 24px;
+      row-gap: 0;
+    }
+    .collage .one {
+      grid-column: 1 / 8;
+    }
+    .collage .two {
+      grid-column: 9 / 13;
+      width: 100%;
+      margin-top: 180px;
+    }
+    .collage .three {
+      grid-column: 2 / 5;
+      width: 100%;
+      margin-top: -90px;
+      border-width: 10px;
+    }
+    blockquote {
+      grid-column: 6 / 12;
+      margin-top: 140px;
+    }
+    .close h2 {
+      margin-left: 22%;
+    }
+    .close .btn {
+      margin-left: 22%;
+    }
+  }
+</style>

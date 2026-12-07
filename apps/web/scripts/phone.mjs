@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Try the site and the dashboard from a phone on the same network (for example the phone's own hotspot).
 //   pnpm --filter web phone          Ctrl+C or closing the window stops it
-// SEED_PHOTOS=<folder> shows your own test pictures instead of the placeholder art (see seed.mjs).
+// Pictures in ../../../studio-test-photos (or SEED_PHOTOS=<folder>) replace the placeholder art; they stay
+// outside git (see seed.mjs and design-photos.mjs).
 // Starts a throwaway local stack with placeholder content on all network interfaces, plus the rebuild watcher.
 // LOCAL TESTING ONLY: anyone on that network can reach it, including the dev routes, so use a network you trust.
 import { spawnSync } from 'node:child_process';
 import { randomInt } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +39,10 @@ writeFileSync(
 console.log(`\n  Site:      ${origin}/\n  Dashboard: ${origin}/admin/\n  Login:     ${loginFile}\n`);
 console.log('  Starting (about a minute). Ready when you see "[rebuild-watcher] listening".\n');
 
+const folder = process.env.SEED_PHOTOS ?? resolve(web, '../../../studio-test-photos');
+const photos = existsSync(folder) && readdirSync(folder).some((f) => /.(jpe?g|png|webp)$/i.test(f));
+if (photos) spawnSync('node', [resolve(web, 'scripts/design-photos.mjs'), folder], { stdio: 'inherit' });
+
 const res = spawnSync(
   'node',
   [
@@ -48,7 +53,13 @@ const res = spawnSync(
   {
     cwd: web,
     stdio: 'inherit',
-    env: { ...process.env, STACK_IP: '0.0.0.0', STACK_ORIGIN: origin, STACK_ADMIN_PASSWORD: password },
+    env: {
+      ...process.env,
+      STACK_IP: '0.0.0.0',
+      STACK_ORIGIN: origin,
+      STACK_ADMIN_PASSWORD: password,
+      ...(photos ? { SEED_PHOTOS: folder } : {}),
+    },
   },
 );
 process.exit(res.status ?? 1);

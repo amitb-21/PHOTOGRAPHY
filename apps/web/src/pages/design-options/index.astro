@@ -1,0 +1,32 @@
+---
+import Shell from './_Shell.astro';
+const options = [
+  ['a', 'The Album', 'Magazine spreads on cream, with a numbered contents page.'],
+  ['b', 'The Film', 'Dark navy, full-screen scenes and a contact sheet.'],
+  ['c', 'The Exhibition', 'Quiet cream rooms, photographs hung from a gold rail.'],
+];
+---
+
+<Shell title="Design options" dir="a" page="home">
+  <main style="padding: var(--pad); padding-bottom: 120px">
+    <h1 class="title">Three directions</h1>
+    <ul style="margin-top: 40px">
+      {options.map(([d, name, text]) => (
+        <li style="border-top: 1px solid var(--gold); padding: 20px 0">
+          <h2 style="font-size: 2.5rem">
+            {d!.toUpperCase()}. {name}
+          </h2>
+          <p>{text}</p>
+          <p>
+            <a class="btn" href={`/design-options/${d}/`} style="padding-left: 0">
+              Home page
+            </a>
+            <a class="btn" href={`/design-options/${d}/story/`}>
+              Story page
+            </a>
+          </p>
+        </li>
+      ))}
+    </ul>
+  </main>
+</Shell>
