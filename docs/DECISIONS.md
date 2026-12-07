@@ -54,7 +54,7 @@
 | Admin routing | Single SPA shell + `_redirects` fallback |
 | Build-time data | Public API endpoints; deploy API before site |
 | Rebuild debounce | Immediate if > 2 min since last; else `rebuild_pending` + 5-min cron |
-| Uploads | Through Worker R2 binding (streamed); no signed URLs/SigV4/CORS |
+| Uploads | Through Worker R2 binding (streamed); no signed URLs/SigV4/CORS. Phase 1 refined this: server-issued slots, magic-byte check (see Phase 1 decisions) |
 | Receipt/refund numbering | Financial-year series `PREFIX/YY-YY/NNNN`, ≤ 16 chars; `refund_prefix` added |
 | Payment amount | Fixed by server to amount due; owner can record any amount |
 | Price override | `advance_due` recomputed from booking's advance snapshot; owner may edit |
@@ -80,19 +80,51 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | 4 | `!important` in reduced-motion CSS | Kept as a safety net; JS also skips the motion |
 | 5 | Card hinge easing | Booking-card flip keeps ease-in on its first half (a physical hinge) |
 | 6 | Intro flash | Exactly one flash, never brighter than 30% white opacity, and the flash layer is not created at all under `prefers-reduced-motion`. Covered by Playwright (`smoke.spec.ts`, `reduced.spec.ts`) |
+| 7 | Intro time limit | The intro is removed after 3 s of real time even if the browser delivers no animation frames (it normally takes 1.2–1.5 s). Added after a flaky test showed the overlay could only end on an animation frame |
+
+## Phase 1 decisions (2026-12-06)
+
+| Topic | Decision |
+|---|---|
+| Accounts | No Cloudflare, Resend or domain account exists yet. Phase 1 is built and tested locally (wrangler dev with local D1/R2); everything needing an account sits behind a stub and is listed in NEEDS_OWNER_ACCOUNT.md |
+| Demo page | The Phase 0 motion demo lives at `/demo` (noindex); the real home page is `/` |
+| Admin auth | Password + session. PBKDF2-SHA256 via WebCrypto, iterations stored per user, default 100,000 (workerd maximum). Minimum password length 16 (passphrases fine), on `admin:create`, reset and change-password. See Open #8 for the CPU decision |
+| Session cookie | Random token in an HttpOnly, SameSite=Strict cookie; only its SHA-256 is stored. `Secure` is decided by config (always on when `ENV=production`), never by the request scheme. Writes also need an allowed `Origin` |
+| Login lockout | **Exception to "no rate limiting with D1 writes":** the `login_failures` table gets one row per *failed* login only (bounded by the 5/min limiter); 10 failures in 15 min lock the account/IP; cleared on success; the hourly cron deletes rows older than 1 h. All other rate limits use the Workers Rate Limiting binding |
+| Dev-only routes | `/media/*` and `/api/dev/*` answer only when `ENV=development` and 404 otherwise (tested) |
+| Serving the site from the Worker | Local dev only. Production: Pages (static) + the Worker on `/api/*` |
+| Photo uploads | Server-issued slots: `POST /photos/pending` → `PUT /uploads/:base/:size` (only while pending; overwrite = retry) → `POST /photos/:base/complete` (→ ready; later uploads 409). Pending slots older than 24 h are purged hourly with their R2 objects |
+| File content | Photos: first 12 bytes must be `RIFF....WEBP` (415 otherwise); the stored Content-Type is always set by the server; media is served with `nosniff`. Payment screenshots (Phase 3) get the same with a JPEG/PNG/WebP check |
+| Caching | Admin and live endpoints `no-store`; `/api/public/*` is `max-age=60` for browsers; the Astro build sends `Cache-Control: no-cache` and gets `no-store` |
+| Build-time API client | Reads `PUBLIC_API_URL` (fails fast with a clear message if missing). `200` with empty lists renders empty states. A network error, a timeout (~10 s, 2 retries) or any non-200 **fails the build**: an unreachable API must never publish an empty site |
+| Deploy hook | The Pages deploy hook URL is a **secret**: a Worker secret (`wrangler secret put REBUILD_HOOK_URL`) in production, `apps/api/.dev.vars` locally; never in `wrangler.toml` or git |
+| Rebuild | Debounce rule and atomic claim as in ARCHITECTURE.md; manual "Rebuild site" endpoint, 3 per minute |
+| Category delete | Refused while it has stories (hide it instead). Photos and stories are hard-deleted with their R2 objects |
+| Local email | `EMAIL_MODE=log`: mails go to a stub outbox (`/api/dev/outbox`); production uses Resend |
+| Public pages | Home headline is the studio tagline. Featured stories show up to 10, or the latest 6 if none is featured. Unknown URLs get a 404 page |
+| Films | Click-to-load: no YouTube/Vimeo request until the visitor presses play (YouTube via the no-cookie host). No third-party thumbnails; without JavaScript the tile is a plain link |
+| Local sample content | `STACK_SEED=1 pnpm --filter web build:local` fills a throwaway local stack with clearly-labelled placeholder content through the real admin API |
+| Admin on a phone | Mobile-first: bottom navigation, 44 px targets, no hover-only actions. Reorder by buttons or by dragging a handle. Typed form text is kept until saved |
+| Phone photos | JPEG, PNG, WebP and HEIC accepted; HEIC is converted only where the browser can decode it, otherwise "export as JPEG". Processed one at a time (memory), with per-file and overall progress and cancel. A cancelled slot is left for the hourly cleanup |
+| WebP in Safari | Safari cannot write WebP, so `@jsquash/webp` (WASM, about 115 KB compressed) is downloaded only on browsers that need it |
+| "When is it live?" | After a save the admin reads the rebuild state: "about 2 minutes", or "about 7 minutes" when a build has just started and this change waits for the 5-minute run. Drafts say they are not on the site |
+| Screen during uploads | A Screen Wake Lock is held while uploads run, released when they finish or are cancelled, and taken again when the page becomes visible. Without wake lock support (or if refused) the admin says "Keep this screen on until uploads finish" |
+| End-to-end tests | Run against the local Worker, which serves the built site and the API. Failed attempts keep a trace and screenshot in a folder per run (`apps/web/test-results/runs/<time>/`). Admin tests run one at a time on one shared local database |
+| Fonts (2026-12-07) | Cormorant Garamond, Manrope and Caveat are served from the site itself (`@fontsource`, Latin subset, `swap`, heading font preloaded), not Google Fonts. Reasons: no third-party dependency; faster (Lighthouse mobile performance went from 84–94 to 100 locally); no visitor data sent to Google; removes the font-network cause of flaky page loads in tests |
+| Photo list during uploads | Each uploaded photo is added to the screen from the upload itself; the story is read from the server once when the batch ends, not after every photo |
 
 ## Open (ask the user before building the affected part)
 
 | # | Question | Default if unanswered | Blocks |
 |---|---|---|---|
-| 1 | Phase 0 photos: placeholder artwork or studio's real photos (10–15, ~1600 px)? | Placeholder artwork, swap later | Phase 0 |
-| 2 | Arc carousel: CSS 3D or Three.js? | CSS 3D | Phase 0, 2 |
-| 3 | Studio name, logo, domain | Placeholder name (Phase 0); real ones needed for Phase 1 | Phase 0, 1 |
+| 1 | Phase 0 photos: placeholder artwork or studio's real photos (10–15, ~1600 px)? | **Answered:** placeholder artwork, swap later | Phase 0 |
+| 2 | Arc carousel: CSS 3D or Three.js? | **Answered:** CSS 3D | Phase 0, 2 |
+| 3 | Studio name, logo, domain | **Answered for now:** placeholder "Aarambh Studio", placeholder content, no logo/domain; Phase 1 is built and tested locally. Real name, logo and domain are needed before the first deploy | Deploy |
 | 4 | Is the studio GST-registered? | Receipt mode | Phase 3 (setting only) |
 | 5 | Advance values, hold hours, refund tiers (owner sets in settings) | 25%; UPI 24 h, bank 48 h; >60d 100%, 30–60d 50%, <30d 0% | Phase 3 |
 | 6 | UPI ID and bank account (business account preferred) | — | Phase 3 |
 | 7 | Initial categories, packages, add-ons, prices, teams per tier | — | Phase 2 content |
-| 8 | Admin auth: password + session (default) or Cloudflare Access in front of /admin? | Password + session, verify PBKDF2 CPU | Phase 1 |
+| 8 | Admin auth: password + session (default) or Cloudflare Access in front of /admin? | Password + session. **Plan:** keep `DEFAULT_ITERATIONS` = 100,000 (workerd maximum), minimum password length 16 (passphrases fine). Local timing is not a valid CPU measure (laptop wall time: 10k ≈ 21–29 ms, 100k ≈ 205 ms). Measure on the **deployed** Worker (`wrangler tail`). If 100k exceeds the 10 ms CPU limit: either lower the count (acceptable with the 16-character rule, the 5/min rate limit and the 10-failure lockout) or switch admin auth to Cloudflare Access. Iterations are stored per user, so lowering needs no migration. Decide on the deployed numbers. | Phase 1 (decide after first deploy) |
 | 9 | Post-launch changes: free for a period or paid? | — | Business, not code |
 | 10 | Exact tax-invoice fields and number format (confirm with studio's accountant) | FY series `PREFIX/YY-YY/NNNN` | Phase 3 |
 | 11 | Travel zones and prices | Within city ₹0; up to 50 km; outstation quoted | Phase 2 |

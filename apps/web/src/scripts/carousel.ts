@@ -1,6 +1,6 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { qs, qsa, reducedMotion } from './lib';
+import { qs, qsa, reducedMotion } from '../motion/lib';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -20,7 +20,10 @@ export function initCarousel() {
   let teardown: (() => void) | null = null;
 
   async function mount() {
-    const [{ Draggable }, { InertiaPlugin }] = await Promise.all([import('gsap/Draggable'), import('gsap/InertiaPlugin')]);
+    const [{ Draggable }, { InertiaPlugin }] = await Promise.all([
+      import('gsap/Draggable'),
+      import('gsap/InertiaPlugin'),
+    ]);
     if (!ARC_MQ.matches || teardown) return;
     gsap.registerPlugin(Draggable, InertiaPlugin);
 
@@ -62,10 +65,12 @@ export function initCarousel() {
         el.style.zIndex = String(100 - Math.round(a * 10));
         el.style.opacity = String(Math.max(0.35, 1 - a * 0.2).toFixed(2));
       }
-      const idx = (((Math.round(pos) % n) + n) % n);
+      const idx = ((Math.round(pos) % n) + n) % n;
       if (idx !== active) {
         active = idx;
-        cards.forEach((c, i) => (i === idx ? c.setAttribute('aria-current', 'true') : c.removeAttribute('aria-current')));
+        cards.forEach((c, i) =>
+          i === idx ? c.setAttribute('aria-current', 'true') : c.removeAttribute('aria-current'),
+        );
         if (status) status.textContent = `${cards[idx].getAttribute('aria-label')}, ${idx + 1} of ${n}`;
       }
     }
@@ -95,7 +100,14 @@ export function initCarousel() {
 
     // Pointer/buttons settle in 0.6 s; arrow keys are capped at 0.25 s (DECISIONS.md: motion)
     function goTo(i: number, duration = 0.6) {
-      gsap.to(dummy, { x: -i * spacing, duration, ease: 'power3.out', overwrite: true, onUpdate: sync, onComplete: () => drag.update() });
+      gsap.to(dummy, {
+        x: -i * spacing,
+        duration,
+        ease: 'power3.out',
+        overwrite: true,
+        onUpdate: sync,
+        onComplete: () => drag.update(),
+      });
     }
     const step = (dir: number, duration?: number) => goTo(Math.round(pos) + dir, duration);
 
@@ -109,15 +121,30 @@ export function initCarousel() {
     const [prev, next] = nav.querySelectorAll('button');
     prev.addEventListener('click', () => step(-1));
     next.addEventListener('click', () => step(1));
-    track!.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') { e.preventDefault(); step(1, KEY_DURATION); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1, KEY_DURATION); }
-    }, { signal: aborter.signal });
+    track!.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          step(1, KEY_DURATION);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          step(-1, KEY_DURATION);
+        }
+      },
+      { signal: aborter.signal },
+    );
 
     // Slight scroll-linked drift
     const st = ScrollTrigger.create({
-      trigger: root!, start: 'top bottom', end: 'bottom top', scrub: true,
-      onUpdate: (self) => { drift = (self.progress - 0.5) * 0.7; render(); },
+      trigger: root!,
+      start: 'top bottom',
+      end: 'bottom top',
+      scrub: true,
+      onUpdate: (self) => {
+        drift = (self.progress - 0.5) * 0.7;
+        render();
+      },
     });
 
     function onResize() {
@@ -138,7 +165,10 @@ export function initCarousel() {
       gsap.killTweensOf(dummy);
       nav.remove();
       root!.classList.remove('is-arc');
-      cards.forEach((c) => { c.removeAttribute('style'); c.removeAttribute('aria-current'); });
+      cards.forEach((c) => {
+        c.removeAttribute('style');
+        c.removeAttribute('aria-current');
+      });
       teardown = null;
     };
   }

@@ -1,0 +1,47 @@
+---
+import type { PublicCategory } from '@studio/shared';
+import Base from '../../layouts/Base.astro';
+import CategoryNav from '../../components/CategoryNav.astro';
+import StoryCard from '../../components/StoryCard.astro';
+import { api, getSite } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const categories = await api.categories();
+  return categories.map((category) => ({
+    params: { category: category.slug },
+    props: { category, categories },
+  }));
+}
+
+interface Props {
+  category: PublicCategory;
+  categories: PublicCategory[];
+}
+const { category, categories } = Astro.props;
+const [site, stories] = await Promise.all([getSite(), api.stories({ category: category.slug })]);
+---
+
+<Base site={site} title={category.name} current="portfolio">
+  <section class="section section--page">
+    <div class="wrap">
+      <h1 class="page-title">{category.name}</h1>
+      <CategoryNav categories={categories} current={category.slug} />
+      {stories.length > 0 ? (
+        <ul class="stories">
+          {stories.map((s, i) => (
+            <li>
+              <StoryCard story={s} level="h2" eager={i < 3} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div class="empty">
+          <p>No {category.name} stories are published yet.</p>
+          <p>
+            <a href="/portfolio/">See all stories</a>
+          </p>
+        </div>
+      )}
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,62 @@
+---
+import { instagramUrl, telUrl, whatsappUrl } from '@studio/shared';
+import Base from '../layouts/Base.astro';
+import { getSite } from '../lib/site';
+
+const site = await getSite();
+const rows = [
+  {
+    label: 'WhatsApp',
+    value: 'Send a message',
+    href: whatsappUrl(site.whatsapp, `Hi ${site.studioName},`),
+    external: true,
+  },
+  { label: 'Phone', value: site.phone, href: telUrl(site.phone), external: false },
+  { label: 'Email', value: site.email, href: site.email ? `mailto:${site.email}` : '', external: false },
+  { label: 'Instagram', value: site.instagram, href: instagramUrl(site.instagram), external: true },
+].filter((r) => r.href);
+const hasAnything = rows.length > 0 || Boolean(site.address || site.mapsUrl);
+---
+
+<Base site={site} title="Contact" current="contact">
+  <section class="section section--page">
+    <div class="wrap wrap--narrow">
+      <h1 class="page-title">Contact</h1>
+      {hasAnything ? (
+        <dl class="contact">
+          {rows.map((r) => (
+            <div>
+              <dt>{r.label}</dt>
+              <dd>
+                <a
+                  href={r.href}
+                  target={r.external ? '_blank' : undefined}
+                  rel={r.external ? 'noopener noreferrer' : undefined}
+                >
+                  {r.value}
+                </a>
+              </dd>
+            </div>
+          ))}
+          {(site.address || site.mapsUrl) && (
+            <div>
+              <dt>Studio</dt>
+              <dd>
+                {site.address && <span class="contact__address">{site.address}</span>}
+                {site.mapsUrl && (
+                  <a href={site.mapsUrl} target="_blank" rel="noopener noreferrer">
+                    Open in Maps
+                  </a>
+                )}
+              </dd>
+            </div>
+          )}
+        </dl>
+      ) : (
+        <div class="empty">
+          <p>Contact details will appear here soon.</p>
+        </div>
+      )}
+    </div>
+  </section>
+</Base>

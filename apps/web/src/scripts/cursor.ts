@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import { finePointer, reducedMotion } from './lib';
+import { finePointer, reducedMotion } from '../motion/lib';
 
 /** Viewfinder cursor over photos. Fine pointers only; the native cursor stays everywhere else. */
 export function initCursor() {
@@ -24,7 +24,9 @@ export function initCursor() {
   };
   gsap.set(el, { scale: 1.4 });
 
-  let mx = -1, my = -1, raf = 0;
+  let mx = -1,
+    my = -1,
+    raf = 0;
   const update = () => {
     raf = 0;
     if (mx < 0) return;
@@ -35,11 +37,22 @@ export function initCursor() {
   };
   document.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return setShown(false);
-    mx = e.clientX; my = e.clientY;
-    x(mx); y(my);
+    mx = e.clientX;
+    my = e.clientY;
+    x(mx);
+    y(my);
     update();
   });
   // Page scrolls under a still mouse: re-check what is under it so the label stays right.
-  window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
-  document.addEventListener('pointerleave', () => { mx = -1; setShown(false); });
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    },
+    { passive: true },
+  );
+  document.addEventListener('pointerleave', () => {
+    mx = -1;
+    setShown(false);
+  });
 }

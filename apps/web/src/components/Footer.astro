@@ -1,0 +1,73 @@
+---
+import { instagramUrl, telUrl, whatsappUrl, type PublicSite } from '@studio/shared';
+
+const { site } = Astro.props as { site: PublicSite };
+const wa = whatsappUrl(site.whatsapp);
+const tel = telUrl(site.phone);
+const ig = instagramUrl(site.instagram);
+const hasContact = Boolean(wa || tel || site.email || ig);
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer site-footer--pages">
+  <div class="wrap footer__grid">
+    <div>
+      <p class="brand brand--lg">{site.studioName}</p>
+      {site.tagline && <p class="muted">{site.tagline}</p>}
+      {site.address && <p class="muted">{site.address}</p>}
+    </div>
+    <div class="footer__cols">
+      <div>
+        <h2 class="footer__h">Explore</h2>
+        <ul class="footer__list">
+          <li>
+            <a href="/portfolio/">Portfolio</a>
+          </li>
+          <li>
+            <a href="/films/">Films</a>
+          </li>
+          <li>
+            <a href="/about/">About</a>
+          </li>
+          <li>
+            <a href="/contact/">Contact</a>
+          </li>
+        </ul>
+      </div>
+      {hasContact && (
+        <div>
+          <h2 class="footer__h">Get in touch</h2>
+          <ul class="footer__list">
+            {wa && (
+              <li>
+                <a href={wa} target="_blank" rel="noopener noreferrer">
+                  WhatsApp
+                </a>
+              </li>
+            )}
+            {tel && (
+              <li>
+                <a href={tel}>{site.phone}</a>
+              </li>
+            )}
+            {site.email && (
+              <li>
+                <a href={`mailto:${site.email}`}>{site.email}</a>
+              </li>
+            )}
+            {ig && (
+              <li>
+                <a href={ig} target="_blank" rel="noopener noreferrer">
+                  Instagram
+                </a>
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
+  </div>
+  <p class="wrap footer__legal muted">
+    © {year} {site.studioName}
+  </p>
+</footer>

@@ -1,0 +1,4 @@
+# Copy to .dev.vars (git-ignored). Local development only; never commit real values.
+# Local stand-in for the Pages deploy hook: the Node watcher (pnpm --filter api rebuild-watcher).
+REBUILD_HOOK_URL=http://127.0.0.1:8788/rebuild
+RESEND_API_KEY=

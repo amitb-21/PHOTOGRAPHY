@@ -1,0 +1,48 @@
+---
+// Full-screen photo viewer used with src/motion/lightbox.ts (.grid__item links on the same page).
+---
+
+<div class="lb" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden data-lightbox>
+  <div class="lb__bg"></div>
+  <div class="lb__stage">
+    <div class="lb__frame">
+      <img class="lb__img" alt="" draggable="false" />
+    </div>
+  </div>
+  <p class="lb__cap" aria-live="polite"></p>
+  <button class="lb__btn lb__close" type="button" aria-label="Close photo viewer">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path
+        d="M5 5l14 14M19 5L5 19"
+        stroke="currentColor"
+        stroke-width="1.8"
+        fill="none"
+        stroke-linecap="round"
+      />
+    </svg>
+  </button>
+  <button class="lb__btn lb__prev" type="button" aria-label="Previous photo">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path
+        d="M15 5l-7 7 7 7"
+        stroke="currentColor"
+        stroke-width="1.8"
+        fill="none"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </button>
+  <button class="lb__btn lb__next" type="button" aria-label="Next photo">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path
+        d="M9 5l7 7-7 7"
+        stroke="currentColor"
+        stroke-width="1.8"
+        fill="none"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </button>
+</div>

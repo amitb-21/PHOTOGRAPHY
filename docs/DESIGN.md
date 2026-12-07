@@ -31,7 +31,7 @@ Rules:
 - **Headings:** Cormorant Garamond (500/600) — titles 32–52 px desktop, line-height 1.05, `text-wrap: balance`.
 - **Body/UI:** Manrope (400/500) — 16–17 px, ≤ 70 characters per line.
 - **Print captions (prints-table section only):** Caveat.
-- Load via Google Fonts with `display=swap`; preload heading font.
+- Self-hosted from `@fontsource` (WOFF2, Latin subset only, `font-display: swap`); preload the heading font (Cormorant Garamond 500). No Google Fonts or any other font service. The Latin subset has no ₹ sign, which therefore comes from the system font.
 
 ## Motion system
 

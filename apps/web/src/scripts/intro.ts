@@ -1,21 +1,33 @@
 import { gsap } from 'gsap';
-import { phoneMQ, reducedMotion } from './lib';
-import { lockScroll, scrollTop, unlockScroll } from './scroll';
+import { phoneMQ, reducedMotion } from '../motion/lib';
+import { lockScroll, scrollTop, unlockScroll } from '../motion/scroll';
 
 const KEY = 'intro-seen';
 const SLATS = 7;
 /** One soft flash, never brighter than 30% white (DECISIONS.md: motion). Not created at all under reduced motion. */
 const FLASH_MAX = 0.3;
+/** Hard limit in real time. The timeline only advances on animation frames, and a starved browser may not send any. */
+const MAX_MS = 3000;
 
 declare global {
-  interface Window { __introTaken?: boolean }
+  interface Window {
+    __introTaken?: boolean;
+  }
 }
 
 function seen() {
-  try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; }
+  try {
+    return sessionStorage.getItem(KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 function markSeen() {
-  try { sessionStorage.setItem(KEY, '1'); } catch { /* ignore */ }
+  try {
+    sessionStorage.setItem(KEY, '1');
+  } catch {
+    /* ignore */
+  }
 }
 
 /**
@@ -67,6 +79,7 @@ export function runIntro({ force = false } = {}): Promise<void> {
     const done = () => {
       if (finished) return;
       finished = true;
+      window.clearTimeout(cap);
       window.removeEventListener('keydown', onKey);
       tl.kill();
       root.remove();
@@ -74,6 +87,7 @@ export function runIntro({ force = false } = {}): Promise<void> {
       resolve();
     };
 
+    const cap = window.setTimeout(done, MAX_MS);
     const tl = gsap.timeline({ onComplete: done });
     // Readouts and brackets appear
     tl.from(vf, { scale: 1.35, opacity: 0, duration: 0.45, ease: 'power3.out' })
@@ -84,17 +98,23 @@ export function runIntro({ force = false } = {}): Promise<void> {
       // Shutter: flash, then slats open from the centre outward
       .to(flash, { opacity: FLASH_MAX, duration: 0.07, ease: 'none' }, 0.88)
       .to(flash, { opacity: 0, duration: 0.3, ease: 'power2.out' })
-      .to(slats, {
-        scaleY: 0,
-        duration: 0.42,
-        ease: 'power3.inOut',
-        stagger: { each: 0.05, from: 'center' },
-        transformOrigin: (i: number) => (i < mid ? '50% 0%' : i > mid ? '50% 100%' : '50% 50%'),
-      }, 0.92)
+      .to(
+        slats,
+        {
+          scaleY: 0,
+          duration: 0.42,
+          ease: 'power3.inOut',
+          stagger: { each: 0.05, from: 'center' },
+          transformOrigin: (i: number) => (i < mid ? '50% 0%' : i > mid ? '50% 100%' : '50% 50%'),
+        },
+        0.92,
+      )
       .to([vf, ...reads], { opacity: 0, duration: 0.2 }, 0.92);
     if (phoneMQ.matches) tl.timeScale(1.3);
 
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') done(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') done();
+    };
     window.addEventListener('keydown', onKey);
     root.addEventListener('click', done);
     skip.focus({ preventScroll: true });

@@ -1,0 +1,68 @@
+---
+import '../styles/global.css';
+import headingFont from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2?url';
+import type { PublicSite } from '@studio/shared';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import ContactButtons from '../components/ContactButtons.astro';
+
+interface Props {
+  site: PublicSite;
+  title?: string;
+  description?: string;
+  /** Header link to mark as the current page: portfolio | films | about | contact */
+  current?: string;
+  /** Preload the first (largest) image of the page. */
+  preload?: { src: string; srcset: string; sizes: string };
+}
+const { site, title, description, current, preload } = Astro.props;
+const pageTitle = title ? `${title} — ${site.studioName}` : site.studioName;
+const desc = description || site.tagline;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{pageTitle}</title>
+    {desc && <meta name="description" content={desc} />}
+    <!-- Search indexing is switched on in Phase 5 (SEO). -->
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" as="font" type="font/woff2" href={headingFont} crossorigin />
+    {preload && (
+      <link
+        rel="preload"
+        as="image"
+        href={preload.src}
+        imagesrcset={preload.srcset}
+        imagesizes={preload.sizes}
+      />
+    )}
+    <!-- Theme before first paint. Only sets an attribute, never hides content. -->
+    <script is:inline>
+      /* eslint-disable no-var, no-empty, @typescript-eslint/no-unused-vars -- ES5 on purpose: runs before any bundle */
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <Header site={site} current={current} />
+    <main id="main" class="page-main">
+      <slot />
+    </main>
+    <Footer site={site} />
+    <ContactButtons site={site} />
+    <script>
+      import '../motion/site';
+    </script>
+  </body>
+</html>

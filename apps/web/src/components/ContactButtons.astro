@@ -1,0 +1,30 @@
+---
+import { telUrl, whatsappUrl, type PublicSite } from '@studio/shared';
+import Icons from './Icons.astro';
+
+const { site } = Astro.props as { site: PublicSite };
+const wa = whatsappUrl(site.whatsapp, `Hi ${site.studioName}, I'd like to know more about your photography.`);
+const tel = telUrl(site.phone);
+---
+
+{(wa || tel) && (
+  <aside class="contact-fab" aria-label="Contact the studio">
+    {tel && (
+      <a class="contact-fab__btn contact-fab__btn--call" href={tel} aria-label="Call the studio" data-call>
+        <Icons name="phone" />
+      </a>
+    )}
+    {wa && (
+      <a
+        class="contact-fab__btn contact-fab__btn--wa"
+        href={wa}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Message the studio on WhatsApp"
+        data-whatsapp
+      >
+        <Icons name="whatsapp" />
+      </a>
+    )}
+  </aside>
+)}

@@ -1,9 +1,8 @@
 import { gsap } from 'gsap';
-import { qs, reducedMotion } from './lib';
+import { qs, reducedMotion } from '../motion/lib';
 import { formatDay, formatINR } from './format';
 import { TOTAL_PAISE, ADVANCE_PAISE, ADVANCE_PERCENT, EVENT_DAYS } from '../data/booking-demo';
 import { petals } from './petals';
-
 
 /** Booking card: flips to the confirmation face and drops petals. Demo only, nothing is sent. */
 export function initBooking() {
@@ -30,12 +29,26 @@ export function initBooking() {
       return;
     }
     gsap.to(from, {
-      rotationY: -90, duration: 0.25, ease: 'power2.in',
+      rotationY: -90,
+      duration: 0.25,
+      ease: 'power2.in',
       onComplete() {
         from.hidden = true;
         gsap.set(from, { rotationY: 0 });
         to.hidden = false;
-        gsap.fromTo(to, { rotationY: 90 }, { rotationY: 0, duration: 0.4, ease: 'power3.out', onComplete: () => { gsap.set(to, { clearProps: 'transform' }); after(); } });
+        gsap.fromTo(
+          to,
+          { rotationY: 90 },
+          {
+            rotationY: 0,
+            duration: 0.4,
+            ease: 'power3.out',
+            onComplete: () => {
+              gsap.set(to, { clearProps: 'transform' });
+              after();
+            },
+          },
+        );
       },
     });
   }

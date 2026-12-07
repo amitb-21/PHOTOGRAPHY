@@ -6,6 +6,12 @@ Customers never log in. Admin must log in for every change.
 
 Auth: **public** (no auth) · **turnstile** (public + Turnstile token + rate limit) · **admin** (session cookie) · **pin** (gallery PIN session).
 
+## Caching rules
+
+- **Admin endpoints:** always `Cache-Control: no-store` (including 401/403 answers).
+- **Live endpoints** (later phases: `/api/prices`, `/api/availability`, `/api/estimate`, `/api/bookings/*`): always `Cache-Control: no-store`.
+- **`GET /api/public/*`** (content): `Cache-Control: public, max-age=60` for browsers. **The Astro build must never get a cached response:** the build-time fetcher sends the request header `Cache-Control: no-cache`, and the API then answers `no-store`. Any new build-time fetch must do the same.
+
 ## Public
 
 | Method | Path | Auth | Purpose |
@@ -17,6 +23,18 @@ Auth: **public** (no auth) · **turnstile** (public + Turnstile token + rate lim
 | POST | `/api/estimate` | public | Body: `{ packageId, days: [{date,label}], hours, addons: [{id, qty}] }` → `{ lines[], total, advanceDue, priceVersion }` |
 | GET | `/api/prices` | public | Live package/add-on prices + `priceVersion`; package pages call this after load to replace build-time prices |
 | POST | `/api/enquiries` | turnstile | Enquiry form |
+
+### Public content shapes (Phase 1)
+
+All `GET /api/public/*` responses send `Cache-Control: public, max-age=60`. Only published stories in visible categories, and visible testimonials, are returned; internal fields (rebuild flags, ids of hidden rows) never are.
+
+- `/site` → `{ studioName, tagline, address, phone, email, whatsapp, instagram, aboutTitle, aboutBody, mapsUrl, aboutPhoto, mediaBase }`
+- `/categories` → `{ categories: [{ id, name, slug, storyCount }] }` (sorted by `sort_order`)
+- `/stories?category=<slug>&featured=1` → `{ stories: [{ id, title, slug, venue, eventDate, description, featured, category: { slug, name }, photoCount, cover }] }`
+- `/stories/:slug` → the story fields plus `photos[]` (in order) and `videos[]`; `404 not_found` for drafts, hidden categories and unknown slugs
+- `/testimonials` → `{ testimonials: [{ id, name, text, eventType }] }`; `/videos` → `{ videos: [{ id, provider, url, title, storySlug }] }` (studio films, plus films of published stories)
+- A photo is `{ id, width, height, alt, src, srcset }`; `src` is the 1280 px file and `srcset` lists the three files with their real pixel widths (sizes limit the long edge, so a portrait photo's widths are smaller), all under `PUBLIC_MEDIA_URL` (`/media` locally, `img.<domain>` in production). `cover` is the chosen cover photo if it belongs to the story, else the first photo, else `null`.
+- `/packages` arrives in Phase 2.
 
 ## Bookings (customer)
 
@@ -39,7 +57,7 @@ Auth: **public** (no auth) · **turnstile** (public + Turnstile token + rate lim
 | `POST /api/bookings` | 5 / min |
 | `POST .../payments`, `PUT .../screenshot` | 5 / min |
 | `POST .../cancel-request`, `.../reschedule-request`, `/api/enquiries` | 3 / min |
-| `POST /api/admin/login`, password-reset endpoints | 5 / min + lockout after 10 failures in 15 min |
+| `POST /api/admin/auth/login`, password-reset and change-password endpoints | 5 / min + lockout after 10 failures in 15 min |
 | Gallery unlock (P6) | 5 / min |
 
 Over limit → `429 rate_limited` with `Retry-After`.
@@ -48,7 +66,7 @@ Over limit → `429 rate_limited` with `Retry-After`.
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/me` |
+| Auth | `POST /api/admin/auth/login` `{ email, password }`, `POST /api/admin/auth/logout`, `GET /api/admin/auth/me`, `POST /api/admin/auth/change-password` `{ currentPassword, newPassword }` (keeps this session, ends the others). Passwords: minimum 16 characters (passphrases fine). Wrong login: `401 invalid_credentials`; limiter: `429 rate_limited`; lockout: `429 locked` (both send `Retry-After`) |
 | Dashboard | `GET /api/admin/summary?month=YYYY-MM`, `GET /api/admin/calendar?from&to`, `GET /api/admin/revenue?year=` |
 | Bookings | `GET /api/admin/bookings?status&payment&from&to&q`, `GET /api/admin/bookings/:id`, `PATCH /api/admin/bookings/:id` (final_total override → `advance_due` recomputed from the booking's advance snapshot, owner may edit it; notes; mark completed), `PATCH /api/admin/booking-days/:id` (team assign), `POST /api/admin/bookings/:id/payment-link` (returns URL + WhatsApp text) |
 | Payments | `GET /api/admin/payments?status&from&to`, `POST /api/admin/payments/:id/verify`, `POST /api/admin/payments/:id/reject` `{reason}`, `POST /api/admin/bookings/:id/cash` `{amount, date, note}`, `GET /api/admin/payments/export.csv?from&to` |
@@ -56,13 +74,14 @@ Over limit → `429 rate_limited` with `Retry-After`.
 | Cancellations | `GET /api/admin/cancellations`, `POST /api/admin/bookings/:id/cancel` `{ refundAmount, reason }` (approve request or direct cancel; releases days), `POST /api/admin/bookings/:id/cancel-decline` |
 | Refunds | `GET /api/admin/refunds?status`, `POST /api/admin/refunds/:id/mark-refunded` `{ method, utr }` |
 | Reschedule | `GET /api/admin/reschedules`, `POST /api/admin/bookings/:id/reschedule` `{ days[] }` (atomic swap), `POST /api/admin/reschedules/:id/decline` |
-| Portfolio | CRUD `categories`, `stories`, `photos` (`POST /api/admin/photos` registers uploaded keys), `videos`, `testimonials`; `POST /api/admin/reorder` `{ table, ids[] }` |
-| Uploads | `PUT /api/admin/uploads/:key` (streamed to R2 via binding; ≤ 15 MB; server validates key prefix and type) |
-| Auth recovery | `POST /api/admin/password-reset/request`, `POST /api/admin/password-reset/confirm` `{ token, newPassword }` |
+| Portfolio | CRUD `categories`, `stories`, `videos`, `testimonials` (`GET/POST /<table>`, `PUT/DELETE /<table>/:id`; stories also `GET /stories/:id` with photos and `PATCH /stories/:id` `{ published?, featured? }`); `POST /api/admin/reorder` `{ table, ids[] }` (tables whitelisted; unknown ids → 404). New slugs are generated from the name/title and made unique; an explicit clashing slug is `409 slug_taken`. A category with stories cannot be deleted (`409 category_not_empty`: hide it instead). Deleting a story or photo also deletes its R2 objects. A story's cover must be one of its own ready photos. `GET /api/admin/stories` items also carry `photoCount` and `thumbId` (the cover, else the first photo) |
+| Photos | Three steps, server-issued slots: **1.** `POST /api/admin/photos/pending` `{ storyId? }` → `{ base, sizes }` (creates a `photos` row with status `pending`; `base` is a 21-char nanoid and the photo id). **2.** `PUT /api/admin/uploads/:photoBase/:size` per size. **3.** `POST /api/admin/photos/:base/complete` `{ width, height, alt }` → status `ready`, appended to the story's order (409 `uploads_incomplete` unless all three sizes exist in R2). `GET /api/admin/photos?storyId`, `PUT /api/admin/photos/:id` `{ storyId?, alt }` (move/rename), `DELETE /api/admin/photos/:id`. Pending and unregistered photos are never shown publicly or in admin lists |
+| Uploads | `PUT /api/admin/uploads/:photoBase/:size` (`size` = 640, 1280 or 2048). Only works while the photo is `pending` (**overwriting is allowed while pending: that is a retry**); once `ready` → `409 already_registered`; unknown slot → 404. The first 12 bytes are checked while streaming (`RIFF....WEBP`, otherwise `415`, nothing stored); the client's `Content-Type` header is ignored and the stored type is always `image/webp`. Requires a `Content-Length` (411) of at most 15 MB (413). Media is served with `X-Content-Type-Options: nosniff`. The server builds the key `photos/<photoBase>-<size>.webp` and streams the body to R2. Hourly cron deletes `pending` rows older than 24 h together with their R2 objects |
+| Auth recovery | `POST /api/admin/auth/password-reset/request` `{ email }` (always `200`, never says whether the email exists), `POST /api/admin/auth/password-reset/confirm` `{ token, newPassword }` (single use, 30 min, ends all sessions) |
+| Site build | `GET /api/admin/rebuild` → `{ pending, lastRebuildAt }`; `POST /api/admin/rebuild` starts a build now (ignores the 2-minute gap; 3 per minute; `502 hook_failed` if the hook is down, the edit stays queued for the cron). Saving published content already triggers builds by itself (ARCHITECTURE.md → Rebuild trigger) |
 | Packages | CRUD `tiers`, `teams`, `packages`, `addons`, `date-blocks` |
 | Enquiries | `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:id` |
 | Settings | `GET/PUT /api/admin/settings` |
-| Site | `POST /api/admin/rebuild` (debounced deploy hook) |
 | Galleries (P6) | CRUD `galleries`, `POST /api/admin/galleries/:id/photos`, `GET /api/admin/galleries/:id/selection.csv` |
 
 ## Galleries (P6, customer)

@@ -1,0 +1,20 @@
+export interface Env {
+  DB: D1Database;
+  BUCKET: R2Bucket;
+  ASSETS?: Fetcher;
+  /** 'development' enables dev-only routes (/media/*, PBKDF2 bench). Anything else is treated as production. */
+  ENV: string;
+  /** 'true' sets the Secure flag on the session cookie. Always true when ENV === 'production'. */
+  COOKIE_SECURE?: string;
+  ALLOWED_ORIGINS: string;
+  /** SECRET. Pages deploy hook URL (production: wrangler secret) or the local watcher URL (.dev.vars). Never in wrangler.toml. */
+  REBUILD_HOOK_URL?: string;
+  PUBLIC_MEDIA_URL?: string;
+  EMAIL_MODE?: string;
+  RESEND_API_KEY?: string;
+  MAIL_FROM?: string;
+  /** Workers Rate Limiting binding (5/min). Absent locally: an in-memory stub is used. */
+  LOGIN_LIMITER?: RateLimit;
+}
+
+export const isDev = (env: Env) => env.ENV === 'development';

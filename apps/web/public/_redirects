@@ -1,0 +1,2 @@
+# The admin is one page; every /admin/... address serves it.
+/admin/* /admin/ 200

@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import { getSite } from '../lib/site';
+
+const site = await getSite();
+---
+
+<Base site={site} title="Page not found">
+  <section class="section section--page">
+    <div class="wrap wrap--narrow">
+      <h1 class="page-title">This page isn't here</h1>
+      <p>The story may have been moved or unpublished.</p>
+      <p class="actions">
+        <a class="btn" href="/portfolio/">
+          Browse the portfolio
+        </a>
+        <a class="btn btn--ghost" href="/">
+          Go to the home page
+        </a>
+      </p>
+    </div>
+  </section>
+</Base>

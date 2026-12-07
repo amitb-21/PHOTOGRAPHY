@@ -1,249 +1,147 @@
 ---
-import '../styles/global.css';
-import { photos, stories, prints, effects } from '../data/photos';
-import { TOTAL_PAISE, ADVANCE_PAISE, ADVANCE_PERCENT, EVENT_DAYS } from '../data/booking-demo';
-import { formatDay, formatINR } from '../scripts/format';
+import { whatsappUrl } from '@studio/shared';
+import Base from '../layouts/Base.astro';
+import StoryCard from '../components/StoryCard.astro';
+import { api, getSite } from '../lib/site';
+import { storyCount } from '../lib/view';
 
-const studio = 'Aarambh Studio';
-const fonts =
-  'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500&family=Caveat:wght@500&display=swap';
-const hero = photos[0];
+const [site, categories, stories, testimonials] = await Promise.all([
+  getSite(),
+  api.categories(),
+  api.stories(),
+  api.testimonials(),
+]);
+const featured = stories.filter((s) => s.featured).slice(0, 10);
+const shown = featured.length ? featured : stories.slice(0, 6);
+const hero = shown.find((s) => s.cover)?.cover ?? null;
+const wa = whatsappUrl(site.whatsapp, `Hi ${site.studioName}, I'd like to check a date.`);
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{studio} — Motion demo (Phase 0)</title>
-    <meta name="description" content="Phase 0 motion demo: wedding photography studio website." />
-    <meta name="robots" content="noindex" />
-    <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" as="style" href={fonts} />
-    <link rel="stylesheet" href={fonts} />
-    <link rel="preload" as="image" href={hero.src} />
-    <!-- Theme before first paint. Only sets an attribute, never hides content. -->
-    <script is:inline>
-      try {
-        var t = localStorage.getItem('theme');
-        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
-      } catch (e) {}
-    </script>
-  </head>
-  <body>
-    <!-- Intro cover: created by JS so the page is never hidden without JS. Removed by the intro module,
-         or by this failsafe if the module never loads. -->
-    <script is:inline>
-      (function () {
-        try {
-          if (sessionStorage.getItem('intro-seen')) return;
-          if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        } catch (e) { return; }
-        var c = document.createElement('div');
-        c.id = 'intro-cover';
-        c.setAttribute('aria-hidden', 'true');
-        c.style.cssText = 'position:fixed;inset:0;z-index:1000;background:#0A0A0B';
-        document.body.appendChild(c);
-        setTimeout(function () { if (c.parentNode && !window.__introTaken) c.remove(); }, 4000);
-      })();
-    </script>
-
-    <a class="skip" href="#main">Skip to content</a>
-
-    <header class="site-header">
-      <a class="brand" href="#top" aria-label={`${studio} — top of page`}>{studio}</a>
-      <nav aria-label="Primary">
-        <ul>
-          <li><a href="#stories">Weddings</a></li>
-          <li><a href="#portfolio">Portfolio</a></li>
-          <li><a href="#moments">Moments</a></li>
-          <li><a href="#booking">Book</a></li>
-        </ul>
-      </nav>
-      <button class="theme-toggle" type="button" aria-label="Switch colour theme" data-theme-toggle>
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6" />
-          <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
-        </svg>
-      </button>
-    </header>
-
-    <main id="main">
-      <!-- 2. Focus-pull hero -->
-      <section class="hero" id="top" aria-labelledby="hero-title">
-        <img
-          class="hero__img"
-          src={hero.src}
-          width={hero.w}
-          height={hero.h}
-          alt={hero.alt}
-          fetchpriority="high"
-          decoding="async"
-        />
-        <div class="hero__shade"></div>
-        <div class="hero__grain" aria-hidden="true"></div>
-        <svg class="vf" viewBox="0 0 400 260" aria-hidden="true" focusable="false">
-          <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square">
-            <path d="M12 52V12h40" /><path d="M348 12h40v40" />
-            <path d="M12 208v40h40" /><path d="M348 248h40v-40" />
-            <path d="M190 130h20M200 120v20" stroke-width="1.5" />
-          </g>
-        </svg>
-        <p class="hero__readout" aria-hidden="true"><span data-readout>AF-C</span> · f/1.8 · 1/250 · ISO 200</p>
-        <div class="hero__copy">
-          <p class="eyebrow">Weddings &amp; celebrations · India</p>
-          <h1 id="hero-title" class="hero__title">Stories told in the light you remember.</h1>
-          <p class="hero__sub">Pre-wedding, haldi, mehendi, sangeet, reception — every day of the celebration, photographed as it felt.</p>
-          <p class="hero__cta"><a class="btn" href="#booking">Check dates &amp; price</a> <a class="btn btn--ghost" href="#portfolio">See portfolio</a></p>
-        </div>
-      </section>
-
-      <!-- 3. Arc carousel -->
-      <section class="section" id="stories" aria-labelledby="stories-title">
-        <div class="wrap">
-          <p class="eyebrow">Featured weddings</p>
-          <h2 id="stories-title">Ten days we still think about</h2>
-        </div>
-        <div class="carousel" data-carousel role="region" aria-roledescription="carousel" aria-label="Featured weddings">
-          <div class="carousel__track" data-cursor="Drag" tabindex="0">
-            {stories.map((s) => {
-              const p = photos[s.photo];
-              return (
-                <article class="card" aria-label={`${s.couple}, ${s.place}`}>
-                  <img src={p.src} width={p.w} height={p.h} alt={p.alt} loading="lazy" decoding="async" draggable="false" />
-                  <div class="card__meta">
-                    <h3>{s.couple}</h3>
-                    <p>{s.place}</p>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-          <p class="sr-only" aria-live="polite" data-carousel-status></p>
-        </div>
-      </section>
-
-      <!-- 4. Darkroom grid + lightbox -->
-      <section class="section" id="portfolio" aria-labelledby="portfolio-title">
-        <div class="wrap">
-          <p class="eyebrow">Portfolio</p>
-          <h2 id="portfolio-title">Developed, not filtered</h2>
-          <p class="lede">Each frame develops as it scrolls into view. Click any photo to open it.</p>
-          <div class="grid" data-grid>
-            {photos.map((p, i) => (
-              <a
-                class="grid__item"
-                href={p.src}
-                data-index={i}
-                data-cursor="View"
-                style={`aspect-ratio:${p.w}/${p.h}`}
-                aria-label={`Open photo: ${p.title}`}
-              >
-                <img src={p.src} width={p.w} height={p.h} alt={p.alt} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />
-              </a>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <!-- 5. Prints on a table -->
-      <section class="section section--table" id="moments" aria-labelledby="moments-title">
-        <div class="wrap">
-          <p class="eyebrow">Moments</p>
-          <h2 id="moments-title">Prints, scattered on the table</h2>
-          <p class="lede" data-prints-hint>Pick them up, throw them around.</p>
-          <p class="prints__actions"><button class="btn btn--ghost" type="button" data-prints-action hidden>Shuffle prints</button></p>
-        </div>
-        <div class="wrap">
-          <div class="prints" data-prints>
-            {prints.map((pr) => {
-              const p = photos[pr.photo];
-              return (
-                <figure class="print" data-cursor="Drag">
-                  <img src={p.src} width={p.w} height={p.h} alt={p.alt} loading="lazy" decoding="async" draggable="false" />
-                  <figcaption>{pr.caption}</figcaption>
-                </figure>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <!-- 6. Booking card + petals -->
-      <section class="section" id="booking" aria-labelledby="booking-title">
-        <div class="wrap wrap--narrow">
-          <p class="eyebrow">Book your dates</p>
-          <h2 id="booking-title">Hold your days with an advance</h2>
-          <p class="lede">A demo of the confirmation moment. Nothing is sent or saved.</p>
-          <div class="bk" data-booking>
-            <section class="bk__face bk__front" aria-labelledby="bk-front-title">
-              <h3 id="bk-front-title">Signature Wedding · 2 days</h3>
-              <dl>
-                <div><dt>Event days</dt><dd data-bk-days>{EVENT_DAYS.map(formatDay).join(' & ')}</dd></div>
-                <div><dt>Team</dt><dd>Lead photographer, associate, cinematographer</dd></div>
-                <div><dt>Package total</dt><dd data-bk-total>{formatINR(TOTAL_PAISE)}</dd></div>
-                <div class="bk__due"><dt>Advance to hold the dates (<span data-bk-pct>{ADVANCE_PERCENT}%</span>)</dt><dd data-bk-advance>{formatINR(ADVANCE_PAISE)}</dd></div>
-              </dl>
-              <p class="bk__note">Dates are held for 24 hours while you pay by UPI.</p>
-              <button class="btn" type="button" data-bk-confirm>Request booking</button>
-            </section>
-            <section class="bk__face bk__back" aria-labelledby="bk-back-title" hidden>
-              <h3 id="bk-back-title" tabindex="-1">Your dates are held.</h3>
-              <p>Booking code <strong class="bk__code">AB-4F7K-92QX</strong></p>
-              <p>Pay the advance by UPI and enter the UTR. We confirm once the payment is verified.</p>
-              <p class="bk__note">Demo only. No booking was made.</p>
-              <button class="btn btn--ghost" type="button" data-bk-reset>Start over</button>
-            </section>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <div class="wrap footer__grid">
-        <div>
-          <p class="brand brand--lg">{studio}</p>
-          <p class="muted">Placeholder name and artwork. Phase 0 motion demo.</p>
-          <p><button class="btn btn--ghost" type="button" data-replay-intro>Replay intro</button></p>
-        </div>
-        <div>
-          <h2 class="footer__h">Effects in this demo</h2>
-          <table class="effects">
-            <caption class="sr-only">Effects in this demo and the phase where the production version ships</caption>
-            <thead><tr><th scope="col">Effect</th><th scope="col">Where</th><th scope="col">Ships</th></tr></thead>
-            <tbody>
-              {effects.map((e) => (
-                <tr><th scope="row">{e.name}</th><td>{e.where}</td><td>Phase {e.phase}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </footer>
-
-    <!-- Lightbox -->
-    <div class="lb" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden data-lightbox>
-      <div class="lb__bg"></div>
-      <div class="lb__stage">
-        <div class="lb__frame"><img class="lb__img" alt="" draggable="false" /></div>
-      </div>
-      <p class="lb__cap" aria-live="polite"></p>
-      <button class="lb__btn lb__close" type="button" aria-label="Close photo viewer">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" /></svg>
-      </button>
-      <button class="lb__btn lb__prev" type="button" aria-label="Previous photo">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
-      <button class="lb__btn lb__next" type="button" aria-label="Next photo">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
-      </button>
+<Base site={site} preload={hero ? { src: hero.src, srcset: hero.srcset, sizes: '100vw' } : undefined}>
+  <section class="hero hero--page" aria-labelledby="hero-title">
+    {hero && (
+      <img
+        class="hero__img"
+        src={hero.src}
+        srcset={hero.srcset}
+        sizes="100vw"
+        width={hero.width}
+        height={hero.height}
+        alt=""
+        fetchpriority="high"
+        decoding="async"
+      />
+    )}
+    <div class="hero__shade"></div>
+    <div class="hero__grain" aria-hidden="true"></div>
+    <svg class="vf" viewBox="0 0 400 260" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square">
+        <path d="M12 52V12h40"></path>
+        <path d="M348 12h40v40"></path>
+        <path d="M12 208v40h40"></path>
+        <path d="M348 248h40v-40"></path>
+        <path d="M190 130h20M200 120v20" stroke-width="1.5"></path>
+      </g>
+    </svg>
+    <p class="hero__readout" aria-hidden="true">
+      <span data-readout>AF-C</span> · f/1.8 · 1/250 · ISO 200
+    </p>
+    <div class="hero__copy">
+      <h1 id="hero-title" class="hero__title">
+        {site.tagline || site.studioName}
+      </h1>
+      <p class="hero__cta">
+        <a class="btn" href="/portfolio/">
+          View portfolio
+        </a>
+        {wa && (
+          <a class="btn btn--ghost" href={wa} target="_blank" rel="noopener noreferrer">
+            Check a date on WhatsApp
+          </a>
+        )}
+      </p>
     </div>
+  </section>
 
-    <script>
-      import '../scripts/main';
-    </script>
-  </body>
-</html>
+  {shown.length > 0 ? (
+    <section class="section" aria-labelledby="featured-title">
+      <div class="wrap">
+        <h2 id="featured-title">Recent celebrations</h2>
+      </div>
+      <div class="carousel">
+        <ul class="carousel__track story-row">
+          {shown.map((s) => (
+            <li class="card">
+              <StoryCard story={s} sizes="(min-width: 600px) 300px, 72vw" />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  ) : (
+    <section class="section">
+      <div class="wrap empty">
+        <p>Our stories are being added. Message us and we will send you recent work.</p>
+      </div>
+    </section>
+  )}
+
+  {categories.length > 0 && (
+    <section class="section" aria-labelledby="categories-title">
+      <div class="wrap">
+        <h2 id="categories-title">What we photograph</h2>
+        <ul class="cat-list">
+          {categories.map((c) => (
+            <li>
+              <a href={`/portfolio/${c.slug}/`}>
+                <span class="cat-list__name">{c.name}</span>
+                <span class="cat-list__count">{storyCount(c.storyCount)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  {testimonials.length > 0 && (
+    <section class="section" aria-labelledby="words-title">
+      <div class="wrap">
+        <h2 id="words-title">In their words</h2>
+        <div class="quotes">
+          {testimonials.map((t) => (
+            <figure class="quote">
+              <blockquote>
+                <p>{t.text}</p>
+              </blockquote>
+              <figcaption>
+                {t.name}
+                {t.eventType && <span class="muted">, {t.eventType}</span>}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="section closing" aria-labelledby="closing-title">
+    <div class="wrap wrap--narrow">
+      <h2 id="closing-title">Tell us your dates</h2>
+      <p class="lede">Send the days and the venue, and we will tell you whether we are free.</p>
+      <p class="actions">
+        {wa && (
+          <a class="btn" href={wa} target="_blank" rel="noopener noreferrer">
+            Message us on WhatsApp
+          </a>
+        )}
+        <a class="btn btn--ghost" href="/contact/">
+          All contact details
+        </a>
+      </p>
+    </div>
+  </section>
+  <script>
+    import '../motion/home';
+  </script>
+</Base>
