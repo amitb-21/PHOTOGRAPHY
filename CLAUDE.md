@@ -55,7 +55,7 @@ A website + admin dashboard for one photography studio in India that shoots wedd
 - **Be concise in reports.** Say what changed and what's left. No overclaiming: if something wasn't tested, say so.
 - **Migrations:** every schema change is a new migration file; never edit an applied migration.
 
-## Commands (set up in Phase 1; update here when they exist)
+## Commands
 
 ```bash
 pnpm install
@@ -69,10 +69,12 @@ pnpm --filter api db:migrate:local        # wrangler d1 migrations apply <db> --
 pnpm --filter api db:migrate:remote       # wrangler d1 migrations apply <db> --remote
 pnpm test                                 # vitest across packages
 pnpm lint && pnpm typecheck
-pnpm --filter web test:e2e                # build + Playwright smoke tests (5 browsers/devices, reduced-motion, JS-off); screenshots in apps/web/test-results/screenshots/
+pnpm --filter web test:e2e                # local Worker + build + Playwright: site, admin, done-when (about 25 min)
+pnpm --filter web test:e2e admin -g upload # one suite (site | admin | done-when) with Playwright arguments
+pnpm --filter web test:e2e:report <dir>   # open apps/web/test-results/runs/<time>/<suite>/report
 ```
 
-Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7 refuses older Node. Only one `astro preview` can run per project: stop it before `test:e2e` (Playwright starts its own on port 4173).
+Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7 refuses older Node. `test:e2e` needs ports 8787 and 8788 free (stop `wrangler dev` and the rebuild watcher first).
 
 ## Repo layout (target)
 
@@ -95,4 +97,7 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 
 ## Current status
 
-- Phase 0 built; polish pass done (animation, details, touch/a11y, e2e skills); Astro 7.4.14 build on Node 22.23.4 verified; Playwright smoke suite green (69 passed, 3 phone-only tests skipped on desktop; includes the intro-flash check) on Chrome, Firefox, WebKit, Pixel 7, iPhone 14 emulation plus reduced-motion and JS-off runs; Lighthouse mobile 99/100/100 (LCP 1.3 s, CLS 0.001); real-device checks pending; awaiting owner approval. Do not start Phase 1 until approved.
+- Phase 0 done (on `main`, tag `phase-0-demo`).
+- Phase 1 built and tested **locally** on branch `phase-1`, not merged, awaiting owner review (2026-12-07). Playwright: 265 passed, 3 skipped, 1 flaky on Chrome, Firefox, WebKit, emulated Pixel 7 and iPhone 14, reduced motion and JS off, with axe on every page and admin screen. Published story appears on the locally rebuilt site in about 12 s. Lighthouse mobile (local): performance 84–94, accessibility 100, best practices 100, LCP ≤ 1.2 s.
+- Not tested: real phones, live site, deployed CPU, real email. See `docs/NEEDS_OWNER_ACCOUNT.md`.
+- Do not start Phase 2 or merge to `main` until approved.

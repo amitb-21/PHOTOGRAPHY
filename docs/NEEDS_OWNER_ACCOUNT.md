@@ -16,3 +16,16 @@ Phase 1 is built and tested locally. Everything below needs a real account (the 
 | 10 | D1 database, secrets, cron triggers, first admin | Cloudflare account | Local D1, `pnpm --filter api admin:create` | `wrangler d1 create studio`, real `database_id` in the production env, `db:migrate:remote`, `admin:create -- <email> --remote` |
 | 11 | `nosniff` on the R2 custom domain | Cloudflare zone | The dev `/media/*` route already sends it | A Transform Rule (response header) sets `X-Content-Type-Options: nosniff` on `img.<domain>`; checked with `curl -I` |
 | 12 | Turnstile site + secret keys | Cloudflare account | Not needed until Phase 3 (public POSTs) | Keys created |
+
+## Needs a real phone
+
+Tests use emulated phones on a laptop. Check these on a mid-range Android phone (and an iPhone if one is to hand), ideally on the deployed site over mobile data:
+
+- Choose many large photos from the gallery at once: the page does not crash or reload, and progress is believable.
+- HEIC photos (iPhone, some Samsung): converted, or the "export as JPEG" message appears.
+- Uploaded photos are upright and the watermark is readable.
+- The screen stays on during a long upload; switch to another app and back mid-upload.
+- Drag to reorder with a finger, and scroll past the grid without dragging by accident.
+- WhatsApp and call buttons open the right app.
+- Public pages feel smooth: scroll, photo viewer swipe, theme toggle.
+- TalkBack or VoiceOver: sign in, add a story, publish.

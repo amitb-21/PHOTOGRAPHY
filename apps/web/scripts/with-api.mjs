@@ -18,6 +18,7 @@ const apiUrl = `http://127.0.0.1:${port}`;
 const win = process.platform === 'win32';
 
 const cmd = process.argv.slice(2);
+const seedFlag = cmd[0] === '--seed' && Boolean(cmd.shift());
 if (!cmd.length) {
   console.error('Usage: with-api.mjs <command...>');
   process.exit(2);
@@ -32,7 +33,7 @@ const mig = run(['wrangler', 'd1', 'migrations', 'apply', 'studio', '--local', '
 if (mig.status !== 0) process.exit(mig.status ?? 1);
 
 // With STACK_SEED=1: a local admin with a random one-off password, then placeholder content once the API is up.
-const seeding = Boolean(process.env.STACK_SEED);
+const seeding = seedFlag || Boolean(process.env.STACK_SEED);
 const seedEnv = {
   SEED_ADMIN_EMAIL: 'seed@aarambh.test',
   SEED_ADMIN_PASSWORD: randomBytes(18).toString('base64url'),
@@ -52,7 +53,20 @@ if (seeding) {
 
 const api = spawn(
   'pnpm',
-  ['exec', 'wrangler', 'dev', '--port', port, '--ip', '127.0.0.1', '--persist-to', state],
+  [
+    'exec',
+    'wrangler',
+    'dev',
+    '--port',
+    port,
+    '--ip',
+    '127.0.0.1',
+    '--persist-to',
+    state,
+    // the local rebuild watcher (not a secret; production uses a Pages deploy hook stored as one)
+    '--var',
+    'REBUILD_HOOK_URL:http://127.0.0.1:8788/rebuild',
+  ],
   {
     cwd: apiDir,
     stdio: ['ignore', 'ignore', 'inherit'],

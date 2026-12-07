@@ -8,7 +8,7 @@ const tel = telUrl(site.phone);
 ---
 
 {(wa || tel) && (
-  <div class="contact-fab" role="group" aria-label="Contact the studio">
+  <aside class="contact-fab" aria-label="Contact the studio">
     {tel && (
       <a class="contact-fab__btn contact-fab__btn--call" href={tel} aria-label="Call the studio" data-call>
         <Icons name="phone" />
@@ -26,5 +26,5 @@ const tel = telUrl(site.phone);
         <Icons name="whatsapp" />
       </a>
     )}
-  </div>
+  </aside>
 )}

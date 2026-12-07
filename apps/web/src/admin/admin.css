@@ -470,3 +470,7 @@
     border-radius: 16px;
   }
 }
+.a-remind {
+  display: block;
+  margin-top: 4px;
+}

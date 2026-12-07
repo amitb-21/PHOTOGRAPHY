@@ -152,14 +152,18 @@ export function Field({
   label: string;
   hint?: string;
   error?: string;
-  children: (props: { id: string; 'aria-describedby'?: string }) => ReactNode;
+  children: (props: { id: string; 'aria-describedby'?: string; 'aria-invalid'?: true }) => ReactNode;
 }) {
   const id = useId();
   const note = error || hint;
   return (
     <div className="a-field">
       <label htmlFor={id}>{label}</label>
-      {children({ id, 'aria-describedby': note ? `${id}-note` : undefined })}
+      {children({
+        id,
+        'aria-describedby': note ? `${id}-note` : undefined,
+        'aria-invalid': error ? true : undefined,
+      })}
       {note && (
         <p id={`${id}-note`} className={error ? 'a-error' : 'a-hint'}>
           {note}
@@ -222,6 +226,13 @@ export function useDraft<T extends object>(key: string, initial: T) {
   return [value, set, clear] as const;
 }
 
+/** After a refused save, go to the first field at fault so its message is read out. */
+export function useFocusError(errors: object) {
+  useEffect(() => {
+    document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [errors]);
+}
+
 // ---------------------------------------------------------------- loading
 export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
   const [data, setData] = useState<T | null>(null);
@@ -267,6 +278,9 @@ export function Title({ children }: { children: ReactNode }) {
     ref.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, []);
+  useEffect(() => {
+    document.title = `${ref.current?.textContent} — Studio admin`;
+  }, [children]);
   return (
     <h1 ref={ref} tabIndex={-1} className="a-title">
       {children}

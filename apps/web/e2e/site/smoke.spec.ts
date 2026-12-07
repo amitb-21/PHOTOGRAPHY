@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { collectErrors, frame, freezeClock, ready, GOLD } from './helpers';
+import { collectErrors, frame, freezeClock, ready, GOLD } from '../helpers';
 
 const label = (page: Page) => page.locator('.card[aria-current]').getAttribute('aria-label');
 
@@ -317,7 +317,7 @@ test.describe('Phase 0 demo page', () => {
 
   test('screenshots', async ({ page }, info) => {
     await ready(page);
-    const dir = 'test-results/screenshots';
+    const dir = `${process.env.E2E_RUN_DIR}/screenshots`;
     await expect(page.locator('.hero__cta')).toHaveCSS('opacity', '1', { timeout: 20_000 });
     await frame(page);
     await page.screenshot({ path: `${dir}/${info.project.name}-1-hero.png` });

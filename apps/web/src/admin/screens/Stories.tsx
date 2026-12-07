@@ -4,7 +4,7 @@ import { storyInput } from '@studio/shared';
 import { api } from '../api';
 import { thumb, useSite } from '../media';
 import { MoveButtons } from '../reorder';
-import { Check, Field, Loading, Submit, Title, useDraft, useFeedback, useLoad } from '../ui';
+import { Check, Field, Loading, Submit, Title, useDraft, useFeedback, useFocusError, useLoad } from '../ui';
 import { Photos, type Photo } from './Photos';
 
 export type Category = { id: string; name: string; visible: boolean; storyCount: number };
@@ -145,6 +145,7 @@ function StoryFields({
   errors: Record<string, string>;
 }) {
   const { fail } = useFeedback();
+  useFocusError(errors);
   const [name, setName] = useState('');
   const adding = categories.length === 0 || values.categoryId === 'new';
 

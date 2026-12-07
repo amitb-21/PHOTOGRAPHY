@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { collectErrors } from './helpers';
+import { scan } from '../app';
+import { collectErrors } from '../helpers';
 
 test.describe('prefers-reduced-motion: reduce', () => {
   test('no intro, no Lenis, no reveals, no petals; everything visible', async ({ page }, info) => {
@@ -38,6 +39,36 @@ test.describe('prefers-reduced-motion: reduce', () => {
     await expect(page.locator('.bk__back')).toBeVisible();
     await expect(page.locator('body > canvas')).toHaveCount(0);
     expect(errors).toEqual([]);
-    await page.screenshot({ path: `test-results/screenshots/${info.project.name}.png` });
+    await page.screenshot({ path: info.outputPath(`${info.project.name}.png`) });
+  });
+});
+
+test.describe('public pages with reduced motion', () => {
+  for (const path of ['/', '/portfolio/', '/stories/anaya-and-rohan/', '/films/', '/about/', '/contact/']) {
+    test(`${path}: no smooth scroll, nothing held back, accessible`, async ({ page }) => {
+      const errors = collectErrors(page);
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.locator('html')).not.toHaveClass(/lenis/);
+      expect(
+        await page.evaluate(
+          () =>
+            [...document.images].filter(
+              (i) => getComputedStyle(i).filter !== 'none' || i.style.opacity === '0',
+            ).length,
+        ),
+      ).toBe(0);
+      await scan(page, path);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('the photo viewer still opens and closes', async ({ page }) => {
+    await page.goto('/stories/anaya-and-rohan/');
+    await page.locator('.grid__item').first().click();
+    const viewer = page.getByRole('dialog', { name: 'Photo viewer' });
+    await expect(viewer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
   });
 });

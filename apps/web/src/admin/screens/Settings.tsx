@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { settingsInput } from '@studio/shared';
 import { api } from '../api';
 import { thumb, useSite } from '../media';
-import { Field, Loading, Submit, Title, useDraft, useFeedback, useLoad } from '../ui';
+import { Field, Loading, Submit, Title, useDraft, useFeedback, useFocusError, useLoad } from '../ui';
 import { uploads } from '../upload/browser';
 import { Uploader } from '../upload/Uploader';
 
@@ -88,6 +88,7 @@ function Form({ saved: stored, reload }: { saved: Saved; reload: () => Promise<v
   const [values, set, clear] = useDraft<Values>('settings', initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  useFocusError(errors);
 
   useEffect(() => {
     const done = (err?: unknown) => {
@@ -119,7 +120,6 @@ function Form({ saved: stored, reload }: { saved: Saved; reload: () => Promise<v
                   : issue.message;
       }
       setErrors(found);
-      document.querySelector<HTMLElement>(`[name="${Object.keys(found)[0]}"]`)?.focus();
       return;
     }
     setErrors({});
@@ -162,7 +162,6 @@ function Form({ saved: stored, reload }: { saved: Saved; reload: () => Promise<v
                 ...p,
                 name: f.key,
                 value: values[f.key],
-                'aria-invalid': errors[f.key] ? true : undefined,
                 onChange: (e: { target: { value: string } }) =>
                   set({ [f.key]: e.target.value } as Partial<Values>),
               };

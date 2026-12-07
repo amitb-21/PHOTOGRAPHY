@@ -4,6 +4,7 @@ import {
   DndContext,
   KeyboardSensor,
   PointerSensor,
+  type Announcements,
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
@@ -35,8 +36,10 @@ export function Photos({ story, reload }: { story: StoryDetail; reload: () => Pr
 
   // Show each photo as it lands; announce once when the batch is finished.
   const added = useRef(0);
-  const items = useSyncExternalStore(uploads.subscribe, uploads.getSnapshot);
-  const busy = items.some((i) => i.storyId === story.id && isActive(i));
+  // A yes/no snapshot: upload progress ticks must not redraw the whole photo grid on a phone.
+  const busy = useSyncExternalStore(uploads.subscribe, () =>
+    uploads.getSnapshot().some((i) => i.storyId === story.id && isActive(i)),
+  );
   useEffect(
     () =>
       uploads.onSaved((storyId) => {
@@ -60,6 +63,15 @@ export function Photos({ story, reload }: { story: StoryDetail; reload: () => Pr
   const order = (from: number, to: number) =>
     reorder(photos, move(photos, from, to), setPhotos, story.published);
   const index = photos.findIndex((p) => p.id === open);
+  // What a screen reader hears while a photo is dragged with the keyboard: positions, never internal ids.
+  const at = (id: string | number) =>
+    `position ${photos.findIndex((p) => p.id === id) + 1} of ${photos.length}`;
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => `Picked up the photo at ${at(active.id)}.`,
+    onDragOver: ({ over }) => (over ? `Now at ${at(over.id)}.` : undefined),
+    onDragEnd: ({ over }) => (over ? `Photo dropped at ${at(over.id)}.` : 'Photo dropped.'),
+    onDragCancel: () => 'Move cancelled. The photo is where it was.',
+  };
 
   async function act(work: () => Promise<unknown>) {
     try {
@@ -104,6 +116,13 @@ export function Photos({ story, reload }: { story: StoryDetail; reload: () => Pr
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
+        accessibility={{
+          announcements,
+          screenReaderInstructions: {
+            draggable:
+              'Press space to pick the photo up, the arrow keys to move it, space to drop it, or escape to cancel.',
+          },
+        }}
         onDragEnd={({ active, over }) => {
           if (!over) return;
           void order(

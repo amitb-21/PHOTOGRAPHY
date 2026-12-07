@@ -5,15 +5,15 @@
 // processes, so this small Node server does it: it runs the site build and answers 202 straight away.
 // A request that arrives while a build is running is remembered and triggers exactly one more build afterwards.
 import { createServer } from 'node:http';
-import { existsSync, renameSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 const PORT = Number(process.env.WATCHER_PORT ?? 8788);
 const API_URL = process.env.PUBLIC_API_URL ?? 'http://127.0.0.1:8787';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-// Builds go to dist-next; the live apps/web/dist is replaced only after a successful build, so a failed build
+// Builds go to dist-next; the live apps/web/dist is updated only after a successful build, so a failed build
 // (API down, bad data) never empties the local site: the same guarantee Cloudflare Pages gives (a failed build is not deployed).
 const liveDir = resolve(root, 'apps/web/dist');
 const nextDir = resolve(root, 'apps/web/dist-next');
@@ -24,6 +24,18 @@ let running = false;
 let queued = false;
 let runs = 0;
 let lastExit = null;
+
+/**
+ * Make the live folder match the new build without removing the folder itself: `wrangler dev` watches it, and
+ * replacing it kills that watch on Windows, after which later builds are never served.
+ */
+function publish(from, to) {
+  cpSync(from, to, { recursive: true, force: true });
+  for (const entry of readdirSync(to, { recursive: true })) {
+    if (!existsSync(join(from, entry))) rmSync(join(to, entry), { recursive: true, force: true });
+  }
+  rmSync(from, { recursive: true, force: true });
+}
 
 function build() {
   running = true;
@@ -40,9 +52,8 @@ function build() {
   child.on('exit', (code) => {
     lastExit = code;
     if (code === 0 && existsSync(nextDir)) {
-      rmSync(liveDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-      renameSync(nextDir, liveDir);
-      console.log('[rebuild-watcher] new build is live (apps/web/dist replaced)');
+      publish(nextDir, liveDir);
+      console.log('[rebuild-watcher] new build is live (apps/web/dist updated)');
     } else if (code !== 0) {
       rmSync(nextDir, { recursive: true, force: true });
       console.error('[rebuild-watcher] build FAILED: the previous site is still being served');

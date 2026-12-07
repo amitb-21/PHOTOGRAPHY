@@ -16,23 +16,23 @@ Phase 0 builds **demo versions** of every effect so the owner can approve the lo
 
 Backend
 - [ ] Owner's Cloudflare/Resend/domain accounts created, developer invited (see ARCHITECTURE.md → Accounts); confirm Bot Fight Mode, WAF rule, Workers Rate Limiting binding and Pages build limit on the account
-- [ ] Add `apps/api` and `packages/shared` to the workspace; TS strict, ESLint, Prettier, Vitest
-- [ ] Wrangler config: D1, R2, vars, secrets; local dev works
-- [ ] Migrations: settings, admin_users, sessions, categories, stories, photos, videos, testimonials
-- [ ] Admin auth (login/logout/me), session cookie, Origin check, login rate limit; measure PBKDF2 CPU; password reset by email + break-glass script
-- [ ] Upload through Worker R2 binding (streamed); measure CPU; photo register endpoint
-- [ ] Portfolio CRUD + reorder; public read endpoints
-- [ ] Rebuild endpoint calling Pages deploy hook (debounced, with `rebuild_pending` + 5-min cron so no edit is lost)
-- [ ] Admin as a single SPA shell with `_redirects` fallback
+- [x] Add `apps/api` and `packages/shared` to the workspace; TS strict, ESLint, Prettier, Vitest
+- [x] Wrangler config: D1, R2, vars, secrets; local dev works
+- [x] Migrations: settings, admin_users, sessions, categories, stories, photos, videos, testimonials
+- [ ] Admin auth (login/logout/me), session cookie, Origin check, login rate limit; measure PBKDF2 CPU; password reset by email + break-glass script — *built and tested locally; CPU not measured (needs the account)*
+- [ ] Upload through Worker R2 binding (streamed); measure CPU; photo register endpoint — *built and tested locally; CPU not measured (needs the account)*
+- [x] Portfolio CRUD + reorder; public read endpoints
+- [x] Rebuild endpoint calling Pages deploy hook (debounced, with `rebuild_pending` + 5-min cron so no edit is lost) — *tested with the local watcher; the real hook needs the account*
+- [x] Admin as a single SPA shell with `_redirects` fallback
 
 Front end
-- [ ] Astro pages: home, portfolio/[category], stories/[slug], films, about, contact
-- [ ] Admin: login, categories, stories, photo upload (Web Worker resize → WebP, 3 sizes, optional watermark), drag-to-reorder, publish
-- [ ] Design tokens (palette D), fonts, theme toggle, header/footer, WhatsApp + call buttons
+- [x] Astro pages: home, portfolio/[category], stories/[slug], films, about, contact
+- [x] Admin: login, categories, stories, photo upload (Web Worker resize → WebP, 3 sizes, optional watermark), drag-to-reorder, publish
+- [x] Design tokens (palette D), fonts, theme toggle, header/footer, WhatsApp + call buttons
 
 Motion
-- [ ] Lenis + GSAP setup with reduced-motion guard
-- [ ] Focus-pull hero, darkroom reveal, lightbox with Flip, iris toggle
+- [x] Lenis + GSAP setup with reduced-motion guard
+- [x] Focus-pull hero, darkroom reveal, lightbox with Flip, iris toggle
 
 **Done when:** owner uploads a story and it appears on the live site within ~2 minutes; works on a mid-range Android phone.
 

@@ -1,9 +1,10 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useSite } from '../media';
 import { Check } from '../ui';
-import { uploads } from './browser';
+import { screenAwake, uploads } from './browser';
 import { ACCEPT } from './image';
 import { isActive, overallProgress, type UploadItem } from './queue';
+import { REMINDER } from './wake';
 
 const STATUS: Record<UploadItem['status'], string> = {
   queued: 'Waiting',
@@ -22,6 +23,7 @@ export function Uploader({ storyId, single }: { storyId: string | null; single?:
   const all = useSyncExternalStore(uploads.subscribe, uploads.getSnapshot);
   const items = all.filter((i) => i.storyId === storyId);
   const active = items.some(isActive);
+  const remind = useSyncExternalStore(screenAwake.subscribe, screenAwake.needsReminder);
   const { done, total, fraction } = overallProgress(items);
   const failed = items.filter((i) => i.status === 'failed').length;
   const [watermark, setWatermark] = useState(() => localStorage.getItem(MARK) === '1');
@@ -59,6 +61,7 @@ export function Uploader({ storyId, single }: { storyId: string | null; single?:
             {active
               ? `Adding photos: ${done} of ${total} done. Keep this page open.`
               : `${done} added${failed ? `, ${failed} not added` : ''}.`}
+            {active && remind && <strong className="a-remind">{REMINDER}.</strong>}
           </p>
           {active && <progress aria-label="All photos" max={1} value={fraction} />}
           <ul>

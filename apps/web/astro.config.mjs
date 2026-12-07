@@ -19,7 +19,7 @@ const adminFallback = {
 export default defineConfig({
   output: 'static',
   integrations: [react()],
-  // The local rebuild watcher builds into dist-next and swaps it in only if the build succeeds.
+  // The local rebuild watcher builds into dist-next and copies it over only if the build succeeds.
   outDir: process.env.BUILD_OUT_DIR ?? './dist',
   devToolbar: { enabled: false },
   vite: {

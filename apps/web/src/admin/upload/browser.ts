@@ -3,6 +3,7 @@ import { api, ApiError, signedOut } from '../api';
 import { MESSAGES, photoKind } from './image';
 import { render } from './render';
 import { createUploadQueue, isActive, PermanentError, type Prepared } from './queue';
+import { createWakeKeeper } from './wake';
 import type { WorkerReply, WorkerRequest } from './worker';
 
 let worker: Worker | null = null;
@@ -147,22 +148,9 @@ export const uploads = createUploadQueue({
   },
 });
 
-// Keep a phone's screen on while photos are going up (a locked phone pauses the upload).
-let lock: Promise<WakeLockSentinel | null> | null = null;
-function keepAwake() {
-  const busy = uploads.getSnapshot().some(isActive);
-  if (busy && !lock && document.visibilityState === 'visible') {
-    lock = navigator.wakeLock?.request('screen').catch(() => null) ?? null;
-  } else if (!busy && lock) {
-    void lock.then((l) => l?.release());
-    lock = null;
-  }
-}
-uploads.subscribe(keepAwake);
-document.addEventListener('visibilitychange', () => {
-  // the browser drops the lock when the page is hidden
-  if (document.visibilityState === 'visible') {
-    lock = null;
-    keepAwake();
-  }
+export const screenAwake = createWakeKeeper({
+  request: navigator.wakeLock ? () => navigator.wakeLock.request('screen') : undefined,
+  visible: () => document.visibilityState === 'visible',
 });
+uploads.subscribe(() => screenAwake.set(uploads.getSnapshot().some(isActive)));
+document.addEventListener('visibilitychange', screenAwake.visibilityChanged);
