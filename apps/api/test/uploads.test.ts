@@ -202,6 +202,9 @@ describe('upload slots', () => {
     }
     const detail = await j(await a.get('/stories/' + sid));
     expect(detail.photos.map((p: any) => p.id)).toEqual(ids);
+    // The admin list shows the first photo until the owner picks a cover.
+    const list = await j(await a.get('/stories'));
+    expect(list.stories.find((s: any) => s.id === sid).thumbId).toBe(ids[0]);
   });
 });
 

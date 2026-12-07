@@ -104,6 +104,10 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | Public pages | Home headline is the studio tagline. Featured stories show up to 10, or the latest 6 if none is featured. Unknown URLs get a 404 page |
 | Films | Click-to-load: no YouTube/Vimeo request until the visitor presses play (YouTube via the no-cookie host). No third-party thumbnails; without JavaScript the tile is a plain link |
 | Local sample content | `STACK_SEED=1 pnpm --filter web build:local` fills a throwaway local stack with clearly-labelled placeholder content through the real admin API |
+| Admin on a phone | Mobile-first: bottom navigation, 44 px targets, no hover-only actions. Reorder by buttons or by dragging a handle. Typed form text is kept until saved |
+| Phone photos | JPEG, PNG, WebP and HEIC accepted; HEIC is converted only where the browser can decode it, otherwise "export as JPEG". Processed one at a time (memory), with per-file and overall progress and cancel. A cancelled slot is left for the hourly cleanup |
+| WebP in Safari | Safari cannot write WebP, so `@jsquash/webp` (WASM, about 115 KB compressed) is downloaded only on browsers that need it |
+| "When is it live?" | After a save the admin reads the rebuild state: "about 2 minutes", or "about 7 minutes" when a build has just started and this change waits for the 5-minute run. Drafts say they are not on the site |
 
 ## Open (ask the user before building the affected part)
 

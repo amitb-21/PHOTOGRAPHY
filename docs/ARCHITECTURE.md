@@ -42,10 +42,10 @@ apps/web/
   src/pages/            index, portfolio/[category], stories/[slug], films, packages/[category], about, contact
   src/pages/book.astro  customer booking flow (React island)
   src/pages/booking/index.astro  status page, reads ?c=<code>, client-fetched
-  src/pages/admin/index.astro  single admin shell (React SPA, client-side routing); public/_redirects has `/admin/* /admin/index.html 200`
+  src/pages/admin/index.astro  single admin shell (React SPA, client-side routing); public/_redirects has `/admin/* /admin/ 200`
   src/components/       Astro + React components
   src/motion/           GSAP/Lenis setup, effects (see DESIGN.md)
-  src/lib/image.ts      browser resize → WebP, watermark
+  src/admin/            the admin SPA; src/admin/upload/ is the browser photo pipeline (queue, worker, resize → WebP, watermark)
   src/lib/pdf.ts        receipt PDF (pdf-lib)
 apps/api/
   src/index.ts          Hono app, route mounting, cron handler
@@ -81,9 +81,9 @@ packages/shared/
 8. Hourly cron: bookings in `pending_payment` with `hold_expires_at < now` → `expired`; their booking_days freed.
 
 ### Photo upload (decided: through the Worker's R2 binding, no signed URLs)
-1. Admin selects files → Web Worker resizes to 3 sizes, WebP, watermark optional.
+1. Admin selects files (JPEG, PNG, WebP; HEIC where the browser can decode it) → one photo at a time, a Web Worker makes 3 WebP sizes (long edge 640/1280/2048, never enlarged), watermark optional; redrawing strips EXIF and location. Where the browser cannot write WebP (Safari) a WASM encoder (`@jsquash/webp`, loaded only then) is used. Where workers have no canvas (iOS before 16.4) the page draws and the worker encodes.
 2. `POST /api/admin/photos/pending` → the server issues a slot (a `photos` row with status `pending` and a nanoid `base`).
-3. Browser sends each size with `PUT /api/admin/uploads/:base/:size` (parallel, 3–4 at a time; a retry simply overwrites while the slot is pending). The Worker checks the first 12 bytes (`RIFF....WEBP`), picks the object key itself, sets the content type itself and **streams** the body into `env.BUCKET.put`. This is I/O, not CPU work; measure on the deployed Worker (NEEDS_OWNER_ACCOUNT.md). No S3 credentials, no SigV4 library, no bucket CORS. Request bodies are capped at 100 MB on the free plan; photos are ≤ 15 MB.
+3. Browser sends each size with `PUT /api/admin/uploads/:base/:size` (the three sizes of one photo in parallel; a retry simply overwrites while the slot is pending). The Worker checks the first 12 bytes (`RIFF....WEBP`), picks the object key itself, sets the content type itself and **streams** the body into `env.BUCKET.put`. This is I/O, not CPU work; measure on the deployed Worker (NEEDS_OWNER_ACCOUNT.md). No S3 credentials, no SigV4 library, no bucket CORS. Request bodies are capped at 100 MB on the free plan; photos are ≤ 15 MB.
 4. `POST /api/admin/photos/:base/complete` (width, height, alt) checks all three sizes exist and marks the photo `ready`; after that the slot refuses uploads (409). Hourly cron deletes `pending` rows older than 24 h with their R2 objects.
 - Customer payment screenshots use the same pattern: `PUT /api/bookings/:code/screenshot` (≤ 5 MB, image types only, Turnstile + rate limit).
 

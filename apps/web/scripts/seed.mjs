@@ -42,7 +42,7 @@ async function sizes(n) {
   let dim;
   for (const w of [640, 1280, 2048]) {
     const { data, info } = await sharp(svg, { density: 144 })
-      .resize({ width: w })
+      .resize({ width: w, height: w, fit: 'inside' })
       .webp({ quality: 72 })
       .toBuffer({ resolveWithObject: true });
     out.push({ w, data });

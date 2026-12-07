@@ -18,7 +18,9 @@ const out = (r: Row) => ({ ...r, published: r.published === 1, featured: r.featu
 stories.get('/stories', async (c) => {
   const cat = c.req.query('categoryId');
   const { results } = await c.env.DB.prepare(
-    `SELECT ${COLS}, (SELECT COUNT(*) FROM photos p WHERE p.story_id = s.id AND p.status = 'ready') AS photoCount
+    `SELECT ${COLS}, (SELECT COUNT(*) FROM photos p WHERE p.story_id = s.id AND p.status = 'ready') AS photoCount,
+            COALESCE(s.cover_photo_id, (SELECT p.id FROM photos p WHERE p.story_id = s.id AND p.status = 'ready'
+                                         ORDER BY p.sort_order, p.created_at LIMIT 1)) AS thumbId
        FROM stories s ${cat ? 'WHERE s.category_id = ?' : ''} ORDER BY s.category_id, s.sort_order, s.created_at`,
   )
     .bind(...(cat ? [cat] : []))
