@@ -120,31 +120,19 @@ function filmGrow() {
 }
 
 /**
- * E8: the rows arrive strictly one at a time: the hairline draws across, then number, name, words and
- * photo follow. A row waits for the one before it, even when several come into view together.
+ * E8: each row is tied to the scroll: scrolling down draws the hairline and brings in number, name,
+ * words and photo; scrolling back up takes them away again. The window is shorter than a row, so they
+ * go one at a time.
  */
 function lineDraw() {
-  const GAP = 0.7; // seconds between one row starting and the next
-  let free = 0; // when the next row may start
   qsa('[data-draw] > li').forEach((li) => {
     const parts = Array.from(li.children);
     gsap.set(li, { '--draw': 0 });
     gsap.set(parts, { autoAlpha: 0, y: 36 });
-    const row = gsap
-      .timeline({ paused: true })
-      .to(li, { '--draw': 1, duration: 0.9, ease: 'expo.out' })
-      .to(parts, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.14, ease: 'power3.out' }, 0.2);
-    ScrollTrigger.create({
-      trigger: li,
-      start: 'top 78%',
-      once: true,
-      onEnter: () => {
-        const now = performance.now() / 1000;
-        const wait = Math.max(0, free - now);
-        free = now + wait + GAP;
-        gsap.delayedCall(wait, () => row.play());
-      },
-    });
+    gsap
+      .timeline({ scrollTrigger: { trigger: li, start: 'top 90%', end: 'top 60%', scrub: 0.5 } })
+      .to(li, { '--draw': 1, duration: 0.8, ease: 'power2.out' })
+      .to(parts, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.14, ease: 'power2.out' }, 0.15);
   });
 }
 

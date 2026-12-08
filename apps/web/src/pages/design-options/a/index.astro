@@ -629,45 +629,45 @@ const no = (n: number) => String(n).padStart(2, '0');
   }
 
   @media (min-width: 900px) {
+    /* words on top, photo below: nothing runs onto the picture */
     .opening {
-      padding-top: 56px;
+      padding-top: 48px;
       display: grid;
-      grid-template-columns: var(--pad) 24% 1fr;
+      grid-template-columns: var(--pad) minmax(0, 1fr) 260px var(--pad);
+      column-gap: 0;
     }
     .narrow {
       display: none;
     }
     .kicker {
-      grid-column: 2 / -1;
+      grid-column: 2 / 4;
       padding: 0;
     }
     .opening h1 {
-      grid-column: 2 / -1;
+      grid-column: 2;
       grid-row: 2;
       padding: 0;
       margin: 20px 0 0;
+      font-size: clamp(3.75rem, 6.8vw, 7.75rem);
+      white-space: nowrap;
     }
-    /* the second line of the headline runs onto the photo */
-    .frame {
+    .aside {
       grid-column: 3;
-      grid-row: 3 / span 2;
-      height: clamp(520px, 76svh, 800px);
-      margin: -0.55em 0 0;
-      font-size: var(--t-hero);
+      grid-row: 2;
+      align-self: end;
+      padding: 0 0 8px;
+    }
+    .frame {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      height: clamp(480px, 76svh, 820px);
+      margin: 48px 0 0;
     }
     .frame img {
       object-position: 50% 55%;
     }
     .frame .readout {
       font-size: 0.75rem;
-    }
-    .aside {
-      grid-column: 2;
-      grid-row: 3 / span 2;
-      align-self: start;
-      padding: 64px 32px 0 0;
-      flex-direction: column;
-      align-items: flex-start;
     }
 
     .arc {
