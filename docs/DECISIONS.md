@@ -127,6 +127,8 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | Pairs on phones | Two portraits are side by side on desktop, stacked and offset on phones |
 | Effects | Built now, ahead of their phases, for the pages that exist. Matter.js (petals) and Three.js (desktop Exhibit view) are loaded only when needed |
 | Story page extras (owner's request, 2026-12-08) | Photos fall from above, circle and leave to the left (a second pin on wide screens only); a pinned "phases of the wedding" stage; 5% heavier mouse wheel there and on night chapters (never on touch) |
+| Ceremonies (owner's choice, 2026-12-08) | The owner marks photos Haldi, Mehendi, Sangeet, Pheras or Reception in the admin. Marked stories show chapters and, with two or more, the full-screen stage; unmarked stories are one flowing gallery. The home arches appear only when haldi, mehendi and pheras are all marked on featured stories |
+| Public pages in V2 (2026-12-08) | Applied to home, story, portfolio, films, about, contact and 404 (`styles/site.css`). The Phase 0 demo page and the admin keep `styles/global.css` until the admin redesign. Film posters are the studio's own photos, so nothing loads from YouTube or Vimeo before play |
 
 ## Open (ask the user before building the affected part)
 

@@ -129,7 +129,7 @@ Libraries: GSAP (ScrollTrigger, Flip, SplitText, Draggable, Inertia), Lenis; Mat
 
 **Portfolio / category:** big numbered title; E5 tilted entries per section; E11 develop on photos; cover click = Flip transition into the story.
 **Story:** E3 focus fly-in for the cover; photos in asymmetric full-bleed layout with E11; chapter titles in Bodoni italic; "Exhibit view" button (E16, desktop). Between the cover and the first chapter, all the story's photos pour in from above, circle together and sweep away to the left (scroll-tied and reversible; held on screen on wide screens, passing through on phones; hidden without JavaScript or with reduced motion, as every photo appears again below). After the Mehendi chapter, one pinned stage shows the phases of the wedding, each filling the whole screen like a page of its own (wide photos on wide screens, tall on phones, cropped by focal point), each arriving from a different side (shuffled per visit), zooming in a little, then leaving to the left (the page's only pin; a plain list without JavaScript or with reduced motion). The mouse wheel is 5% heavier on that stage and on night chapters; touch scrolling is never altered.
-**Films:** E7 card growth per film; click-to-load video; optional subtle sound bars.
+**Films:** E7 card growth per film; a poster from the studio's own photos; click-to-load video; optional subtle sound bars.
 **Packages:** E8 line-draw list per package; prices in mono; estimator with counting price; booking confirmation with E13 petals.
 **About / contact:** E2 shrink headline; E14 ending on contact.
 
