@@ -76,21 +76,28 @@ function marquee() {
   });
 }
 
-/** E5: sections arrive tilted and straighten as they cover the one before. */
+/**
+ * E5: headings and whole colour bands arrive tilted and straighten as you scroll. The turn ends well up
+ * the screen so it is plainly seen.
+ */
 function tilted() {
-  qsa('[data-tilt]').forEach((el, i) => {
-    gsap.fromTo(
-      el,
-      { rotation: i % 2 ? -3 : 3, y: 90 },
-      {
-        rotation: 0,
-        y: 0,
-        ease: 'none',
-        transformOrigin: i % 2 ? '100% 0%' : '0% 0%',
-        scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 35%', scrub: 0.6 },
-      },
-    );
-  });
+  const turn = (selector: string, angle: number, end: string) =>
+    qsa(selector).forEach((el, i) => {
+      const flip = i % 2 ? -1 : 1;
+      gsap.fromTo(
+        el,
+        { rotation: angle * flip, y: 60 },
+        {
+          rotation: 0,
+          y: 0,
+          ease: 'none',
+          transformOrigin: flip > 0 ? '0% 0%' : '100% 0%',
+          scrollTrigger: { trigger: el, start: 'top 95%', end, scrub: 0.5 },
+        },
+      );
+    });
+  turn('[data-tilt]', phoneMQ.matches ? 7 : 9, 'top 30%');
+  turn('[data-sheet]', phoneMQ.matches ? 6 : 7, 'top 15%');
 }
 
 /** E7: the film opens from a rounded card to the whole screen. */
@@ -113,16 +120,32 @@ function filmGrow() {
   );
 }
 
-/** E8: each row's hairline draws across and its words follow. */
+/**
+ * E8: the rows arrive strictly one at a time: the hairline draws across, then number, name, words and
+ * photo follow. A row waits for the one before it, even when several come into view together.
+ */
 function lineDraw() {
+  const GAP = 0.7; // seconds between one row starting and the next
+  let free = 0; // when the next row may start
   qsa('[data-draw] > li').forEach((li) => {
     const parts = Array.from(li.children);
     gsap.set(li, { '--draw': 0 });
-    gsap.set(parts, { autoAlpha: 0, y: 30 });
-    gsap
-      .timeline({ scrollTrigger: { trigger: li, start: 'top 88%', once: true } })
-      .to(li, { '--draw': 1, duration: 1, ease: 'expo.out' })
-      .to(parts, { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.07, ease: 'power3.out' }, 0.15);
+    gsap.set(parts, { autoAlpha: 0, y: 36 });
+    const row = gsap
+      .timeline({ paused: true })
+      .to(li, { '--draw': 1, duration: 0.9, ease: 'expo.out' })
+      .to(parts, { autoAlpha: 1, y: 0, duration: 0.7, stagger: 0.14, ease: 'power3.out' }, 0.2);
+    ScrollTrigger.create({
+      trigger: li,
+      start: 'top 78%',
+      once: true,
+      onEnter: () => {
+        const now = performance.now() / 1000;
+        const wait = Math.max(0, free - now);
+        free = now + wait + GAP;
+        gsap.delayedCall(wait, () => row.play());
+      },
+    });
   });
 }
 
@@ -230,27 +253,82 @@ function zoomThrough() {
   };
   gsap.set(text, { transformOrigin: origin() });
   gsap.set(after, { autoAlpha: 0, y: 40 });
-  gsap
-    .timeline({
-      scrollTrigger: {
-        trigger: section,
-        start: 'top top',
-        end: phoneMQ.matches ? '+=140%' : '+=220%',
-        scrub: 0.8,
-        pin: true,
+  const photos = qsa('[data-zoom-photo]', section);
+  gsap.set(photos, { xPercent: -50, yPercent: -50, autoAlpha: 0 });
+  // where each photo passes, as a share of the screen from its middle
+  const lanes = phoneMQ.matches
+    ? [
+        [-0.22, -0.24],
+        [0.24, -0.1],
+        [-0.2, 0.2],
+        [0.22, 0.27],
+        [0, -0.3],
+      ]
+    : [
+        [-0.3, -0.14],
+        [0.31, -0.18],
+        [-0.24, 0.24],
+        [0.27, 0.2],
+        [0.02, -0.28],
+      ];
+  const tl = gsap.timeline({
+    scrollTrigger: {
+      trigger: section,
+      start: 'top top',
+      // phones: no pinning longer than about one and a half screens
+      end: phoneMQ.matches ? '+=150%' : '+=420%',
+      scrub: 0.8,
+      pin: true,
+      invalidateOnRefresh: true,
+    },
+  });
+  // First the words: they grow, then one heavy stroke fills the screen with navy.
+  tl.to(text, { scale: 1.2, duration: 0.5, ease: 'none' })
+    .to(
+      text,
+      {
+        scale: 90,
+        x: () => innerWidth / 2 - (stem.getBoundingClientRect().left + stem.offsetWidth / 2),
+        y: () => innerHeight / 2 - (stem.getBoundingClientRect().top + stem.offsetHeight * 0.62),
+        duration: 1.8,
+        ease: 'power3.in',
       },
-    })
-    // the text slides so the chosen stroke ends up in the middle of the screen
-    .to(text, {
-      scale: 90,
-      x: () => innerWidth / 2 - (stem.getBoundingClientRect().left + stem.offsetWidth / 2),
-      y: () => innerHeight / 2 - (stem.getBoundingClientRect().top + stem.offsetHeight * 0.62),
-      duration: 3,
-      ease: 'power3.in',
-    })
-    .to(section, { backgroundColor: '#1f2d4d', duration: 0.4 }, 2.6)
-    .to(text, { autoAlpha: 0, duration: 0.3 }, 2.8)
-    .to(after, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power2.out' }, 3);
+      0.5,
+    )
+    .to(section, { backgroundColor: '#1f2d4d', duration: 0.35 }, 1.95)
+    .to(text, { autoAlpha: 0, duration: 0.25 }, 2.15);
+  // Then, inside the navy, the photos come out of the distance one after another and sweep past.
+  const first = 2.3;
+  photos.forEach((photo, i) => {
+    const [lx, ly] = lanes[i % lanes.length]!;
+    const at = first + i * 0.7;
+    tl.fromTo(
+      photo,
+      { x: () => innerWidth * lx! * 0.25, y: () => innerHeight * ly! * 0.25, scale: 0.12, autoAlpha: 0 },
+      {
+        x: () => innerWidth * lx!,
+        y: () => innerHeight * ly!,
+        scale: 1,
+        autoAlpha: 1,
+        duration: 1,
+        ease: 'power1.out',
+        immediateRender: false,
+      },
+      at,
+    ).to(
+      photo,
+      {
+        x: () => innerWidth * lx! * 3.2,
+        y: () => innerHeight * ly! * 3.2,
+        scale: 2.8,
+        autoAlpha: 0,
+        duration: 0.8,
+        ease: 'power2.in',
+      },
+      at + 1,
+    );
+  });
+  tl.to(after, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power2.out' }, first + photos.length * 0.7 + 0.8);
 }
 
 /** E15: daylight warms toward evening. */

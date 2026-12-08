@@ -141,9 +141,9 @@ const no = (n: number) => String(n).padStart(2, '0');
       <p class="label hint">Keep scrolling</p>
     </section>
 
-    <section class="band services" aria-labelledby="s">
+    <section class="band services" aria-labelledby="s" data-sheet>
       <p class="label num">02 — What we do</p>
-      <h2 id="s" class="h1" data-tilt>
+      <h2 id="s" class="h1">
         One studio,
         <br />
         every day of it
@@ -160,9 +160,9 @@ const no = (n: number) => String(n).padStart(2, '0');
       </ol>
     </section>
 
-    <section class="rituals" aria-labelledby="r">
+    <section class="rituals" aria-labelledby="r" data-sheet>
       <p class="label num">03 — Every ritual</p>
-      <h2 id="r" class="h1" data-tilt>
+      <h2 id="r" class="h1">
         In the order
         <br />
         it happens
@@ -244,6 +244,11 @@ const no = (n: number) => String(n).padStart(2, '0');
           beg<span data-zoom-stem>i</span>ns here
         </em>
       </p>
+      <div class="flying" aria-hidden="true">
+        {[photo('road'), photo('hands'), photo('lights'), photo('river')].map((shot) => (
+          <Pic data-zoom-photo shot={shot} class="flyer" sizes="(min-width: 900px) 30vw, 60vw" />
+        ))}
+      </div>
       <div class="after" data-zoom-after>
         <h2 class="h1">
           <em>Your story begins here</em>
@@ -385,9 +390,16 @@ const no = (n: number) => String(n).padStart(2, '0');
     padding: var(--section) 0;
     overflow: hidden;
   }
-  .featured > .num,
-  .featured > h2 {
+  .featured > [data-tilt] {
     margin-left: var(--pad);
+    margin-right: var(--pad);
+    width: fit-content;
+  }
+  .moments > h2 {
+    width: fit-content;
+  }
+  [data-sheet] {
+    z-index: 1;
   }
   .arc {
     display: flex;
@@ -944,5 +956,31 @@ const no = (n: number) => String(n).padStart(2, '0');
     align-content: center;
     padding-block: 0;
     color: var(--ivory);
+  }
+
+  .flying {
+    display: none;
+  }
+  .zoom:global(.is-zoom) .flying {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .zoom:global(.is-zoom) .after {
+    z-index: 3;
+  }
+  .zoom .flying :global(.flyer) {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    padding: 10px;
+    background: var(--paper);
+    box-shadow: 0 30px 70px -30px rgb(20 27 45 / 0.6);
+    width: clamp(190px, 25vw, 400px);
+  }
+  .zoom .flying :global(.flyer:nth-child(2)) {
+    width: clamp(250px, 38vw, 580px);
   }
 </style>

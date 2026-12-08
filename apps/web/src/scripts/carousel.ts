@@ -33,20 +33,28 @@ export function initCarousel() {
 
     track!.scrollLeft = 0;
     root!.classList.add('is-arc');
-    const n = cards.length;
+    // An endless ring needs about eight places, so no card jumps across in sight. With fewer ring,
+    // copies fill the gap; they are hidden from screen readers and the Tab key.
+    const real = cards.length;
+    const copies: HTMLElement[] = [];
+    for (let k = 0; real < 7 && real + copies.length < 8; k++) {
+      const copy = cards[k % real]!.cloneNode(true) as HTMLElement;
+      copy.setAttribute('aria-hidden', 'true');
+      copy.querySelectorAll('a, button').forEach((el) => el.setAttribute('tabindex', '-1'));
+      track!.appendChild(copy);
+      copies.push(copy);
+    }
+    const ring = [...cards, ...copies];
+    const n = ring.length;
     const aborter = new AbortController();
     const dummy = document.createElement('div');
     let spacing = 0;
-    // A ring needs enough cards that none jumps across in sight; with fewer, the arc has two ends.
-    const loop = n >= 7;
-    const start = loop ? 0 : Math.floor((n - 1) / 2);
-    let pos = start; // fractional index at the centre
+    let pos = 0; // fractional index at the centre
     let drift = 0;
     let active = -1;
 
     // Looping ring: pos is unbounded, each card sits at its wrapped offset from the centre.
-    const wrap = (d: number) => (loop ? ((((d + n / 2) % n) + n) % n) - n / 2 : d);
-    const within = (i: number) => (loop ? i : Math.max(0, Math.min(n - 1, i)));
+    const wrap = (d: number) => ((((d + n / 2) % n) + n) % n) - n / 2;
 
     function measure() {
       spacing = Math.max(150, Math.min(300, track!.clientWidth * 0.24));
@@ -57,7 +65,7 @@ export function initCarousel() {
       for (let i = 0; i < n; i++) {
         const d = wrap(i - p);
         const a = Math.abs(d);
-        const el = cards[i];
+        const el = ring[i];
         if (a > 4.4) {
           el.style.visibility = 'hidden';
           continue;
@@ -76,11 +84,10 @@ export function initCarousel() {
       const idx = ((Math.round(pos) % n) + n) % n;
       if (idx !== active) {
         active = idx;
-        cards.forEach((c, i) =>
+        ring.forEach((c, i) =>
           i === idx ? c.setAttribute('aria-current', 'true') : c.removeAttribute('aria-current'),
         );
-        if (status) status.textContent = `${nameOf(cards[idx])}, ${idx + 1} of ${n}`;
-        updateEnds?.(idx);
+        if (status) status.textContent = `${nameOf(ring[idx]!)}, ${(idx % real) + 1} of ${real}`;
       }
     }
 
@@ -89,9 +96,8 @@ export function initCarousel() {
       render();
     };
 
-    let updateEnds: ((idx: number) => void) | null = null;
     measure();
-    gsap.set(dummy, { x: -start * spacing });
+    gsap.set(dummy, { x: 0 });
 
     const drag = Draggable.create(dummy, {
       type: 'x',
@@ -99,14 +105,13 @@ export function initCarousel() {
       inertia: true,
       minimumMovement: 5,
       allowContextMenu: true,
-      snap: { x: (v: number) => -within(Math.round(-v / spacing)) * spacing },
-      bounds: loop ? undefined : { minX: -(n - 1) * spacing, maxX: 0 },
+      snap: { x: (v: number) => Math.round(v / spacing) * spacing },
       onDrag: sync,
       onThrowUpdate: sync,
     })[0];
 
     const bring = (card: HTMLElement, duration?: number) =>
-      goTo(Math.round(pos) + Math.round(wrap(cards.indexOf(card) - pos)), duration);
+      goTo(Math.round(pos) + Math.round(wrap(ring.indexOf(card) - pos)), duration);
     // A click on a side card brings it to the middle; only the middle one follows its link.
     track!.addEventListener(
       'click',
@@ -132,7 +137,7 @@ export function initCarousel() {
     // Pointer/buttons settle in 0.6 s; arrow keys are capped at 0.25 s (DECISIONS.md: motion)
     function goTo(i: number, duration = 0.6) {
       gsap.to(dummy, {
-        x: -within(i) * spacing,
+        x: -i * spacing,
         duration,
         ease: 'power3.out',
         overwrite: true,
@@ -152,14 +157,6 @@ export function initCarousel() {
     const [prev, next] = nav.querySelectorAll('button');
     prev.addEventListener('click', () => step(-1));
     next.addEventListener('click', () => step(1));
-    if (!loop) {
-      // aria-disabled, not disabled: the button keeps focus at the end of the arc
-      updateEnds = (idx) => {
-        prev.setAttribute('aria-disabled', String(idx === 0));
-        next.setAttribute('aria-disabled', String(idx === n - 1));
-      };
-      updateEnds(start);
-    }
     track!.addEventListener(
       'keydown',
       (e) => {
@@ -189,7 +186,6 @@ export function initCarousel() {
     function onResize() {
       measure();
       const idx = Math.round(pos);
-      if (!loop) drag.applyBounds({ minX: -(n - 1) * spacing, maxX: 0 });
       gsap.set(dummy, { x: -idx * spacing });
       drag.update();
       sync();
@@ -205,7 +201,8 @@ export function initCarousel() {
       gsap.killTweensOf(dummy);
       nav.remove();
       root!.classList.remove('is-arc');
-      cards.forEach((c) => {
+      copies.forEach((c) => c.remove());
+      ring.forEach((c) => {
         c.removeAttribute('style');
         c.removeAttribute('aria-current');
       });
