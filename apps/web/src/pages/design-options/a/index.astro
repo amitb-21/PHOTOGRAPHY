@@ -46,6 +46,9 @@ const no = (n: number) => String(n).padStart(2, '0');
 <Shell title="Aarambh Studio — design preview" page="home">
   <IntroCover />
   <main>
+    <script is:inline>
+      document.documentElement.dataset.top = /[?&]top=([123])/.exec(location.search)?.[1] ?? '1';
+    </script>
     <section class="opening">
       <p class="label kicker">Weddings and celebrations — India</p>
       <h1 class="hero" data-shrink>
@@ -91,6 +94,22 @@ const no = (n: number) => String(n).padStart(2, '0');
         </a>
       </div>
     </section>
+
+    <script is:inline define:vars={{ tallSrc: heroTall.src, tallSet: heroTall.srcset }}>
+      // design 2 shows a standing photo on wide screens too
+      if (document.documentElement.dataset.top === '2') {
+        const img = document.querySelector('.frame img');
+        img.srcset = tallSet ?? '';
+        img.src = tallSrc;
+        img.sizes = '45vw';
+      }
+    </script>
+    <nav class="tops" aria-label="Top design choices">
+      <span>Top design</span>
+      <a href="?top=1">1</a>
+      <a href="?top=2">2</a>
+      <a href="?top=3">3</a>
+    </nav>
 
     <div class="marquee">
       <ul data-marquee>
@@ -1004,5 +1023,172 @@ const no = (n: number) => String(n).padStart(2, '0');
     border-radius: 999px;
     background: rgb(20 27 45 / 0.72);
     text-shadow: none;
+  }
+
+  /* ---- preview only: three tops to choose from ---- */
+  .tops {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 6px 6px 16px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.2);
+    font-size: 0.875rem;
+  }
+  .tops a {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+  }
+  :global(html[data-top='1']) .tops a:nth-of-type(1),
+  :global(html[data-top='2']) .tops a:nth-of-type(2),
+  :global(html[data-top='3']) .tops a:nth-of-type(3) {
+    background: var(--navy);
+    color: var(--ivory);
+  }
+
+  @media (min-width: 900px) {
+    /* 1: the photo fills the screen, the words sit on it */
+    :global(html[data-top='1']) .opening {
+      padding: 0;
+      grid-template-columns: var(--pad) minmax(0, 1fr) 280px var(--pad);
+      grid-template-rows: minmax(0, 1fr) auto auto 56px;
+      height: calc(100svh - 72px);
+      min-height: 560px;
+    }
+    :global(html[data-top='1']) .frame {
+      grid-area: 1 / 1 / -1 / -1;
+      height: 100%;
+      min-height: 0;
+      margin: 0;
+    }
+    :global(html[data-top='1']) .frame::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgb(11 16 32 / 0.86), rgb(11 16 32 / 0.45) 45%, transparent 72%);
+    }
+    :global(html[data-top='1']) .frame .brackets,
+    :global(html[data-top='1']) .frame .readout {
+      display: none;
+    }
+    :global(html[data-top='1']) .kicker {
+      grid-area: 2 / 2 / 3 / 4;
+      z-index: 2;
+      color: #fff;
+    }
+    :global(html[data-top='1']) .opening h1 {
+      grid-area: 3 / 2 / 4 / 3;
+      color: #fbfaf6;
+    }
+    :global(html[data-top='1']) .aside {
+      grid-area: 3 / 3 / 4 / 4;
+      z-index: 2;
+      color: #fbfaf6;
+    }
+    :global(html[data-top='1']) .aside .pill:not(.line) {
+      background: #d4bc8a;
+      color: #141b2d;
+    }
+    :global(html[data-top='1']) .aside .pill.line {
+      color: #fbfaf6;
+      border-color: rgb(251 250 246 / 0.7);
+    }
+
+    /* 2: words on the left, a tall photo of the couple on the right */
+    :global(html[data-top='2']) .opening {
+      padding: 0;
+      grid-template-columns: var(--pad) minmax(0, 1fr) 44vw;
+      grid-template-rows: 1fr auto auto auto 1fr;
+      height: calc(100svh - 72px);
+      min-height: 600px;
+    }
+    :global(html[data-top='2']) .narrow {
+      display: inline;
+    }
+    :global(html[data-top='2']) .kicker {
+      grid-area: 2 / 2;
+    }
+    :global(html[data-top='2']) .opening h1 {
+      grid-area: 3 / 2;
+      font-size: clamp(3.5rem, min(6.2vw, 12svh), 7.5rem);
+    }
+    :global(html[data-top='2']) .aside {
+      grid-area: 4 / 2;
+      flex-direction: row;
+      max-width: 460px;
+      padding-top: 28px;
+    }
+    :global(html[data-top='2']) .frame {
+      grid-area: 1 / 3 / -1 / 4;
+      height: 100%;
+      min-height: 0;
+      margin: 0;
+    }
+    :global(html[data-top='2']) .frame img {
+      object-position: 50% 40%;
+    }
+
+    /* 3: everything centred, then the photo framed below */
+    :global(html[data-top='3']) .opening {
+      grid-template-columns: var(--pad) minmax(0, 1fr) var(--pad);
+      text-align: center;
+    }
+    :global(html[data-top='3']) .kicker {
+      grid-area: 1 / 2;
+    }
+    :global(html[data-top='3']) .opening h1 {
+      grid-area: 2 / 2;
+    }
+    :global(html[data-top='3']) .aside {
+      grid-area: 3 / 2;
+      flex-direction: row;
+      justify-content: center;
+      padding-top: 24px;
+    }
+    :global(html[data-top='3']) .aside p {
+      max-width: 520px;
+      margin-inline: auto;
+    }
+    :global(html[data-top='3']) .frame {
+      grid-area: 4 / 2;
+      border-radius: 999px 999px 0 0;
+      overflow: hidden;
+    }
+    :global(html[data-top='3']) .frame .brackets,
+    :global(html[data-top='3']) .frame .readout {
+      display: none;
+    }
+  }
+
+  @media (min-width: 900px) {
+    :global(html[data-top='3']) .kicker {
+      justify-self: center;
+    }
+    :global(html[data-top='3']) .aside {
+      flex-direction: column;
+      align-items: center;
+    }
+    :global(html[data-top='3']) .aside p {
+      margin-bottom: 8px;
+    }
+    :global(html[data-top='3']) .aside .pill.line {
+      display: none;
+    }
+    /* a tall, narrow arch, like a doorway into the venue */
+    :global(html[data-top='3']) .frame {
+      justify-self: center;
+      width: min(560px, 100%);
+      height: 720px;
+      margin-top: 36px;
+    }
   }
 </style>
