@@ -98,7 +98,7 @@ Libraries: GSAP (ScrollTrigger, Flip, SplitText, Draggable, Inertia), Lenis; Mat
 | E1 | Shutter intro | demo | Focal-plane slats + single ≤30% flash, once per session |
 | E2 | Hero shrink | smartthings | Giant Bodoni headline scales down (scrub). Wide screens: the opening holds (pin, 80% of a screen) while the headline shrinks to 0.42 and the photo pushes in; phones: it shrinks as it scrolls away |
 | E3 | Focus fly-in | jax | Photo enters huge + blurred in foreground → shrinks, rotates ±4°, sharpens over headline |
-| E4 | Event marquee | jax | Infinite sideways "Weddings · Haldi · Mehendi · Sangeet · Reception" with circular photos; pause on hover |
+| E4 | Event marquee | jax | Infinite sideways "Weddings · Haldi · Mehendi · Sangeet · Reception" with circular photos; follows the scroll direction; pause on hover; stands still and wrapped without motion |
 | E5 | Tilted section entry | jax | Section enters rotated 2–3°, straightens as it covers the previous one |
 | E6 | Arc carousel | Adolfsson | CSS 3D looping arc; swipe row on phones |
 | E7 | Highlight film | jax | Rounded video card grows to full screen (scrub), "Keep scrolling" hint |

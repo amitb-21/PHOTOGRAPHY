@@ -102,8 +102,8 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   {marquee.length >= 2 && (
     <div class="marquee">
       <ul data-marquee>
-        {[...marquee, ...marquee].map((m, i) => (
-          <li aria-hidden={i >= marquee.length ? 'true' : undefined}>
+        {marquee.map((m) => (
+          <li>
             <span class="h2">
               <em>{m.name}</em>
             </span>
@@ -413,7 +413,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
       grid-area: 3 / 2 / 4 / 3;
       margin: 20px 0 0;
       padding: 0 32px 0 0;
-      font-size: clamp(3.5rem, 6.4vw, 7rem);
+      font-size: clamp(3.5rem, 6.4vw, 6.5rem); /* two lines at every width */
       color: var(--paper);
     }
     .opening:not(.bare) .aside {
@@ -450,6 +450,13 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
     display: flex;
     width: max-content;
     will-change: transform;
+  }
+  /* standing still (no script, or reduced motion): wrapped, nothing cut off */
+  .marquee ul:not(:global(.is-running)) {
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 16px;
   }
   .marquee li {
     display: flex;
