@@ -102,6 +102,7 @@ function marquee() {
     for (const name of names) {
       const copy = name.cloneNode(true) as HTMLElement;
       copy.setAttribute('aria-hidden', 'true');
+      copy.querySelectorAll('img').forEach((img) => (img.loading = 'eager'));
       track.append(copy);
     }
   }

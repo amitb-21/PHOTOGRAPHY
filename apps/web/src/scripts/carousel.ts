@@ -45,6 +45,8 @@ export function initCarousel() {
       copies.push(copy);
     }
     const ring = [...cards, ...copies];
+    // cards waiting past the edges are never "near the screen", so lazy loading would show them late
+    ring.forEach((c) => c.querySelectorAll('img').forEach((img) => (img.loading = 'eager')));
     const n = ring.length;
     const aborter = new AbortController();
     const dummy = document.createElement('div');
