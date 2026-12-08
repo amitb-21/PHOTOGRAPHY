@@ -75,6 +75,8 @@ export function initLightbox() {
     isOpen = true;
     lb!.hidden = false;
     lockScroll();
+    // so the browser's (and the phone's) Back button closes the viewer instead of leaving the page
+    history.pushState({ lightbox: true }, '');
     show(i);
     closeBtn.focus({ preventScroll: true });
 
@@ -118,6 +120,7 @@ export function initLightbox() {
     // Interrupt whatever is running (opening or a slide) and close from the current state
     gsap.killTweensOf([frame, bg, ...controls]);
     anim = 'closing';
+    if (history.state?.lightbox) history.back(); // drop the entry added by open()
     const target = items[index];
     const r = target.getBoundingClientRect();
     const onScreen = r.bottom > 0 && r.top < innerHeight;
@@ -195,6 +198,8 @@ export function initLightbox() {
   stage.addEventListener('click', (e) => {
     if (e.target === stage) void close();
   });
+
+  addEventListener('popstate', () => void close());
 
   document.addEventListener('keydown', (e) => {
     if (!isOpen) return;

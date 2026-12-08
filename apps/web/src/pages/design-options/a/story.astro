@@ -2,6 +2,8 @@
 // Story page: spreads picked from each photo's shape (nothing is cropped), then the contact sheet.
 import Shell from '../_Shell.astro';
 import Pic from '../_Pic.astro';
+import Lightbox from '../../../components/Lightbox.astro';
+import '../../../styles/lightbox.css';
 import { photo, type Shot } from '../_photos';
 import { spreads } from '../../../lib/spreads';
 import { objectPosition } from '../../../lib/focal';
@@ -175,7 +177,7 @@ const cover = photo('lights');
       <ol tabindex="0" aria-label="All photographs in this story">
         {sheet.map((p, i) => (
           <li style={`--ar:${(p.width / p.height).toFixed(4)}`}>
-            <a href={p.src} aria-label={`Open frame ${i + 1}: ${p.alt}`}>
+            <a class="grid__item" href={p.src} aria-label={`Open frame ${i + 1}: ${p.alt}`}>
               <Pic data-develop shot={p} sizes="(min-width: 900px) 20vw, 60vw" />
             </a>
             <span class="label">{no(i + 1)}A</span>
@@ -191,8 +193,11 @@ const cover = photo('lights');
       </span>
     </a>
   </main>
+  <Lightbox />
   <script>
     import { storyEffects } from '../../../motion/v2';
+    import { initLightbox } from '../../../motion/lightbox';
+    initLightbox();
     void storyEffects();
   </script>
 </Shell>
@@ -292,6 +297,7 @@ const cover = photo('lights');
   }
   .sheet a {
     display: block;
+    cursor: zoom-in;
   }
   .sheet li .label {
     display: block;
