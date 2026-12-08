@@ -4,6 +4,7 @@ import Shell from '../_Shell.astro';
 import Pic from '../_Pic.astro';
 import { photo, type Shot } from '../_photos';
 import { spreads } from '../../../lib/spreads';
+import { objectPosition } from '../../../lib/focal';
 
 const chapters: { name: string; line: string; note: string; night?: boolean; shots: Shot[] }[] = [
   {
@@ -34,11 +35,11 @@ const chapters: { name: string; line: string; note: string; night?: boolean; sho
 ];
 // the wedding as it happened: one phase leaves as the next arrives
 const phases = [
-  { name: 'Haldi', when: 'Day one — morning', shot: photo('outfits') },
-  { name: 'Mehendi', when: 'Day one — evening', shot: photo('hands') },
-  { name: 'Sangeet', when: 'Day two — night', shot: photo('firstDance') },
-  { name: 'Pheras', when: 'Day three — dusk', shot: photo('road') },
-  { name: 'Reception', when: 'Day three — night', shot: photo('lights') },
+  { name: 'Haldi', when: 'Day one — morning', wide: photo('bouquet'), tall: photo('outfits') },
+  { name: 'Mehendi', when: 'Day one — evening', wide: photo('hands'), tall: photo('hands') },
+  { name: 'Sangeet', when: 'Day two — night', wide: photo('table'), tall: photo('firstDance') },
+  { name: 'Pheras', when: 'Day three — dusk', wide: photo('mandap'), tall: photo('road') },
+  { name: 'Reception', when: 'Day three — night', wide: photo('lake'), tall: photo('lights') },
 ];
 const sheet = chapters.flatMap((c) => c.shots);
 const no = (n: number) => String(n).padStart(2, '0');
@@ -129,8 +130,28 @@ const cover = photo('lights');
             <ol>
               {phases.map((p, i) => (
                 <li data-phase>
-                  <Pic shot={p.shot} cover class="phase-pic" sizes="(min-width: 900px) 40vw, 80vw" />
-                  <div>
+                  <div class="page">
+                    <picture>
+                      <source
+                        media="(max-width: 899px)"
+                        srcset={p.tall.srcset ?? p.tall.src}
+                        width={p.tall.width}
+                        height={p.tall.height}
+                        sizes="100vw"
+                      />
+                      <img
+                        src={p.wide.src}
+                        srcset={p.wide.srcset}
+                        sizes="100vw"
+                        width={p.wide.width}
+                        height={p.wide.height}
+                        alt={p.wide.alt}
+                        loading="lazy"
+                        style={`--wide:${objectPosition(p.wide.focalX, p.wide.focalY)};--tall:${objectPosition(p.tall.focalX, p.tall.focalY)}`}
+                      />
+                    </picture>
+                  </div>
+                  <div class="name">
                     <p class="label">
                       {no(i + 1)} / {no(phases.length)} — {p.when}
                     </p>
@@ -356,10 +377,10 @@ const cover = photo('lights');
     }
   }
 
-  /* Phases: a plain list until the script turns it into a stage */
+  /* Phases: a plain list until the script turns each one into a whole screen */
   .phases {
     padding: var(--section) var(--pad);
-    background: var(--navy);
+    background: var(--midnight);
     color: var(--ivory);
   }
   .phases .num {
@@ -373,53 +394,72 @@ const cover = photo('lights');
   .phases li {
     display: grid;
     gap: 20px;
-    align-content: center;
+  }
+  .phases .page img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+    object-position: var(--wide);
   }
   .phases .giant {
-    font-size: clamp(3.5rem, 9vw, 8.5rem);
-  }
-  .phases :global(.phase-pic) {
-    aspect-ratio: 4 / 5;
-    width: min(100%, 460px);
+    font-size: clamp(3.5rem, 11vw, 11rem);
   }
   .phases:global(.is-stage) {
-    display: flex;
-    flex-direction: column;
+    position: relative;
     height: 100svh;
-    padding-block: 32px;
+    padding: 0;
     overflow: hidden;
   }
+  .phases:global(.is-stage) > .num {
+    position: absolute;
+    z-index: 3;
+    top: 24px;
+    left: var(--pad);
+    color: #fff;
+    text-shadow: 0 1px 10px rgb(0 0 0 / 0.7);
+  }
   .phases:global(.is-stage) ol {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    margin-top: 12px;
+    position: absolute;
+    inset: 0;
+    display: block;
+    margin: 0;
   }
   .phases:global(.is-stage) li {
     position: absolute;
     inset: 0;
-    grid-template-rows: minmax(0, 1fr) auto;
-    align-content: stretch;
-    justify-items: center;
-    text-align: center;
+    display: block;
+    overflow: hidden;
+    background: var(--midnight);
+    box-shadow: 0 0 60px rgb(0 0 0 / 0.5);
   }
-  .phases:global(.is-stage) :global(.phase-pic) {
+  .phases:global(.is-stage) .page,
+  .phases:global(.is-stage) picture,
+  .phases:global(.is-stage) .page img {
+    width: 100%;
     height: 100%;
-    width: auto;
-    max-width: 100%;
-    min-height: 0;
   }
-  @media (min-width: 900px) {
-    .phases:global(.is-stage) li {
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: minmax(0, 1fr);
-      align-items: center;
-      gap: var(--gutter);
-      justify-items: start;
-      text-align: left;
-    }
-    .phases:global(.is-stage) :global(.phase-pic) {
-      justify-self: end;
+  .phases:global(.is-stage) .page::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(11 16 32 / 0.85), transparent 55%, rgb(11 16 32 / 0.4));
+  }
+  .phases:global(.is-stage) .page {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .phases:global(.is-stage) .name {
+    position: absolute;
+    z-index: 2;
+    left: var(--pad);
+    right: var(--pad);
+    bottom: 92px;
+  }
+  @media (max-width: 899px) {
+    .phases .page img {
+      object-position: var(--tall);
     }
   }
   .swirl {
@@ -448,13 +488,6 @@ const cover = photo('lights');
     padding: 5px;
     background: var(--paper);
     box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.7);
-  }
-
-  @media (max-width: 899px) {
-    /* room for the floating buttons under the name */
-    .phases:global(.is-stage) {
-      padding-bottom: 92px;
-    }
   }
 
   @media (max-width: 767px) {

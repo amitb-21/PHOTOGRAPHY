@@ -465,45 +465,59 @@ function swirl() {
   render();
 }
 
-/** One pinned stage: each phase of the wedding swings out as the next swings in. */
+/**
+ * One pinned stage where each phase of the wedding is a whole screen, like a page of its own: it arrives
+ * from a different side (mixed up on every visit), draws closer while it holds, then leaves to the left.
+ */
 function phaseStage() {
   const section = qs('[data-phases]');
   if (!section) return;
   const items = qsa('[data-phase]', section);
   section.classList.add('is-stage');
   gsap.set(items.slice(1), { autoAlpha: 0 });
+
+  const sides: gsap.TweenVars[] = gsap.utils.shuffle([
+    { yPercent: -100 }, // from above
+    { yPercent: 100 }, // from below
+    { xPercent: -100 }, // from the left
+    { xPercent: 100 }, // from the right
+  ]);
+  const from = (i: number) => ({ ...sides[i % sides.length]!, autoAlpha: 1 });
+  const home = { xPercent: 0, yPercent: 0, scale: 1, rotation: 0, autoAlpha: 1 };
+
   const tl = gsap.timeline({
     scrollTrigger: {
       trigger: section,
       start: 'top top',
-      end: phoneMQ.matches ? '+=150%' : '+=320%',
+      end: phoneMQ.matches ? '+=150%' : '+=380%',
       scrub: 0.8,
       pin: true,
     },
   });
-  const side = () => (phoneMQ.matches ? 70 : 45); // percent of the width
-  items.slice(1).forEach((next, i) => {
-    const at = i * 1.4 + 0.4; // a short rest on each phase
-    tl.to(
-      items[i]!,
-      { xPercent: () => -side(), rotation: -14, scale: 0.8, autoAlpha: 0, duration: 1, ease: 'power2.in' },
-      at,
-    ).fromTo(
-      next,
-      { xPercent: () => side(), rotation: 14, scale: 0.8, autoAlpha: 0 },
-      {
-        xPercent: 0,
-        rotation: 0,
-        scale: 1,
-        autoAlpha: 1,
-        duration: 1,
-        ease: 'power2.out',
-        immediateRender: false,
-      },
-      at + 0.7, // the old one is nearly gone before the next lands
+  const STEP = 1.9;
+  items.forEach((item, i) => {
+    const last = i === items.length - 1;
+    const enter = Math.max(0, i * STEP - 0.6);
+    const leave = i * STEP + 1.3; // as the next page is sliding over
+    if (i > 0) {
+      tl.fromTo(
+        item,
+        from(i),
+        { ...home, duration: 0.9, ease: 'power2.inOut', immediateRender: false },
+        enter,
+      );
+    }
+    // the photo draws closer for as long as its page is on screen
+    tl.fromTo(
+      item.querySelector('img'),
+      { scale: 1 },
+      { scale: 1.14, duration: leave + 0.7 - enter, ease: 'none', immediateRender: false },
+      enter,
     );
+    if (!last) {
+      tl.to(item, { xPercent: -100, scale: 0.88, rotation: -5, duration: 0.8, ease: 'power2.inOut' }, leave);
+    }
   });
-  tl.to({}, { duration: 0.4 });
 }
 
 /** A touch more weight (5%) where there is something to take in. */
