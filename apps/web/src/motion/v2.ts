@@ -418,35 +418,51 @@ export async function homeEffects() {
   setTimeout(refresh, 800);
 }
 
-/** Photos fall in from above, turning, and settle into place; scrolling back lifts them away. */
-function drop() {
-  qsa('[data-drop]').forEach((el, i) => {
-    const turn = i % 2 ? -1 : 1;
-    gsap.fromTo(
-      el,
-      {
-        y: () => -innerHeight * 0.6,
-        rotation: turn * (phoneMQ.matches ? 40 : 100),
-        scale: 0.7,
-        autoAlpha: 0,
-      },
-      {
-        y: 0,
-        rotation: 0,
-        scale: 1,
-        autoAlpha: 1,
-        ease: 'power2.out',
-        // measured on the holder, which does not move
-        scrollTrigger: {
-          trigger: el.parentElement,
-          start: 'top 95%',
-          end: 'top 35%',
-          scrub: 1,
-          invalidateOnRefresh: true,
-        },
-      },
-    );
+/**
+ * All the photos pour in from above, circle together, then sweep away to the left, tied to the scroll.
+ * Wide screens hold the page while it plays; phones let it pass, to keep to one pin there.
+ */
+function swirl() {
+  const section = qs('[data-swirl]');
+  if (!section) return;
+  const cards = qsa('[data-swirl-photo]', section);
+  section.classList.add('is-on');
+  gsap.set(cards, { xPercent: -50, yPercent: -50 });
+  const clamp = gsap.utils.clamp(0, 1);
+  const out = (t: number) => 1 - (1 - t) ** 3;
+  const state = { p: 0 };
+  const render = () => {
+    const w = section.clientWidth;
+    const h = section.clientHeight;
+    const rx = w * (phoneMQ.matches ? 0.36 : 0.34);
+    const ry = h * 0.34;
+    cards.forEach((card, i) => {
+      const share = i / cards.length;
+      const fall = out(clamp((state.p - share * 0.16) / 0.22)); // arrive one after another
+      const leave = clamp((state.p - 0.68 - share * 0.14) / 0.18) ** 2; // and leave the same way
+      const angle = share * Math.PI * 2 + state.p * Math.PI * 2.4;
+      const depth = Math.sin(angle); // front of the ring is bigger and on top
+      const x = Math.cos(angle) * rx - leave * (w * 0.6 + rx * 2);
+      const y = depth * ry - (1 - fall) * (h * 0.9 + ry);
+      gsap.set(card, {
+        x,
+        y,
+        rotation: Math.cos(angle) * 10 + (1 - fall) * 220 - leave * 90,
+        scale: 0.9 + depth * 0.18,
+        zIndex: Math.round((depth + 1) * 10),
+        autoAlpha: fall > 0.01 && leave < 0.99 ? 1 : 0,
+      });
+    });
+  };
+  gsap.to(state, {
+    p: 1,
+    ease: 'none',
+    onUpdate: render,
+    scrollTrigger: phoneMQ.matches
+      ? { trigger: section, start: 'top 85%', end: 'bottom 15%', scrub: 1, onRefresh: render }
+      : { trigger: section, start: 'top top', end: '+=240%', scrub: 1, pin: true, onRefresh: render },
   });
+  render();
 }
 
 /** One pinned stage: each phase of the wedding swings out as the next swings in. */
@@ -513,7 +529,7 @@ export async function storyEffects() {
   void title();
   initDarkroom({ selector: '[data-develop]', parallax: false });
   tilted();
-  drop();
+  swirl();
   phaseStage();
   slowDown();
   const refresh = () => {

@@ -65,6 +65,22 @@ const cover = photo('lights');
       <Pic data-fly shot={cover} cover class="lead-pic" eager sizes="(min-width: 900px) 46vw, 100vw" />
     </section>
 
+    {/* decoration: every photo here is also in the story below */}
+    <div class="swirl" aria-hidden="true" data-swirl data-slow>
+      <p class="h2">
+        <em>Three days, all at once</em>
+      </p>
+      {sheet.map((p) => (
+        <Pic
+          data-swirl-photo
+          shot={p}
+          class="whirl"
+          sizes="(min-width: 900px) 14vw, 30vw"
+          style={`--ar:${(p.width / p.height).toFixed(4)}`}
+        />
+      ))}
+    </div>
+
     {chapters.map((c, ci) => (
       <>
         <section
@@ -85,7 +101,7 @@ const cover = photo('lights');
               <div class="pair">
                 {s.photos.map((p) => (
                   <Pic
-                    data-drop
+                    data-develop
                     shot={p}
                     sizes="(min-width: 900px) 46vw, 90vw"
                     style={`--ar:${(p.width / p.height).toFixed(4)}`}
@@ -94,7 +110,7 @@ const cover = photo('lights');
               </div>
             ) : (
               <div class:list={['aside', s.side]}>
-                <Pic data-drop shot={s.photo} sizes="(min-width: 900px) 46vw, 88vw" />
+                <Pic data-develop shot={s.photo} sizes="(min-width: 900px) 46vw, 88vw" />
                 <div class="words">
                   <p class="h2">
                     <em>{c.line}</em>
@@ -406,15 +422,48 @@ const cover = photo('lights');
       justify-self: end;
     }
   }
-  :global([data-drop]) {
+  .swirl {
+    display: none;
+  }
+  .swirl:global(.is-on) {
     position: relative;
-    z-index: 1;
+    display: grid;
+    place-items: center;
+    height: 100svh;
+    overflow: hidden;
+    background: var(--midnight);
+    color: var(--ivory);
+    text-align: center;
+  }
+  .swirl .h2 {
+    max-width: 12ch;
+  }
+  .swirl :global(.whirl) {
+    --h: clamp(92px, 19svh, 190px);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    height: var(--h);
+    width: calc(var(--h) * var(--ar));
+    padding: 5px;
+    background: var(--paper);
+    box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.7);
   }
 
   @media (max-width: 899px) {
     /* room for the floating buttons under the name */
     .phases:global(.is-stage) {
       padding-bottom: 92px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .swirl :global(.whirl) {
+      --h: clamp(64px, 10svh, 90px);
+      padding: 3px;
+    }
+    .swirl .h2 {
+      font-size: 1.6rem;
     }
   }
 </style>
