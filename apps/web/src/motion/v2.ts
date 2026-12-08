@@ -30,6 +30,11 @@ export function riseLines(selector: string) {
   gsap.set(el, { autoAlpha: 0 });
   return async () => {
     await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]);
+    // SplitText counts a line break even when CSS hides it, which showed extra lines mid-animation
+    const original = el.innerHTML;
+    el.querySelectorAll('br').forEach((br) => {
+      if (getComputedStyle(br).display === 'none') br.replaceWith(' ');
+    });
     const split = SplitText.create(el, { type: 'lines' });
     gsap.set(el, { autoAlpha: 1 });
     gsap.from(split.lines, {
@@ -38,7 +43,10 @@ export function riseLines(selector: string) {
       duration: 1.1,
       stagger: 0.14,
       ease: 'expo.out',
-      onComplete: () => split.revert(),
+      onComplete: () => {
+        split.revert();
+        el.innerHTML = original;
+      },
     });
   };
 }

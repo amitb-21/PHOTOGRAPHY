@@ -116,7 +116,7 @@ Libraries: GSAP (ScrollTrigger, Flip, SplitText, Draggable, Inertia), Lenis; Mat
 ## 6. Page compositions
 
 **Home** (E15 colour journey runs across the whole page)
-1. E1 shutter intro → hero: E2 giant "Stories you can *feel* again" shrinking + E3 photo focusing in.
+1. E1 shutter intro → hero: E2 giant "Stories you can *feel* again" shrinking + E3 photo focusing in. On wide screens the photo fills the first screen and the words sit on it over a midnight fade (owner's pick, 2026-12-08); on phones the words come first, then the photo.
 2. E4 event marquee.
 3. "01 — Featured weddings": E5 tilted entry + E6 arc carousel.
 4. E7 highlight film.
