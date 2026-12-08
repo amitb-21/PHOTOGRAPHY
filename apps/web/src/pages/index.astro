@@ -1,118 +1,246 @@
 ---
-import '@fontsource/caveat/latin-500.css';
-import { whatsappUrl } from '@studio/shared';
+import { telUrl, videoEmbedUrl, whatsappUrl } from '@studio/shared';
 import Base from '../layouts/Base.astro';
+import Ending from '../components/Ending.astro';
+import Pic from '../components/Pic.astro';
 import StoryCard from '../components/StoryCard.astro';
 import { api, getSite } from '../lib/site';
+import { objectPosition } from '../lib/focal';
+import { bySlot, dateStamp, rituals } from '../lib/story';
 import { printsFrom, storyCount } from '../lib/view';
 
-const [site, categories, stories, testimonials] = await Promise.all([
+const [site, categories, stories, testimonials, videos] = await Promise.all([
   getSite(),
   api.categories(),
   api.stories(),
   api.testimonials(),
+  api.videos(),
 ]);
 const featured = stories.filter((s) => s.featured).slice(0, 10);
 const shown = featured.length ? featured : stories.slice(0, 6);
-const hero = shown.find((s) => s.cover)?.cover ?? null;
-// Prints on the table: a few photos from the featured stories, captioned with the place.
 const details = await Promise.all(shown.map((s) => api.story(s.slug)));
-const prints = printsFrom(details);
+
+// Hero: the first featured story's cover, or another of its photos when the screen needs the other shape.
+const lead = details.find((d) => d.cover);
+const hero = lead?.cover ? bySlot([lead.cover, ...lead.photos]) : null;
+const heroSizes = '100vw';
+
+const coverOf = (slug: string) => stories.find((s) => s.category.slug === slug && s.cover)?.cover;
+const marquee = categories.flatMap((c) => {
+  const cover = coverOf(c.slug);
+  return cover ? [{ name: c.name, cover }] : [];
+});
+const arches = rituals(details);
+const prints = printsFrom(details, 5);
+const others = details.flatMap((d) => d.photos.filter((p) => p.id !== d.cover?.id));
+
+const film = videos[0];
+const poster =
+  film && (shown.find((s) => s.slug === film.storySlug)?.cover ?? shown[1]?.cover ?? lead?.cover);
+const embed = film && videoEmbedUrl(film.provider, film.url);
+
 const wa = whatsappUrl(site.whatsapp, `Hi ${site.studioName}, I'd like to check a date.`);
+const ask = wa || '/contact/';
+const external = Boolean(wa);
+const tel = telUrl(site.phone);
+
+// one word of the headline in italic
+const words = (site.tagline || site.studioName).trim().split(/\s+/);
+const emotional = words.length > 1 ? words.pop()! : '';
+
+const no = (n: number) => String(n).padStart(2, '0');
+let section = 0;
+const next = () => no(++section);
+const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
 ---
 
-<Base site={site} intro preload={hero ? { src: hero.src, srcset: hero.srcset, sizes: '100vw' } : undefined}>
-  <section class="hero hero--page" aria-labelledby="hero-title">
+<Base
+  site={site}
+  intro
+  preload={hero ? { src: hero.wide.src, srcset: hero.wide.srcset, sizes: heroSizes } : undefined}
+>
+  <section class:list={['opening', { bare: !hero }]}>
+    <p class="label kicker">Weddings and celebrations</p>
+    <h1 class="hero-type" data-shrink>
+      {words.join(' ')} <em>{emotional}</em>
+    </h1>
     {hero && (
-      <img
-        class="hero__img"
-        src={hero.src}
-        srcset={hero.srcset}
-        sizes="100vw"
-        width={hero.width}
-        height={hero.height}
-        alt=""
-        fetchpriority="high"
-        decoding="async"
-      />
+      <div class="frame" data-fly>
+        <picture>
+          <source
+            media="(max-width: 899px)"
+            srcset={hero.tall.srcset}
+            width={hero.tall.width}
+            height={hero.tall.height}
+            sizes={heroSizes}
+          />
+          <img
+            src={hero.wide.src}
+            srcset={hero.wide.srcset}
+            sizes={heroSizes}
+            width={hero.wide.width}
+            height={hero.wide.height}
+            alt=""
+            fetchpriority="high"
+            style={`--wide:${objectPosition(hero.wide.focalX, hero.wide.focalY)};--tall:${objectPosition(hero.tall.focalX, hero.tall.focalY)}`}
+          />
+        </picture>
+        <span class="brackets" aria-hidden="true" />
+      </div>
     )}
-    <div class="hero__shade"></div>
-    <div class="hero__grain" aria-hidden="true"></div>
-    <svg class="vf" viewBox="0 0 400 260" aria-hidden="true" focusable="false">
-      <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square">
-        <path d="M12 52V12h40"></path>
-        <path d="M348 12h40v40"></path>
-        <path d="M12 208v40h40"></path>
-        <path d="M348 248h40v-40"></path>
-        <path d="M190 130h20M200 120v20" stroke-width="1.5"></path>
-      </g>
-    </svg>
-    <p class="hero__readout" aria-hidden="true">
-      <span data-readout>AF-C</span> · f/1.8 · 1/250 · ISO 200
-    </p>
-    <div class="hero__copy">
-      <h1 id="hero-title" class="hero__title">
-        {site.tagline || site.studioName}
-      </h1>
-      <p class="hero__cta">
-        <a class="btn" href="/portfolio/">
-          View portfolio
-        </a>
-        {wa && (
-          <a class="btn btn--ghost" href={wa} target="_blank" rel="noopener noreferrer">
-            Check a date on WhatsApp
-          </a>
-        )}
-      </p>
+    <div class="aside">
+      <p>We photograph the whole celebration the way it felt: the noise, the quiet, and every face.</p>
+      <a class="pill" href={ask} target={external ? '_blank' : undefined} rel="noopener noreferrer">
+        Check your dates
+      </a>
+      <a class="pill line" href="/portfolio/">
+        View portfolio
+      </a>
     </div>
   </section>
 
+  {marquee.length >= 2 && (
+    <div class="marquee">
+      <ul data-marquee>
+        {[...marquee, ...marquee].map((m, i) => (
+          <li aria-hidden={i >= marquee.length ? 'true' : undefined}>
+            <span class="h2">
+              <em>{m.name}</em>
+            </span>
+            <Pic photo={m.cover} alt="" cover ratio="1" sizes="88px" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+
   {shown.length > 0 ? (
-    <section class="section" aria-labelledby="featured-title">
-      <div class="wrap">
-        <h2 id="featured-title">Recent celebrations</h2>
+    <section class="featured" aria-labelledby="featured-title" data-warm>
+      <div class="heading" data-tilt>
+        <p class="label num">{next()} — Featured weddings</p>
+        <h2 id="featured-title" class="h1">
+          The ones we still think about
+        </h2>
       </div>
       <div
         class="carousel"
         data-carousel
         data-noun="story"
+        data-cursor="Drag"
         role="region"
         aria-roledescription="carousel"
         aria-label="Featured stories"
       >
-        <ul class="carousel__track story-row">
+        <ul class="carousel__track">
           {shown.map((s) => (
             <li class="card">
-              <StoryCard story={s} sizes="(min-width: 600px) 320px, 72vw" />
+              <StoryCard story={s} crop sizes="(min-width: 900px) 22vw, 72vw" />
             </li>
           ))}
         </ul>
-        <p class="sr-only" aria-live="polite" data-carousel-status></p>
+        <p class="sr-only" aria-live="polite" data-carousel-status />
       </div>
     </section>
   ) : (
-    <section class="section">
-      <div class="wrap empty">
-        <p>Our stories are being added. Message us and we will send you recent work.</p>
+    <section class="featured empty">
+      <p>Our stories are being added. Message us and we will send you recent work.</p>
+    </section>
+  )}
+
+  {film && poster && (
+    <section class="film-band" aria-label="Highlight film" data-film>
+      <div class="screen" data-film-screen data-cursor="Play">
+        <Pic photo={poster} alt="" cover />
+        <a
+          class="film__play"
+          href={film.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-embed={embed || undefined}
+          data-title={film.title}
+        >
+          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+            <path d="M8 5l11 7-11 7z" fill="currentColor" />
+          </svg>
+          <span class="sr-only">Play film: {film.title}</span>
+          <span class="label caption" aria-hidden="true">
+            {film.title}
+          </span>
+        </a>
       </div>
     </section>
   )}
 
-  {prints.length >= 4 && (
-    <section class="section section--table" aria-labelledby="moments-title">
-      <div class="wrap">
-        <h2 id="moments-title">Moments</h2>
-        <p class="lede" data-prints-hint>
-          A few prints from recent celebrations.
-        </p>
-        <p class="prints__actions">
-          <button type="button" class="btn btn--ghost" data-prints-action hidden>
-            Spread prints
-          </button>
-        </p>
-        <div class="prints" data-prints>
-          {prints.map((p) => (
-            <figure class="print">
+  {categories.length > 0 && (
+    <section class="band services" aria-labelledby="services-title">
+      <p class="label num">{next()} — What we do</p>
+      <h2 id="services-title" class="h1" data-tilt>
+        One studio, every day of it
+      </h2>
+      <ol data-draw>
+        {categories.map((c, i) => {
+          const cover = coverOf(c.slug);
+          return (
+            <li>
+              <span class="label">{no(i + 1)}</span>
+              <h3 class="h2">
+                <a href={`/portfolio/${c.slug}/`}>{c.name}</a>
+              </h3>
+              <p>{storyCount(c.storyCount)}</p>
+              {cover && <Pic photo={cover} alt="" cover ratio="3/4" sizes="130px" />}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  )}
+
+  {arches.length > 0 && (
+    <section class="rituals" aria-labelledby="rituals-title">
+      <p class="label num">{next()} — Every ritual</p>
+      <h2 id="rituals-title" class="h1" data-tilt>
+        In the order it happens
+      </h2>
+      <ul>
+        {arches.map((a) => (
+          <li>
+            <a href={`/stories/${a.slug}/`}>
+              <Pic
+                data-arch
+                photo={a.photo}
+                alt=""
+                cover
+                ratio="3/4.4"
+                class="arch"
+                sizes="(min-width: 900px) 28vw, 76vw"
+              />
+              <h3 class="h2">
+                <em>{a.name}</em>
+              </h3>
+              <p class="label muted">{when[a.chapter]}</p>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {prints.length >= 3 && (
+    <section class="moments" aria-labelledby="moments-title">
+      <p class="label num">{next()} — Moments</p>
+      <h2 id="moments-title" class="h1" data-tilt>
+        Kept as prints
+      </h2>
+      <button type="button" class="pill line small spread" data-prints-button hidden>
+        Spread the prints
+      </button>
+      <p class="label drag-hint" data-prints-hint hidden>
+        Drag any print to move it
+      </p>
+      <ul class="rail" data-prints data-cursor="Drag">
+        {prints.map((p, i) => (
+          <li class:list={[`p${i + 1}`, p.width > p.height ? 'wide' : 'tall']}>
+            <div class="print" data-stamp={dateStamp(p.date) || undefined}>
               <img
                 src={p.src}
                 width={p.width}
@@ -122,70 +250,644 @@ const wa = whatsappUrl(site.whatsapp, `Hi ${site.studioName}, I'd like to check 
                 decoding="async"
                 draggable="false"
               />
-              <figcaption>{p.caption}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </div>
-    </section>
-  )}
-
-  {categories.length > 0 && (
-    <section class="section" aria-labelledby="categories-title">
-      <div class="wrap">
-        <h2 id="categories-title">What we photograph</h2>
-        <ul class="cat-list">
-          {categories.map((c) => (
-            <li>
-              <a href={`/portfolio/${c.slug}/`}>
-                <span class="cat-list__name">{c.name}</span>
-                <span class="cat-list__count">{storyCount(c.storyCount)}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
+            </div>
+            <p class="gallery">
+              <span class="label">No. {no(i + 1)}</span>
+              <span class="name">
+                <em>{p.title}</em>
+              </span>
+              <span class="label muted">{p.caption}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
     </section>
   )}
 
   {testimonials.length > 0 && (
-    <section class="section" aria-labelledby="words-title">
-      <div class="wrap">
-        <h2 id="words-title">In their words</h2>
-        <div class="quotes">
-          {testimonials.map((t) => (
-            <figure class="quote">
-              <blockquote>
-                <p>{t.text}</p>
-              </blockquote>
-              <figcaption>
-                {t.name}
-                {t.eventType && <span class="muted">, {t.eventType}</span>}
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </div>
+    <section class="quotes" aria-labelledby="words-title">
+      <h2 id="words-title" class="label num">
+        In their words
+      </h2>
+      {testimonials.map((t) => (
+        <figure>
+          <blockquote>
+            <p class="h2">
+              <em>“{t.text}”</em>
+            </p>
+          </blockquote>
+          <figcaption class="label muted">
+            {t.name}
+            {t.eventType && ` — ${t.eventType}`}
+          </figcaption>
+        </figure>
+      ))}
     </section>
   )}
 
-  <section class="section closing" aria-labelledby="closing-title">
-    <div class="wrap wrap--narrow">
-      <h2 id="closing-title">Tell us your dates</h2>
-      <p class="lede">Send the days and the venue, and we will tell you whether we are free.</p>
-      <p class="actions">
-        {wa && (
-          <a class="btn" href={wa} target="_blank" rel="noopener noreferrer">
-            Message us on WhatsApp
-          </a>
-        )}
-        <a class="btn btn--ghost" href="/contact/">
-          All contact details
-        </a>
-      </p>
-    </div>
+  <section class="band words" data-petals aria-label="Plan, shoot, relive">
+    <p class="giant" data-words>
+      <span>Plan.</span>
+      <span class="lit">Shoot.</span>
+      <span>Relive.</span>
+    </p>
+    <a class="pill gold" href={tel || '/contact/'}>
+      Talk to us
+    </a>
   </section>
+
+  <Ending photos={others} href={ask} external={external} />
   <script>
     import '../motion/home';
   </script>
 </Base>
+
+<style>
+  section {
+    position: relative;
+  }
+  .band {
+    background: var(--navy);
+    color: var(--ivory);
+    padding: var(--section) var(--pad);
+  }
+  .band .num {
+    color: var(--champagne-d);
+  }
+  .band :focus-visible {
+    outline-color: var(--champagne-d);
+  }
+
+  /* ---------- Opening: words then photo on phones, words on the photo on wide screens ---------- */
+  .opening {
+    padding: 28px 0 var(--section);
+  }
+  .kicker {
+    padding: 0 var(--pad);
+    color: var(--accent);
+  }
+  .opening h1 {
+    position: relative;
+    z-index: 2;
+    margin: 16px 0 28px;
+    padding: 0 var(--pad);
+  }
+  .frame {
+    position: relative;
+    height: min(132vw, 74svh);
+    min-height: 420px;
+    margin-left: 20px;
+  }
+  .frame picture,
+  .frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .frame img {
+    object-fit: cover;
+    object-position: var(--tall);
+  }
+  .brackets {
+    position: absolute;
+    inset: 18% 16%;
+    --c: var(--champagne-d);
+    --l: 34px;
+    background:
+      linear-gradient(var(--c), var(--c)) 0 0 / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) 0 0 / 1px var(--l),
+      linear-gradient(var(--c), var(--c)) 100% 0 / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) 100% 0 / 1px var(--l),
+      linear-gradient(var(--c), var(--c)) 0 100% / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) 0 100% / 1px var(--l),
+      linear-gradient(var(--c), var(--c)) 100% 100% / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) 100% 100% / 1px var(--l);
+    background-repeat: no-repeat;
+  }
+  .aside {
+    padding: 28px var(--pad) 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .aside p {
+    width: 100%;
+    margin-bottom: 12px;
+  }
+  @media (min-width: 900px) {
+    .opening:not(.bare) {
+      display: grid;
+      grid-template-columns: var(--pad) minmax(0, 1fr) 280px var(--pad);
+      grid-template-rows: minmax(0, 1fr) auto auto 56px;
+      height: calc(100svh - 74px);
+      min-height: 600px;
+      padding: 0;
+    }
+    .opening:not(.bare) .frame {
+      grid-area: 1 / 1 / -1 / -1;
+      height: 100%;
+      min-height: 0;
+      margin: 0;
+    }
+    .opening:not(.bare) .frame::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgb(11 16 32 / 0.88), rgb(11 16 32 / 0.5) 48%, transparent 75%);
+    }
+    .frame img {
+      object-position: var(--wide);
+    }
+    .brackets {
+      display: none;
+    }
+    .opening:not(.bare) .kicker {
+      grid-area: 2 / 2 / 3 / 4;
+      z-index: 2;
+      padding: 0;
+      color: #fff;
+    }
+    .opening:not(.bare) h1 {
+      grid-area: 3 / 2 / 4 / 3;
+      margin: 20px 0 0;
+      padding: 0 32px 0 0;
+      font-size: clamp(3.5rem, 6.4vw, 7rem);
+      color: var(--paper);
+    }
+    .opening:not(.bare) .aside {
+      grid-area: 3 / 3 / 4 / 4;
+      z-index: 2;
+      align-self: end;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 0 0 8px;
+      color: var(--paper);
+    }
+    .opening:not(.bare) .aside .pill:not(.line) {
+      border-color: var(--champagne-d);
+      background-color: var(--champagne-d);
+      color: var(--midnight);
+    }
+    .opening:not(.bare) .aside .pill.line {
+      border-color: rgb(251 250 246 / 0.7);
+      background-image: linear-gradient(var(--paper), var(--paper));
+      color: var(--paper);
+    }
+    .opening:not(.bare) .aside .pill.line:hover {
+      color: var(--midnight);
+    }
+  }
+
+  /* ---------- Marquee ---------- */
+  .marquee {
+    overflow: hidden;
+    border-block: 1px solid var(--champagne);
+    padding: 20px 0;
+  }
+  .marquee ul {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+  }
+  .marquee li {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    padding-right: 28px;
+    white-space: nowrap;
+  }
+  .marquee :global(.pic) {
+    width: clamp(60px, 6vw, 88px);
+    border-radius: 50%;
+  }
+
+  /* ---------- Featured arc ---------- */
+  .featured {
+    padding: var(--section) 0;
+    overflow: hidden;
+  }
+  .heading {
+    margin-inline: var(--pad);
+    width: fit-content;
+    max-width: calc(100% - var(--pad) * 2);
+  }
+  .carousel__track {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding: 40px var(--pad) 8px;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--pad);
+  }
+  .card {
+    flex: 0 0 min(72vw, 320px);
+    scroll-snap-align: start;
+  }
+  .carousel:global(.is-arc) .carousel__track {
+    display: block;
+    position: relative;
+    height: clamp(560px, 44vw, 660px);
+    padding: 0;
+    overflow: clip;
+    perspective: 1600px;
+    perspective-origin: 50% 40%;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  .carousel:global(.is-arc) .card {
+    position: absolute;
+    left: 50%;
+    top: 40px;
+    width: clamp(240px, 22vw, 330px);
+    margin-left: calc(clamp(240px, 22vw, 330px) / -2);
+    transform-origin: 50% 120%;
+    will-change: transform;
+  }
+  /* only the card in the middle of the arc shows its words (side cards are faded) */
+  .carousel:global(.is-arc) :global(.story-card__title),
+  .carousel:global(.is-arc) :global(.story-card__meta) {
+    text-align: center;
+    opacity: 0;
+    transition: opacity 200ms ease-out;
+  }
+  .carousel:global(.is-arc) [aria-current='true'] :global(.story-card__title),
+  .carousel:global(.is-arc) [aria-current='true'] :global(.story-card__meta) {
+    opacity: 1;
+  }
+  .carousel :global(.carousel__nav) {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+  }
+  .carousel :global(.carousel__nav button) {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+  }
+
+  /* ---------- Film ---------- */
+  .film-band {
+    padding: 0 20px var(--section);
+  }
+  .screen {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    background: var(--midnight);
+  }
+  .screen :global(.pic),
+  .screen :global(.film__play),
+  .screen :global(.film__frame) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  .screen .film__play {
+    background: rgb(11 16 32 / 0.32);
+    color: #fff;
+  }
+  .screen .caption {
+    position: absolute;
+    left: 20px;
+    bottom: 16px;
+  }
+  .film-band:global(.is-grow) {
+    padding: 0 0 var(--section);
+  }
+  .film-band:global(.is-grow) .screen {
+    border-radius: 0;
+    aspect-ratio: auto;
+    height: 80svh;
+  }
+  @media (min-width: 900px) {
+    .film-band {
+      padding-inline: var(--pad);
+    }
+    .screen {
+      aspect-ratio: 16 / 8;
+    }
+    .film-band:global(.is-grow) {
+      padding: 0;
+    }
+    .film-band:global(.is-grow) .screen {
+      height: 100svh;
+    }
+  }
+
+  /* ---------- Services (line-draw rows: the script drives --draw from 0 to 1) ---------- */
+  .services h2,
+  .rituals h2,
+  .moments h2 {
+    width: fit-content;
+    max-width: 100%;
+  }
+  .services ol {
+    margin-top: 56px;
+  }
+  .services li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 88px;
+    gap: 6px 20px;
+    align-items: start;
+    padding: 28px 0;
+  }
+  .services li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    background: var(--champagne-d);
+    transform: scaleX(var(--draw, 1));
+    transform-origin: left;
+  }
+  .services li > .label {
+    grid-column: 1 / -1;
+    color: var(--champagne-d);
+  }
+  .services li h3 {
+    grid-column: 1;
+  }
+  .services li h3 a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    text-decoration: none;
+  }
+  .services li > p {
+    grid-column: 1;
+    color: var(--muted-d);
+  }
+  .services li :global(.pic) {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+  @media (min-width: 900px) {
+    .services li {
+      grid-template-columns: 90px 5fr 4fr 130px;
+      align-items: center;
+    }
+    .services li > .label,
+    .services li h3,
+    .services li > p,
+    .services li :global(.pic) {
+      grid-column: auto;
+      grid-row: auto;
+    }
+  }
+
+  /* ---------- Rituals (arches) ---------- */
+  .rituals {
+    background: var(--tint);
+    padding: var(--section) var(--pad);
+  }
+  .rituals ul {
+    display: grid;
+    gap: 64px;
+    margin-top: 56px;
+  }
+  .rituals li:nth-child(odd) {
+    width: 88%;
+  }
+  .rituals li:nth-child(2) {
+    width: 82%;
+    margin-left: auto;
+  }
+  .rituals a {
+    display: block;
+    text-decoration: none;
+  }
+  .rituals :global(.arch) {
+    border-radius: 999px 999px 0 0;
+  }
+  .rituals h3 {
+    margin-top: 18px;
+  }
+  @media (min-width: 900px) {
+    .rituals ul {
+      grid-template-columns: 4fr 3.4fr 4fr;
+      gap: var(--gutter);
+      align-items: start;
+    }
+    .rituals li:nth-child(n) {
+      width: auto;
+      margin: 0;
+    }
+    .rituals li:nth-child(2) {
+      margin-top: 160px;
+    }
+    .rituals li:nth-child(3) {
+      margin-top: 48px;
+    }
+  }
+
+  /* ---------- Prints on a champagne line: loose on wide screens, a pile on phones ---------- */
+  .moments {
+    padding: var(--section) var(--pad);
+    /* dragging must never highlight the words around the prints */
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .spread {
+    margin-top: 24px;
+  }
+  .drag-hint {
+    margin-top: 12px;
+  }
+  .rail {
+    margin-top: 48px;
+    display: grid;
+    gap: 64px;
+    border-top: 1px solid var(--champagne);
+  }
+  .rail li {
+    position: relative;
+    padding-top: 40px;
+    width: 86%;
+  }
+  .rail li.wide {
+    width: 100%;
+  }
+  .rail li:nth-child(even) {
+    margin-left: auto;
+  }
+  .rail li::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 1px;
+    height: 40px;
+    background: var(--champagne);
+  }
+  .print {
+    position: relative;
+    background: var(--paper);
+    padding: 10px 10px 40px;
+    box-shadow:
+      0 1px 2px rgb(20 27 45 / 0.12),
+      0 24px 48px -28px rgb(20 27 45 / 0.5);
+  }
+  .print img {
+    width: 100%;
+  }
+  /* decoration drawn by CSS, like a camera's stamp: the story's date is on its own page */
+  .print[data-stamp]::after {
+    content: attr(data-stamp);
+    position: absolute;
+    right: 14px;
+    bottom: 10px;
+    font: 500 0.8125rem var(--font-label);
+    letter-spacing: 0.06em;
+    color: var(--marigold);
+    text-shadow: 0 0 1px rgb(120 70 0 / 0.5);
+  }
+  .gallery {
+    display: grid;
+    gap: 2px;
+    margin-top: 16px;
+  }
+  .gallery .name {
+    font: 500 1.5rem/1.2 var(--font-display);
+  }
+  .rail:global(.is-loose) li {
+    cursor: grab;
+    touch-action: none;
+  }
+  .rail:global(.is-loose) li:global(.is-lifted)::before {
+    display: none;
+  }
+  .rail:global(.is-loose) img {
+    pointer-events: none;
+  }
+  .rail:global(.is-piled) {
+    grid-template-areas: 'pile';
+    cursor: pointer;
+  }
+  .rail:global(.is-piled) li {
+    grid-area: pile;
+    align-self: center;
+    justify-self: center;
+    width: 78%;
+    margin: 0;
+  }
+  .rail:global(.is-piled) li::before,
+  .rail:global(.is-piled) .gallery {
+    visibility: hidden;
+  }
+  .rail:global(.is-piled) li:nth-child(1) {
+    rotate: -7deg;
+  }
+  .rail:global(.is-piled) li:nth-child(2) {
+    rotate: 5deg;
+  }
+  .rail:global(.is-piled) li:nth-child(3) {
+    rotate: -3deg;
+  }
+  .rail:global(.is-piled) li:nth-child(4) {
+    rotate: 8deg;
+  }
+  .rail:global(.is-piled) li:nth-child(5) {
+    rotate: -2deg;
+  }
+  @media (min-width: 900px) {
+    .rail {
+      grid-template-columns: repeat(12, 1fr);
+      gap: 0 var(--gutter);
+      align-items: start;
+    }
+    .rail li:nth-child(n) {
+      width: auto;
+      margin: 0;
+    }
+    .rail .p1 {
+      grid-column: 1 / 6;
+    }
+    .rail .p2 {
+      grid-column: 7 / 10;
+      padding-top: 140px;
+    }
+    .rail .p2::before {
+      height: 140px;
+    }
+    .rail .p3 {
+      grid-column: 10 / 13;
+    }
+    .rail li.p4 {
+      grid-column: 2 / 5;
+      margin-top: 112px;
+    }
+    .rail li.p5 {
+      grid-column: 6 / 12;
+      margin-top: 112px;
+    }
+    .rail .p4::before,
+    .rail .p5::before {
+      display: none;
+    }
+  }
+
+  /* ---------- Quotes, one to a screenful ---------- */
+  .quotes {
+    padding: var(--section) var(--pad);
+    border-top: 1px solid var(--rule);
+  }
+  .quotes figure {
+    margin-top: 64px;
+  }
+  .quotes .h2 {
+    max-width: 20ch;
+    line-height: 1.12;
+    margin-bottom: 24px;
+  }
+  @media (min-width: 900px) {
+    .quotes figure {
+      margin-left: 22%;
+    }
+    .quotes figure:nth-of-type(even) {
+      margin-left: 8%;
+    }
+  }
+
+  /* ---------- Plan. Shoot. Relive. ---------- */
+  .words {
+    overflow: hidden;
+    min-height: 90svh;
+  }
+  .words > .giant,
+  .words > .pill {
+    position: relative;
+    z-index: 2;
+  }
+  .words .giant span {
+    display: block;
+    color: rgb(236 231 221 / 0.62);
+  }
+  .words .giant .lit {
+    color: var(--champagne-d);
+  }
+  .words .pill {
+    margin-top: 48px;
+  }
+  @media (min-width: 900px) {
+    .words .giant span:nth-child(2) {
+      margin-left: 14%;
+    }
+    .words .giant span:nth-child(3),
+    .words .pill {
+      margin-left: 28%;
+    }
+  }
+</style>

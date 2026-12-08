@@ -1,5 +1,6 @@
 ---
 import type { PublicSite } from '@studio/shared';
+import Wordmark from './Wordmark.astro';
 
 const { site, current = '' } = Astro.props as { site: PublicSite; current?: string };
 const links = [
@@ -10,9 +11,9 @@ const links = [
 ];
 ---
 
-<header class="site-header site-header--pages">
-  <a class="brand" href="/" aria-label={`${site.studioName} — home`}>
-    {site.studioName}
+<header class="top">
+  <a class="word" href="/" aria-label={`${site.studioName} — home`}>
+    <Wordmark name={site.studioName} />
   </a>
   <nav aria-label="Primary">
     <ul>
@@ -25,6 +26,9 @@ const links = [
       ))}
     </ul>
   </nav>
+  <a class="pill small" href="/contact/">
+    Book your date
+  </a>
   <button class="theme-toggle" type="button" aria-label="Switch colour theme" data-theme-toggle>
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
       <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"></circle>

@@ -1,11 +1,7 @@
-import { initCarousel } from '../scripts/carousel';
-import { runIntro } from '../scripts/intro';
-import { initPrints } from '../scripts/prints';
-import { initHero } from './hero';
+import { initCursor } from '../scripts/cursor';
+import '../lib/embed';
+import { homeEffects } from './v2';
 
-/** Home page: shutter intro (once per visit), focus-pull hero, arc of stories, prints on a table. */
-const hero = initHero();
-if (document.getElementById('intro-cover')) hero.prime();
-void runIntro().then(() => hero.play());
-initCarousel();
-initPrints();
+/** Home page: shutter intro, the V2 effects, click-to-load film. All motion is off under reduced motion. */
+void homeEffects();
+initCursor();

@@ -41,6 +41,9 @@ export function initLightbox() {
   // 'opening' and 'nav' can be interrupted (Esc / next always respond); 'closing' ignores repeats.
   let anim: 'idle' | 'opening' | 'nav' | 'closing' = 'idle';
   let opener: HTMLElement | null = null;
+  // other ways in, e.g. a contact sheet: <a data-open="3"> shows the fourth photo
+  const extras = qsa<HTMLAnchorElement>('[data-open]');
+  let fromExtra = false;
 
   async function loadFlip() {
     if (Flip) return Flip;
@@ -121,7 +124,7 @@ export function initLightbox() {
     gsap.killTweensOf([frame, bg, ...controls]);
     anim = 'closing';
     if (history.state?.lightbox) history.back(); // drop the entry added by open()
-    const target = items[index];
+    const target = (fromExtra && extras.find((a) => Number(a.dataset.open) === index)) || items[index]!;
     const r = target.getBoundingClientRect();
     const onScreen = r.bottom > 0 && r.top < innerHeight;
     opener = target;
@@ -188,7 +191,16 @@ export function initLightbox() {
     a.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return; // let "open in new tab" work
       e.preventDefault();
+      fromExtra = false;
       void open(i, a);
+    }),
+  );
+  extras.forEach((a) =>
+    a.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      fromExtra = true;
+      void open(Number(a.dataset.open), a);
     }),
   );
   closeBtn.addEventListener('click', () => void close(false));

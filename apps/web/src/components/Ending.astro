@@ -1,0 +1,108 @@
+---
+// E14: the words grow until one heavy stroke fills the screen with navy, then the invitation appears.
+// Without the script (or with reduced motion) only the invitation shows.
+import type { PublicPhoto } from '@studio/shared';
+import Pic from './Pic.astro';
+
+interface Props {
+  photos: PublicPhoto[];
+  href: string;
+  external?: boolean;
+}
+const { photos, href, external } = Astro.props;
+---
+
+<div class="zoom" data-zoom>
+  <p class="giant" data-zoom-text aria-hidden="true">
+    Your story
+    <br />
+    <em>
+      beg<span data-zoom-stem>i</span>ns here
+    </em>
+  </p>
+  <div class="flying" data-zoom-flying aria-hidden="true"></div>
+  <template data-zoom-source>
+    {photos.slice(0, 4).map((p) => (
+      <Pic data-zoom-photo photo={p} alt="" class="flyer" sizes="(min-width: 900px) 30vw, 60vw" />
+    ))}
+  </template>
+  <div class="after" data-zoom-after>
+    <h2 class="h1">
+      <em>Your story begins here</em>
+    </h2>
+    <a
+      class="pill gold"
+      href={href}
+      target={external ? '_blank' : undefined}
+      rel={external ? 'noopener noreferrer' : undefined}
+    >
+      Book your date
+    </a>
+  </div>
+</div>
+
+<style>
+  .zoom {
+    background: var(--navy);
+    color: var(--ivory);
+  }
+  .zoom > .giant {
+    display: none;
+  }
+  .after {
+    display: grid;
+    justify-items: center;
+    gap: 32px;
+    padding: var(--section) var(--pad);
+    text-align: center;
+  }
+  .flying {
+    display: none;
+  }
+  /* the dive starts on the page colour and ends in navy (the script tweens it) */
+  .zoom:global(.is-zoom) {
+    position: relative;
+    height: 100svh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--accent);
+  }
+  .zoom:global(.is-zoom) > .giant {
+    display: block;
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: max-content;
+    height: max-content;
+    max-width: none;
+    text-align: center;
+    font-size: clamp(3.5rem, 12vw, 11rem);
+  }
+  .zoom:global(.is-zoom) .after {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    align-content: center;
+    padding-block: 0;
+    color: var(--ivory);
+  }
+  .zoom:global(.is-zoom) .flying {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .flying :global(.flyer) {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    padding: 10px;
+    background: var(--paper);
+    box-shadow: 0 30px 70px -30px rgb(20 27 45 / 0.6);
+    width: clamp(190px, 25vw, 400px);
+  }
+  .flying :global(.flyer:nth-child(2)) {
+    width: clamp(250px, 38vw, 580px);
+  }
+</style>

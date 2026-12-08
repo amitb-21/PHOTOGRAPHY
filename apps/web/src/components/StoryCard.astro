@@ -1,11 +1,14 @@
 ---
 import type { PublicStory } from '@studio/shared';
+import { objectPosition } from '../lib/focal';
 import { storyWhereWhen } from '../lib/view';
 
 interface Props {
   story: PublicStory;
   sizes?: string;
   eager?: boolean;
+  /** Fixed 3:4 card (focal point decides the crop). Otherwise the cover keeps its own shape. */
+  crop?: boolean;
   /** Heading level inside the card. */
   level?: 'h2' | 'h3';
 }
@@ -13,12 +16,13 @@ const {
   story,
   sizes = '(min-width: 900px) 33vw, (min-width: 600px) 50vw, 100vw',
   eager = false,
+  crop = false,
   level: H = 'h3',
 } = Astro.props;
 const meta = storyWhereWhen(story);
 ---
 
-<a class="story-card" href={`/stories/${story.slug}/`}>
+<a class:list={['story-card', { crop }]} href={`/stories/${story.slug}/`}>
   <span class="story-card__frame">
     {story.cover && (
       <img
@@ -30,9 +34,10 @@ const meta = storyWhereWhen(story);
         alt=""
         loading={eager ? 'eager' : 'lazy'}
         decoding="async"
+        style={crop ? `object-position:${objectPosition(story.cover.focalX, story.cover.focalY)}` : undefined}
       />
     )}
   </span>
   <H class="story-card__title">{story.title}</H>
-  {meta && <p class="story-card__meta">{meta}</p>}
+  {meta && <p class="story-card__meta label">{meta}</p>}
 </a>

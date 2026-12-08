@@ -2,72 +2,84 @@
 import { instagramUrl, telUrl, whatsappUrl, type PublicSite } from '@studio/shared';
 
 const { site } = Astro.props as { site: PublicSite };
-const wa = whatsappUrl(site.whatsapp);
+const wa = whatsappUrl(site.whatsapp, `Hi ${site.studioName}, I'd like to check a date.`);
 const tel = telUrl(site.phone);
 const ig = instagramUrl(site.instagram);
 const hasContact = Boolean(wa || tel || site.email || ig);
 const year = new Date().getFullYear();
 ---
 
-<footer class="site-footer site-footer--pages">
-  <div class="wrap footer__grid">
+<footer class="foot">
+  <p class="giant foot__ask">
+    Tell us
+    <br />
+    <em>your dates</em>
+  </p>
+  {wa ? (
+    <a class="pill gold" href={wa} target="_blank" rel="noopener noreferrer">
+      Message us on WhatsApp
+    </a>
+  ) : (
+    <a class="pill gold" href="/contact/">
+      Check availability
+    </a>
+  )}
+  <div class="foot__cols">
     <div>
-      <p class="brand brand--lg">{site.studioName}</p>
-      {site.tagline && <p class="muted">{site.tagline}</p>}
-      {site.address && <p class="muted">{site.address}</p>}
+      <p class="h2">{site.studioName}</p>
+      {site.tagline && <p>{site.tagline}</p>}
+      {site.address && <p class="label">{site.address}</p>}
     </div>
-    <div class="footer__cols">
+    <div>
+      <h2 class="label">Explore</h2>
+      <ul>
+        <li>
+          <a href="/portfolio/">Portfolio</a>
+        </li>
+        <li>
+          <a href="/films/">Films</a>
+        </li>
+        <li>
+          <a href="/about/">About</a>
+        </li>
+        <li>
+          <a href="/contact/">Contact</a>
+        </li>
+      </ul>
+    </div>
+    {hasContact && (
       <div>
-        <h2 class="footer__h">Explore</h2>
-        <ul class="footer__list">
-          <li>
-            <a href="/portfolio/">Portfolio</a>
-          </li>
-          <li>
-            <a href="/films/">Films</a>
-          </li>
-          <li>
-            <a href="/about/">About</a>
-          </li>
-          <li>
-            <a href="/contact/">Contact</a>
-          </li>
+        <h2 class="label">Get in touch</h2>
+        <ul>
+          {wa && (
+            <li>
+              <a href={wa} target="_blank" rel="noopener noreferrer">
+                WhatsApp
+              </a>
+            </li>
+          )}
+          {tel && (
+            <li>
+              <a href={tel}>{site.phone}</a>
+            </li>
+          )}
+          {site.email && (
+            <li>
+              <a href={`mailto:${site.email}`}>{site.email}</a>
+            </li>
+          )}
+          {ig && (
+            <li>
+              <a href={ig} target="_blank" rel="noopener noreferrer">
+                Instagram
+              </a>
+            </li>
+          )}
         </ul>
       </div>
-      {hasContact && (
-        <div>
-          <h2 class="footer__h">Get in touch</h2>
-          <ul class="footer__list">
-            {wa && (
-              <li>
-                <a href={wa} target="_blank" rel="noopener noreferrer">
-                  WhatsApp
-                </a>
-              </li>
-            )}
-            {tel && (
-              <li>
-                <a href={tel}>{site.phone}</a>
-              </li>
-            )}
-            {site.email && (
-              <li>
-                <a href={`mailto:${site.email}`}>{site.email}</a>
-              </li>
-            )}
-            {ig && (
-              <li>
-                <a href={ig} target="_blank" rel="noopener noreferrer">
-                  Instagram
-                </a>
-              </li>
-            )}
-          </ul>
-        </div>
-      )}
-    </div>
+    )}
   </div>
-  <p class="wrap footer__legal muted">
+  <p class="label foot__legal">
     © {year} {site.studioName}
   </p>
 </footer>

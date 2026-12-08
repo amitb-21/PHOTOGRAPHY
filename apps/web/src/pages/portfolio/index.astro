@@ -9,29 +9,32 @@ const [site, categories, stories] = await Promise.all([getSite(), api.categories
 ---
 
 <Base site={site} title="Portfolio" current="portfolio">
-  <section class="section section--page">
-    <div class="wrap">
-      <h1 class="page-title">Portfolio</h1>
-      <ViewSwitch current="photos" />
-      <CategoryNav categories={categories} />
-      {stories.length > 0 ? (
-        <ul class="stories">
-          {stories.map((s, i) => (
-            <li>
-              <StoryCard story={s} level="h2" eager={i < 3} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div class="empty">
-          <p>No stories are published yet.</p>
-          <p>
-            <a href="/contact/">Ask us for recent work</a>
-          </p>
-        </div>
-      )}
+  <header class="page-head">
+    <p class="label num">{String(stories.length).padStart(2, '0')} — Stories</p>
+    <h1 class="giant" data-tilt>
+      Portfolio
+    </h1>
+    <ViewSwitch current="photos" />
+    <CategoryNav categories={categories} />
+  </header>
+  {stories.length > 0 ? (
+    <ul class="masonry">
+      {stories.map((s, i) => (
+        <li data-develop>
+          <StoryCard story={s} level="h2" eager={i < 3} />
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <div class="empty">
+      <p>No stories are published yet.</p>
+      <p>
+        <a class="more" href="/contact/">
+          Ask us for recent work
+        </a>
+      </p>
     </div>
-  </section>
+  )}
   <script>
     import '../../motion/portfolio';
   </script>

@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Pic from '../components/Pic.astro';
 import { getSite } from '../lib/site';
 import { paragraphs } from '../lib/view';
 
@@ -9,33 +10,64 @@ const photo = site.aboutPhoto;
 ---
 
 <Base site={site} title="About" current="about">
-  <section class="section section--page">
-    <div class:list={['wrap', photo ? 'about' : 'wrap--narrow']}>
-      <div>
-        <h1 class="page-title">{site.aboutTitle || `About ${site.studioName}`}</h1>
-        {body.length > 0 ? (
-          body.map((p) => <p class="prose">{p}</p>)
-        ) : (
-          <p class="prose">We are still writing this page. Message us and ask anything.</p>
-        )}
-        <p class="actions">
-          <a class="btn" href="/contact/">
-            Contact the studio
-          </a>
-        </p>
-      </div>
-      {photo && (
-        <img
-          class="about__photo"
-          src={photo.src}
-          srcset={photo.srcset}
-          sizes="(min-width: 900px) 40vw, 100vw"
-          width={photo.width}
-          height={photo.height}
-          alt={photo.alt || `${site.studioName} at work`}
-          decoding="async"
-        />
+  <header class="page-head">
+    <p class="label num">The studio</p>
+    <h1 class="giant" data-shrink>
+      {site.aboutTitle || `About ${site.studioName}`}
+    </h1>
+  </header>
+  <div class:list={['about', { solo: !photo }]}>
+    {photo && (
+      <Pic
+        photo={photo}
+        alt={photo.alt || `${site.studioName} at work`}
+        data-develop
+        sizes="(min-width: 900px) 46vw, 100vw"
+        eager
+      />
+    )}
+    <div class="text">
+      {body.length > 0 ? (
+        body.map((p) => <p class="lead">{p}</p>)
+      ) : (
+        <p class="lead">We are still writing this page. Message us and ask anything.</p>
       )}
+      <p>
+        <a class="pill" href="/contact/">
+          Contact the studio
+        </a>
+      </p>
     </div>
-  </section>
+  </div>
+  <script>
+    import { pageEffects } from '../motion/v2';
+    void pageEffects();
+  </script>
 </Base>
+
+<style>
+  .about {
+    display: grid;
+    gap: 48px;
+    padding: 0 var(--pad) var(--section);
+  }
+  .text {
+    display: grid;
+    gap: 24px;
+    align-content: start;
+  }
+  .lead {
+    white-space: pre-line;
+  }
+  @media (min-width: 900px) {
+    .about {
+      grid-template-columns: 6fr 5fr;
+      gap: 8%;
+      align-items: end;
+    }
+    .about.solo {
+      grid-template-columns: 1fr;
+      padding-left: 24%;
+    }
+  }
+</style>

@@ -278,7 +278,9 @@ const no = (n: number) => String(n).padStart(2, '0');
     </section>
   </main>
   <script>
+    import { initScroll } from '../../../motion/scroll';
     import { homeEffects } from '../../../motion/v2';
+    initScroll();
     void homeEffects();
   </script>
 </Shell>

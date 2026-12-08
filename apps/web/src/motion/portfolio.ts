@@ -1,4 +1,4 @@
-import { initDarkroom } from './darkroom';
+import { pageEffects } from './v2';
 
-/** Portfolio and category pages: story covers develop as they scroll into view. */
-initDarkroom({ selector: '.story-card__frame', parallax: false });
+/** Portfolio and category pages: the title straightens, story covers develop as they scroll into view. */
+void pageEffects();

@@ -345,7 +345,10 @@ export function Story({ id }: { id: string }) {
       uploads.onSaved((storyId, photo) => {
         if (storyId !== id) return;
         if (!loaded.current) return void reload(); // still loading: that answer may be older than this photo
-        changePhotos((photos) => [...photos.filter((p) => p.id !== photo.id), { ...photo, alt: '', focalX: 0.5, focalY: 0.35, chapter: null }]);
+        changePhotos((photos) => [
+          ...photos.filter((p) => p.id !== photo.id),
+          { ...photo, alt: '', focalX: 0.5, focalY: 0.35, chapter: null },
+        ]);
       }),
     [id, reload, changePhotos],
   );

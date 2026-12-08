@@ -331,8 +331,14 @@ function Options(props: {
         )}
       </Field>
       {!last && (
-        <button type="button" className="btn btn--ghost a-wide" onClick={() => props.onChapter(chapter, true)}>
-          {chapter ? `Mark all photos from here on as ${CHAPTER_NAMES[chapter]}` : 'Unmark all photos from here on'}
+        <button
+          type="button"
+          className="btn btn--ghost a-wide"
+          onClick={() => props.onChapter(chapter, true)}
+        >
+          {chapter
+            ? `Mark all photos from here on as ${CHAPTER_NAMES[chapter]}`
+            : 'Unmark all photos from here on'}
         </button>
       )}
       <Focus photo={photo} onSave={props.onFocus} />

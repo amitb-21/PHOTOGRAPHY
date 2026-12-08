@@ -195,7 +195,9 @@ const cover = photo('lights');
   </main>
   <Lightbox />
   <script>
+    import { initScroll } from '../../../motion/scroll';
     import { storyEffects } from '../../../motion/v2';
+    initScroll();
     import { initLightbox } from '../../../motion/lightbox';
     initLightbox();
     void storyEffects();

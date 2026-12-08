@@ -23,29 +23,32 @@ const [site, stories] = await Promise.all([getSite(), api.stories({ category: ca
 ---
 
 <Base site={site} title={category.name} current="portfolio">
-  <section class="section section--page">
-    <div class="wrap">
-      <h1 class="page-title">{category.name}</h1>
-      <ViewSwitch current="photos" />
-      <CategoryNav categories={categories} current={category.slug} />
-      {stories.length > 0 ? (
-        <ul class="stories">
-          {stories.map((s, i) => (
-            <li>
-              <StoryCard story={s} level="h2" eager={i < 3} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div class="empty">
-          <p>No {category.name} stories are published yet.</p>
-          <p>
-            <a href="/portfolio/">See all stories</a>
-          </p>
-        </div>
-      )}
+  <header class="page-head">
+    <p class="label num">{String(stories.length).padStart(2, '0')} — Portfolio</p>
+    <h1 class="giant" data-tilt>
+      {category.name}
+    </h1>
+    <ViewSwitch current="photos" />
+    <CategoryNav categories={categories} current={category.slug} />
+  </header>
+  {stories.length > 0 ? (
+    <ul class="masonry">
+      {stories.map((s, i) => (
+        <li data-develop>
+          <StoryCard story={s} level="h2" eager={i < 3} />
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <div class="empty">
+      <p>No {category.name} stories are published yet.</p>
+      <p>
+        <a class="more" href="/portfolio/">
+          See all stories
+        </a>
+      </p>
     </div>
-  </section>
+  )}
   <script>
     import '../../motion/portfolio';
   </script>

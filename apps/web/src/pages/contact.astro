@@ -1,62 +1,99 @@
 ---
 import { instagramUrl, telUrl, whatsappUrl } from '@studio/shared';
 import Base from '../layouts/Base.astro';
-import { getSite } from '../lib/site';
+import Ending from '../components/Ending.astro';
+import { api, getSite } from '../lib/site';
 
-const site = await getSite();
+const [site, stories] = await Promise.all([getSite(), api.stories()]);
+const wa = whatsappUrl(site.whatsapp, `Hi ${site.studioName},`);
 const rows = [
-  {
-    label: 'WhatsApp',
-    value: 'Send a message',
-    href: whatsappUrl(site.whatsapp, `Hi ${site.studioName},`),
-    external: true,
-  },
+  { label: 'WhatsApp', value: 'Send a message', href: wa, external: true },
   { label: 'Phone', value: site.phone, href: telUrl(site.phone), external: false },
   { label: 'Email', value: site.email, href: site.email ? `mailto:${site.email}` : '', external: false },
   { label: 'Instagram', value: site.instagram, href: instagramUrl(site.instagram), external: true },
 ].filter((r) => r.href);
 const hasAnything = rows.length > 0 || Boolean(site.address || site.mapsUrl);
+const covers = stories.flatMap((s) => (s.cover ? [s.cover] : []));
+const ask = wa || (site.email ? `mailto:${site.email}` : telUrl(site.phone));
 ---
 
 <Base site={site} title="Contact" current="contact">
-  <section class="section section--page">
-    <div class="wrap wrap--narrow">
-      <h1 class="page-title">Contact</h1>
-      {hasAnything ? (
-        <dl class="contact">
-          {rows.map((r) => (
-            <div>
-              <dt>{r.label}</dt>
-              <dd>
-                <a
-                  href={r.href}
-                  target={r.external ? '_blank' : undefined}
-                  rel={r.external ? 'noopener noreferrer' : undefined}
-                >
-                  {r.value}
-                </a>
-              </dd>
-            </div>
-          ))}
-          {(site.address || site.mapsUrl) && (
-            <div>
-              <dt>Studio</dt>
-              <dd>
-                {site.address && <span class="contact__address">{site.address}</span>}
-                {site.mapsUrl && (
-                  <a href={site.mapsUrl} target="_blank" rel="noopener noreferrer">
-                    Open in Maps
-                  </a>
-                )}
-              </dd>
-            </div>
-          )}
-        </dl>
-      ) : (
-        <div class="empty">
-          <p>Contact details will appear here soon.</p>
+  <header class="page-head">
+    <p class="label num">Say hello</p>
+    <h1 class="giant" data-shrink>
+      Contact
+    </h1>
+  </header>
+  {hasAnything ? (
+    <dl class="contact">
+      {rows.map((r) => (
+        <div>
+          <dt class="label muted">{r.label}</dt>
+          <dd>
+            <a
+              class="more h2"
+              href={r.href}
+              target={r.external ? '_blank' : undefined}
+              rel={r.external ? 'noopener noreferrer' : undefined}
+            >
+              {r.value}
+            </a>
+          </dd>
+        </div>
+      ))}
+      {(site.address || site.mapsUrl) && (
+        <div>
+          <dt class="label muted">Studio</dt>
+          <dd>
+            {site.address && <span class="address">{site.address}</span>}
+            {site.mapsUrl && (
+              <a class="more" href={site.mapsUrl} target="_blank" rel="noopener noreferrer">
+                Open in Maps
+              </a>
+            )}
+          </dd>
         </div>
       )}
+    </dl>
+  ) : (
+    <div class="empty">
+      <p>Contact details will appear here soon.</p>
     </div>
-  </section>
+  )}
+  {ask && <Ending photos={covers} href={ask} external={Boolean(wa)} />}
+  <script>
+    import { pageEffects } from '../motion/v2';
+    void pageEffects();
+  </script>
 </Base>
+
+<style>
+  .contact {
+    margin: 0 var(--pad) var(--section);
+    border-top: 1px solid var(--champagne);
+  }
+  .contact > div {
+    display: grid;
+    gap: 4px 24px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--rule);
+    align-items: center;
+  }
+  .contact dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .contact .h2 {
+    font-size: clamp(1.5rem, 4vw, 3rem);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .address {
+    display: block;
+  }
+  @media (min-width: 900px) {
+    .contact > div {
+      grid-template-columns: 220px 1fr;
+    }
+  }
+</style>

@@ -52,29 +52,33 @@ test.describe('public pages', () => {
     page.on('request', (r) => {
       if (/^https?:/.test(r.url()) && !r.url().startsWith(baseURL!)) outside.push(r.url());
     });
-    for (const path of [
-      '/',
-      '/portfolio/',
-      '/stories/anaya-and-rohan/',
-      '/films/',
-      '/about/',
-      '/contact/',
-      '/demo',
-    ]) {
-      await page.goto(path);
-      await expect(page.locator('link[rel="preload"][as="font"]')).toHaveAttribute(
-        'href',
-        /cormorant-garamond-latin-500-normal.*\.woff2$/,
-      );
-      await expect
-        .poll(() =>
-          page.evaluate(async () => {
-            await document.fonts.ready;
-            const loaded = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family);
-            return [...new Set(loaded.map((f) => f.replace(/["']/g, '')))];
-          }),
-        )
-        .toEqual(expect.arrayContaining(['Cormorant Garamond', 'Manrope']));
+    const looks = [
+      {
+        paths: ['/', '/portfolio/', '/stories/anaya-and-rohan/', '/films/', '/about/', '/contact/'],
+        preload: /bodoni-moda-latin-opsz-normal.*.woff2$/,
+        families: ['Bodoni Moda Variable', 'Schibsted Grotesk'],
+      },
+      // the Phase 0 demo page keeps its first look
+      {
+        paths: ['/demo'],
+        preload: /cormorant-garamond-latin-500-normal.*.woff2$/,
+        families: ['Cormorant Garamond', 'Manrope'],
+      },
+    ];
+    for (const { paths, preload, families } of looks) {
+      for (const path of paths) {
+        await page.goto(path);
+        await expect(page.locator('link[rel="preload"][as="font"]').first()).toHaveAttribute('href', preload);
+        await expect
+          .poll(() =>
+            page.evaluate(async () => {
+              await document.fonts.ready;
+              const loaded = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family);
+              return [...new Set(loaded.map((f) => f.replace(/["']/g, '')))];
+            }),
+          )
+          .toEqual(expect.arrayContaining(families));
+      }
     }
     expect(outside).toEqual([]);
   });

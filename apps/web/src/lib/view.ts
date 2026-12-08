@@ -17,11 +17,12 @@ export const photoAlt = (alt: string, storyTitle: string, index: number) =>
 
 export const storyCount = (n: number) => (n === 0 ? 'Coming soon' : n === 1 ? '1 story' : `${n} stories`);
 
-/** Up to seven photos for the "prints on a table", taking turns between stories and skipping covers first. */
+/** Up to `most` photos for the "prints on a table", taking turns between stories and skipping covers first. */
 export function printsFrom(
   stories: {
     title: string;
     venue: string | null;
+    eventDate?: string | null;
     cover: { id: string } | null;
     photos: { id: string; src: string; width: number; height: number; alt: string }[];
   }[],
@@ -35,6 +36,8 @@ export function printsFrom(
       height: p.height,
       alt: p.alt || `${s.title}, print ${i + 1}`,
       caption: s.venue || s.title,
+      title: s.title,
+      date: s.eventDate ?? null,
     }));
   });
   const out: (typeof queues)[number] = [];

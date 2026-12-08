@@ -4,7 +4,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { qs, qsa, phoneMQ, reducedMotion } from './lib';
-import { initScroll, setScrollWeight } from './scroll';
+import { setScrollWeight } from './scroll';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -13,13 +13,13 @@ const SHARP = 'blur(0px) brightness(1)';
 
 /** E3: a photo arrives huge, soft and tilted, then settles and focuses. */
 export function flyIn(selector: string, tilt = -4) {
+  // never hidden: this is usually the biggest picture on the screen, so it paints at once
   const el = qs(selector);
   if (!el || reducedMotion) return () => {};
-  gsap.set(el, { scale: 1.45, rotation: tilt, filter: SOFT, autoAlpha: 0, transformOrigin: '50% 60%' });
+  gsap.set(el, { scale: 1.45, rotation: tilt, filter: SOFT, transformOrigin: '50% 60%' });
   return () =>
     gsap
       .timeline({ onComplete: () => gsap.set(el, { clearProps: 'filter,transform' }) })
-      .to(el, { autoAlpha: 1, duration: 0.35, ease: 'none' })
       .to(el, { scale: 1, rotation: 0, filter: SHARP, duration: 1.5, ease: 'expo.out' }, 0);
 }
 
@@ -275,7 +275,7 @@ async function prints() {
 function words() {
   const spans = qsa('[data-words] > span');
   if (!spans.length) return;
-  gsap.set(spans, { color: 'rgba(236,231,221,0.18)' });
+  gsap.set(spans, { color: 'rgba(236,231,221,0.45)' });
   const tl = gsap.timeline({
     scrollTrigger: { trigger: spans[0]!.parentElement, start: 'top 75%', end: 'bottom 45%', scrub: 0.6 },
   });
@@ -293,6 +293,8 @@ function zoomThrough() {
   const after = qs('[data-zoom-after]');
   if (!section || !text || !stem || !after) return;
   section.classList.add('is-zoom');
+  const source = qs<HTMLTemplateElement>('template[data-zoom-source]', section);
+  if (source) qs('[data-zoom-flying]', section)?.append(source.content.cloneNode(true));
   const origin = () => {
     const t = text.getBoundingClientRect();
     const s = stem.getBoundingClientRect();
@@ -378,16 +380,29 @@ function zoomThrough() {
 function colourJourney() {
   const to = qs('[data-warm]');
   if (!to) return;
-  gsap.to(document.body, {
-    backgroundColor: '#efe6d4',
-    ease: 'none',
-    scrollTrigger: { trigger: to, start: 'top bottom', end: 'bottom top', scrub: true },
+  ScrollTrigger.create({
+    trigger: to,
+    start: 'top bottom',
+    end: 'bottom top',
+    onUpdate: ({ progress }) => {
+      document.body.style.backgroundColor =
+        progress > 0 ? `color-mix(in srgb, var(--tint) ${Math.round(progress * 100)}%, var(--bg))` : '';
+    },
   });
 }
 
+const refreshSoon = () => {
+  const refresh = () => {
+    ScrollTrigger.sort();
+    ScrollTrigger.refresh();
+  };
+  window.addEventListener('load', refresh);
+  setTimeout(refresh, 800);
+};
+
+/** Smooth scrolling is started by the page (motion/site.ts on the real site). */
 export async function homeEffects() {
   if (reducedMotion) return;
-  initScroll();
   const [{ runIntro }, { initCarousel }, { initPetals }] = await Promise.all([
     import('../scripts/intro'),
     import('../scripts/carousel'),
@@ -410,12 +425,7 @@ export async function homeEffects() {
   colourJourney();
   await prints();
   initPetals('[data-petals]');
-  const refresh = () => {
-    ScrollTrigger.sort();
-    ScrollTrigger.refresh();
-  };
-  window.addEventListener('load', refresh);
-  setTimeout(refresh, 800);
+  refreshSoon();
 }
 
 /**
@@ -425,6 +435,23 @@ export async function homeEffects() {
 function swirl() {
   const section = qs('[data-swirl]');
   if (!section) return;
+  const holder = qs('[data-swirl-cards]', section);
+  if (holder) {
+    qsa<HTMLImageElement>('[data-swirl-source] .grid__item img')
+      .slice(0, 14)
+      .forEach((img) => {
+        const card = document.createElement('figure');
+        card.className = 'whirl';
+        card.dataset.swirlPhoto = '';
+        card.style.setProperty('--ar', (img.width / img.height || 1.5).toFixed(4));
+        const copy = img.cloneNode() as HTMLImageElement;
+        copy.removeAttribute('style');
+        copy.alt = '';
+        copy.sizes = '(min-width: 900px) 14vw, 30vw';
+        card.append(copy);
+        holder.append(card);
+      });
+  }
   const cards = qsa('[data-swirl-photo]', section);
   section.classList.add('is-on');
   gsap.set(cards, { xPercent: -50, yPercent: -50 });
@@ -535,21 +562,45 @@ function slowDown() {
 
 export async function storyEffects() {
   if (reducedMotion) return;
-  initScroll();
   const { initDarkroom } = await import('./darkroom');
   const cover = flyIn('[data-fly]', 3);
   const title = riseLines('[data-title]');
   cover();
   void title();
-  initDarkroom({ selector: '[data-develop]', parallax: false });
+  initDarkroom({ selector: '.grid__item, [data-develop]', parallax: false });
   tilted();
   swirl();
   phaseStage();
   slowDown();
-  const refresh = () => {
-    ScrollTrigger.sort();
-    ScrollTrigger.refresh();
-  };
-  window.addEventListener('load', refresh);
-  setTimeout(refresh, 800);
+  filmCards();
+  refreshSoon();
+}
+
+/** E7 on the films page: each film opens from a rounded card as it comes up the screen. */
+function filmCards() {
+  qsa('[data-grow]').forEach((el) =>
+    gsap.fromTo(
+      el,
+      { clipPath: 'inset(8% 8% 8% 8% round 20px)' },
+      {
+        clipPath: 'inset(0% 0% 0% 0% round 0px)',
+        ease: 'none',
+        scrollTrigger: { trigger: el, start: 'top 95%', end: 'top 35%', scrub: 0.6 },
+      },
+    ),
+  );
+}
+
+/** Portfolio, films, about and contact: whichever of the effects the page has markup for. */
+export async function pageEffects() {
+  if (reducedMotion) return;
+  tilted();
+  heroShrink();
+  filmCards();
+  zoomThrough();
+  if (qs('[data-develop]')) {
+    const { initDarkroom } = await import('./darkroom');
+    initDarkroom({ selector: '[data-develop]', parallax: false });
+  }
+  refreshSoon();
 }

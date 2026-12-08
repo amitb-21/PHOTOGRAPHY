@@ -8,34 +8,60 @@ const [site, videos] = await Promise.all([getSite(), api.videos()]);
 ---
 
 <Base site={site} title="Films" current="films">
-  <section class="section section--page">
-    <div class="wrap">
-      <h1 class="page-title">Films</h1>
-      <ViewSwitch current="films" />
-      {videos.length > 0 ? (
-        <div class="films">
-          {videos.map((v) => (
-            <div>
-              <Film film={v} />
-              {v.storySlug && (
-                <p class="film__story">
-                  <a href={`/stories/${v.storySlug}/`}>See the photographs</a>
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div class="empty">
-          <p>Our films will appear here soon.</p>
-          <p>
-            <a href="/portfolio/">Browse the photographs</a>
-          </p>
-        </div>
-      )}
+  <header class="page-head">
+    <p class="label num">{String(videos.length).padStart(2, '0')} — With sound</p>
+    <h1 class="giant" data-tilt>
+      Films
+    </h1>
+    <ViewSwitch current="films" />
+  </header>
+  {videos.length > 0 ? (
+    <ol class="reel">
+      {videos.map((v) => (
+        <li>
+          <div data-grow>
+            <Film film={v} />
+          </div>
+          {v.storySlug && (
+            <p>
+              <a class="more" href={`/stories/${v.storySlug}/`}>
+                See the photographs
+              </a>
+            </p>
+          )}
+        </li>
+      ))}
+    </ol>
+  ) : (
+    <div class="empty">
+      <p>Our films will appear here soon.</p>
+      <p>
+        <a class="more" href="/portfolio/">
+          Browse the photographs
+        </a>
+      </p>
     </div>
-  </section>
+  )}
   <script>
     import '../lib/embed';
+    import { pageEffects } from '../motion/v2';
+    void pageEffects();
   </script>
 </Base>
+
+<style>
+  .reel {
+    display: grid;
+    gap: clamp(64px, 10vw, 140px);
+    padding: 24px var(--pad) var(--section);
+  }
+  @media (min-width: 900px) {
+    .reel li:nth-child(odd) {
+      width: 82%;
+    }
+    .reel li:nth-child(even) {
+      width: 70%;
+      margin-left: auto;
+    }
+  }
+</style>
