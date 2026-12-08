@@ -6,15 +6,16 @@ import { rowsOf } from '../lib/wall';
 import Pic from './Pic.astro';
 
 const { photos, title } = Astro.props as { photos: PublicPhoto[]; title: string };
-const columns = rowsOf(photos, 5, 5);
+// a dozen pictures are enough to fill the wall, and each one is a download
+const columns = rowsOf(photos.slice(0, 12), 5, 4);
 ---
 
 <div class:list={['wall', { bare: columns.length === 0 }]} data-wall>
   <div class="plane" aria-hidden="true">
-    {columns.map((column) => (
+    {columns.map((column, c) => (
       <div class="column" data-wall-column>
-        {column.map((p) => (
-          <Pic photo={p} alt="" cover ratio="3 / 4" sizes="22vw" />
+        {column.map((p, i) => (
+          <Pic photo={p} alt="" cover ratio="3 / 4" sizes="22vw" eager={(c === 1 || c === 2) && i === 1} />
         ))}
       </div>
     ))}
@@ -63,7 +64,11 @@ const columns = rowsOf(photos, 5, 5);
   }
   @media (max-width: 599px) {
     .plane {
-      inset: -20% -45%;
+      inset: -20% -25%;
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .column:nth-child(n + 4) {
+      display: none;
     }
   }
 </style>

@@ -19,9 +19,9 @@ const photos = await photosOf(stories);
   </div>
   {stories.length > 0 ? (
     <ul class="masonry hung">
-      {stories.map((s, i) => (
+      {stories.map((s) => (
         <li data-develop>
-          <StoryCard story={s} level="h2" eager={i < 3} />
+          <StoryCard story={s} level="h2" />
         </li>
       ))}
     </ul>
