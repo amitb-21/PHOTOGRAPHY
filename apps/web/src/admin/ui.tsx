@@ -88,7 +88,10 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
 function NoticeBox({ notice, onClose }: { notice: Notice; onClose: () => void }) {
   return (
-    <div className={`a-notice a-notice--${notice.tone}`}>
+    <div
+      className={`a-notice a-notice--${notice.tone}`}
+      data-time={new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+    >
       <span>{notice.text}</span>
       <button type="button" className="a-icon" aria-label="Dismiss message" onClick={onClose}>
         ×

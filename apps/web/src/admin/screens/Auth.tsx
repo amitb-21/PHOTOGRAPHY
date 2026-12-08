@@ -1,9 +1,39 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { PASSWORD_MIN, passwordStrength } from '@studio/shared';
 import { api, errorText } from '../api';
 import { Field } from '../ui';
 
-export function Login({ onSignedIn }: { onSignedIn: () => void }) {
+export type Brand = {
+  studioName: string;
+  /** The studio photograph beside the form, with its focus point. */
+  cover: { src: string; srcset: string; x: number; y: number } | null;
+};
+
+/** Photograph on one side (on top on phones), the form on the other. */
+function AuthLayout({ studioName, cover, children }: Brand & { children: ReactNode }) {
+  return (
+    <div className="a-login">
+      <div className="a-login__photo" aria-hidden="true">
+        {cover && (
+          <img
+            src={cover.src}
+            srcSet={cover.srcset}
+            sizes="(min-width: 900px) 56vw, 100vw"
+            alt=""
+            style={{ objectPosition: `${cover.x * 100}% ${cover.y * 100}%` }}
+          />
+        )}
+        <span className="a-login__brackets" />
+      </div>
+      <main className="a-main a-auth">
+        <p className="a-login__word">{studioName}</p>
+        {children}
+      </main>
+    </div>
+  );
+}
+
+export function Login({ onSignedIn, ...brand }: Brand & { onSignedIn: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [forgot, setForgot] = useState(false);
@@ -32,8 +62,8 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
   }
 
   return (
-    <main className="a-main a-auth">
-      <h1 className="a-title">{forgot ? 'Reset your password' : 'Studio sign in'}</h1>
+    <AuthLayout {...brand}>
+      <h1 className="a-title">{forgot ? 'Reset your password' : 'Welcome back'}</h1>
       <form onSubmit={submit}>
         <Field label="Email">
           {(p) => (
@@ -78,7 +108,7 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
       >
         {forgot ? 'Back to sign in' : 'Forgot your password?'}
       </button>
-    </main>
+    </AuthLayout>
   );
 }
 
@@ -140,7 +170,7 @@ export function PasswordField({
   );
 }
 
-export function ResetPassword({ onDone }: { onDone: () => void }) {
+export function ResetPassword({ onDone, ...brand }: Brand & { onDone: () => void }) {
   const [token] = useState(() => new URLSearchParams(location.search).get('token') ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(
@@ -164,7 +194,7 @@ export function ResetPassword({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <main className="a-main a-auth">
+    <AuthLayout {...brand}>
       <h1 className="a-title">Choose a new password</h1>
       {done ? (
         <>
@@ -195,6 +225,6 @@ export function ResetPassword({ onDone }: { onDone: () => void }) {
           </button>
         </form>
       )}
-    </main>
+    </AuthLayout>
   );
 }

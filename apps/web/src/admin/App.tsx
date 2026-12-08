@@ -1,9 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, Redirect, Route, Router, Switch, useLocation } from 'wouter';
 import { api, onSignedOut } from './api';
-import './admin.css';
 import { FeedbackProvider } from './ui';
-import { Login, ResetPassword } from './screens/Auth';
+import { Login, ResetPassword, type Brand } from './screens/Auth';
 import { Categories } from './screens/Categories';
 import { Films } from './screens/Films';
 import { Account, More } from './screens/More';
@@ -20,7 +20,7 @@ const TABS = [
   { href: '/more', label: 'More', match: /^\/(more|settings|testimonials|account)/ },
 ];
 
-function Nav() {
+function Nav({ studioName }: { studioName: string }) {
   const [location] = useLocation();
   const items = useSyncExternalStore(uploads.subscribe, uploads.getSnapshot);
   const active = items.filter(isActive);
@@ -28,12 +28,16 @@ function Nav() {
   const storyId = active[0]?.storyId;
   return (
     <div className="a-bottom">
+      {active.length > 0 && total > 0 && (
+        <div className="a-hairline" aria-hidden="true" style={{ transform: `scaleX(${done / total})` }} />
+      )}
       {active.length > 0 && (
         <Link className="a-uploading" href={storyId ? `/stories/${storyId}` : '/settings'}>
           Uploading photos: {done} of {total} done
         </Link>
       )}
       <nav className="a-tabs" aria-label="Dashboard">
+        <p className="a-brand">{studioName}</p>
         {TABS.map((t) => (
           <Link key={t.href} href={t.href} aria-current={t.match.test(location) ? 'page' : undefined}>
             {t.label}
@@ -44,9 +48,17 @@ function Nav() {
   );
 }
 
-function Screens({ email, onSignOut }: { email: string; onSignOut: () => void }) {
+function Screens({
+  email,
+  studioName,
+  onSignOut,
+}: {
+  email: string;
+  studioName: string;
+  onSignOut: () => void;
+}) {
   return (
-    <>
+    <div className="a-shell">
       <main className="a-main" id="main">
         <Switch>
           <Route path="/" component={Stories} />
@@ -67,12 +79,12 @@ function Screens({ email, onSignOut }: { email: string; onSignOut: () => void })
           </Route>
         </Switch>
       </main>
-      <Nav />
-    </>
+      <Nav studioName={studioName} />
+    </div>
   );
 }
 
-function Gate() {
+function Gate(brand: Brand) {
   const [location, navigate] = useLocation();
   // undefined: still asking the server
   const [email, setEmail] = useState<string | null | undefined>(undefined);
@@ -95,17 +107,32 @@ function Gate() {
     return () => window.removeEventListener('beforeunload', warn);
   }, []);
 
-  if (location === '/reset') return <ResetPassword onDone={() => navigate('/', { replace: true })} />;
+  /** After the form: the dashboard opens like an iris, where the browser can do it. */
+  const enter = async () => {
+    const me = await api<{ email: string }>('GET', '/auth/me').catch(() => null);
+    const show = () => setEmail(me?.email ?? null);
+    if (!me || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return show();
+    const root = document.documentElement;
+    root.classList.add('a-iris');
+    void document
+      .startViewTransition(() => flushSync(show))
+      .finished.finally(() => root.classList.remove('a-iris'));
+  };
+
+  if (location === '/reset')
+    return <ResetPassword {...brand} onDone={() => navigate('/', { replace: true })} />;
   if (email === undefined)
     return (
       <p className="a-main muted" role="status">
         Loading…
       </p>
     );
-  if (email === null) return <Login onSignedIn={check} />;
+  if (email === null) return <Login {...brand} onSignedIn={enter} />;
   return (
     <Screens
       email={email}
+      studioName={brand.studioName}
       onSignOut={async () => {
         await api('POST', '/auth/logout').catch(() => {});
         uploads.cancelAll();
@@ -117,11 +144,11 @@ function Gate() {
   );
 }
 
-export default function App() {
+export default function App(brand: Brand) {
   return (
     <Router base="/admin">
       <FeedbackProvider>
-        <Gate />
+        <Gate {...brand} />
       </FeedbackProvider>
     </Router>
   );

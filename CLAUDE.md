@@ -42,7 +42,7 @@ A website + admin dashboard for one photography studio in India that shoots wedd
 8. **Customers never log in; the public API defends itself:** Turnstile + rate limits + max active holds (ARCHITECTURE.md → Abuse protection). Admin must log in for every change.
 9. **Payment methods are plug-ins.** Booking logic must not know which method was used. Razorpay is added later as one more method.
 10. **No secrets in git.** Local secrets go in `apps/api/.dev.vars` (git-ignored). Production secrets via `wrangler secret put`.
-11. **Accessibility and motion:** respect `prefers-reduced-motion` everywhere. Content must be visible without JavaScript on public pages. No animation in admin or booking-form steps beyond micro-feedback.
+11. **Accessibility and motion:** respect `prefers-reduced-motion` everywhere. Content must be visible without JavaScript on public pages. No animation in admin or booking-form steps beyond micro-feedback, except three owner-approved admin moments: the sign-in photo developing, the iris into the dashboard, and new thumbnails developing (2026-12-09).
 12. **The domain, Resend, Cloudflare and payment accounts belong to the studio owner**, not the developer.
 
 ## How to work in this repo (instructions for Claude Code)

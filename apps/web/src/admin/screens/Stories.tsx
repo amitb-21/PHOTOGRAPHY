@@ -46,17 +46,21 @@ export function Stories() {
       {!data ? (
         <Loading error={error} onRetry={reload} />
       ) : data.stories.length === 0 ? (
-        <p className="muted">
-          No stories yet. A story is one event: its photos, the names, the venue and the date.
-        </p>
+        <>
+          <p className="a-empty">No stories yet.</p>
+          <p className="muted">A story is one event: its photos, the names, the venue and the date.</p>
+        </>
       ) : (
         data.categories.map((category) => {
           const list = data.stories.filter((s) => s.categoryId === category.id);
           if (!list.length) return null;
           return (
             <section key={category.id} aria-label={category.name}>
-              <h2 className="a-subtitle">{category.name}</h2>
-              <ul className="a-list">
+              <h2 className="a-subtitle">
+                {category.name}
+                <span aria-hidden="true"> · {list.length}</span>
+              </h2>
+              <ul className="a-list a-list--stories">
                 {list.map((story, i) => (
                   <li key={story.id} className="a-card">
                     <Link className="a-item a-item--story" href={`/stories/${story.id}`}>

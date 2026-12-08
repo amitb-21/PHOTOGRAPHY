@@ -1,8 +1,14 @@
 ---
-import '../../styles/global.css';
-import headingFont from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2?url';
+import displayFont from '@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-opsz-normal.woff2?url';
+import textFont from '@fontsource/schibsted-grotesk/files/schibsted-grotesk-latin-400-normal.woff2?url';
 import App from '../../admin/App';
+import '../../admin/admin.css';
+import { api, getSite } from '../../lib/site';
 // One static shell for the whole dashboard (public/_redirects sends /admin/* here).
+// The sign-in screen shows the first featured story's cover.
+const [site, stories] = await Promise.all([getSite(), api.stories()]);
+const picked = (stories.find((s) => s.featured && s.cover) ?? stories.find((s) => s.cover))?.cover;
+const cover = picked ? { src: picked.src, srcset: picked.srcset, x: picked.focalX, y: picked.focalY } : null;
 ---
 
 <!doctype html>
@@ -14,7 +20,8 @@ import App from '../../admin/App';
     <meta name="referrer" content="same-origin" />
     <title>Studio dashboard</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" as="font" type="font/woff2" href={headingFont} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={displayFont} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={textFont} crossorigin />
     <script is:inline>
       /* eslint-disable no-var, no-empty, @typescript-eslint/no-unused-vars -- ES5 on purpose: runs before any bundle */
       try {
@@ -27,6 +34,6 @@ import App from '../../admin/App';
     <noscript>
       <p style="padding: 24px">The dashboard needs JavaScript. Turn it on and reload.</p>
     </noscript>
-    <App client:only="react" />
+    <App client:only="react" cover={cover} studioName={site.studioName} />
   </body>
 </html>

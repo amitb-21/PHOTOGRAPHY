@@ -52,6 +52,8 @@ export function Photos({
   const reorder = useReorder('photos');
   const { photos } = story;
   const [open, setOpen] = useState<string | null>(null);
+  // photos that were already here when the screen opened do not play the arrival
+  const [before] = useState(() => new Set(photos.map((p) => p.id)));
 
   // A yes/no snapshot: upload progress ticks must not redraw the whole photo grid on a phone.
   const busy = useSyncExternalStore(uploads.subscribe, () =>
@@ -171,6 +173,7 @@ export function Photos({
                 key={photo.id}
                 photo={photo}
                 number={i + 1}
+                fresh={!before.has(photo.id)}
                 cover={story.coverPhotoId ? photo.id === story.coverPhotoId : i === 0}
                 onOptions={() => setOpen(photo.id)}
               />
@@ -208,11 +211,13 @@ export function Photos({
 function Tile({
   photo,
   number,
+  fresh,
   cover,
   onOptions,
 }: {
   photo: Photo;
   number: number;
+  fresh: boolean;
   cover: boolean;
   onOptions: () => void;
 }) {
@@ -224,7 +229,7 @@ function Tile({
   return (
     <li
       ref={setNodeRef}
-      className={isDragging ? 'a-photo is-dragging' : 'a-photo'}
+      className={['a-photo', isDragging && 'is-dragging', fresh && 'is-new'].filter(Boolean).join(' ')}
       style={{ transform: CSS.Translate.toString(transform), transition }}
     >
       <img

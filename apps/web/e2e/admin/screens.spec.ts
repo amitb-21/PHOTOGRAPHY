@@ -72,7 +72,7 @@ test.describe('signing in', () => {
     await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': uniqueIp() });
     const { email, password } = credentials();
     await page.goto('/admin/');
-    await expect(page.getByRole('heading', { name: 'Studio sign in' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
     await phoneLayout(page, isMobile, 'sign in');
     await scan(page, 'sign in');
 
@@ -86,7 +86,7 @@ test.describe('signing in', () => {
 
     await link(page, 'More').click();
     await button(page, 'Sign out').click();
-    await expect(page.getByRole('heading', { name: 'Studio sign in' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
   });
 
   test('forgotten password and a dead reset link', async ({ page, isMobile }) => {
