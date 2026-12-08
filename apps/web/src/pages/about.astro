@@ -8,10 +8,18 @@ const site = await getSite();
 const body = paragraphs(site.aboutBody);
 const photo = site.aboutPhoto;
 const title = site.aboutTitle || `About ${site.studioName}`;
+// the lens opens on the owner's focus spot, kept far enough from the edges and the title
+const within = (v: number, min: number, max: number) => Math.round(Math.min(max, Math.max(min, v)) * 100);
+const x = within(photo?.focalX ?? 0.5, 0.3, 0.7);
+const y = within(photo?.focalY ?? 0.35, 0.36, 0.46);
 ---
 
 <Base site={site} title="About" current="about" quietFoot>
-  <div class:list={['lens', { plain: !photo }]} data-lens={photo ? '' : undefined}>
+  <div
+    class:list={['lens', { plain: !photo }]}
+    data-lens={photo ? `${x}% ${y}%` : undefined}
+    style={`--x:${x}%;--y:${y}%`}
+  >
     {photo && (
       <div class="view" data-lens-view>
         <Pic photo={photo} alt={photo.alt || `${site.studioName} at work`} cover sizes="100vw" eager />
@@ -44,7 +52,7 @@ const title = site.aboutTitle || `About ${site.studioName}`;
     position: relative;
     display: grid;
     justify-items: center;
-    align-content: start;
+    align-content: end;
     height: 100svh;
     overflow: hidden;
     background: var(--midnight);
@@ -68,14 +76,14 @@ const title = site.aboutTitle || `About ${site.studioName}`;
   .lens:not(.plain)::after {
     content: '';
     position: absolute;
-    inset: 0 0 60%;
-    background: linear-gradient(rgb(11 16 32 / 0.85), transparent);
+    inset: 60% 0 0;
+    background: linear-gradient(transparent, rgb(11 16 32 / 0.85));
     pointer-events: none;
   }
   h1 {
     position: relative;
     z-index: 2;
-    padding: clamp(32px, 7vh, 88px) var(--pad) 0;
+    padding: 0 var(--pad) clamp(24px, 5vh, 64px);
     max-width: 18ch;
   }
   .ring {
@@ -84,9 +92,9 @@ const title = site.aboutTitle || `About ${site.studioName}`;
   .lens:global(.is-lens) .ring {
     display: block;
     position: absolute;
-    left: 50%;
-    top: 56%;
-    width: 44vmax;
+    left: var(--x);
+    top: var(--y);
+    width: min(38vmax, 66svh);
     aspect-ratio: 1;
     translate: -50% -50%;
     border: 1px solid var(--champagne-d);

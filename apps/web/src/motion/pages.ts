@@ -40,13 +40,14 @@ function lens() {
   const view = qs('[data-lens-view]');
   if (!stage || !view) return;
   stage.classList.add('is-lens');
+  const spot = stage.dataset.lens || '50% 40%';
   const tl = gsap.timeline({
     scrollTrigger: { trigger: stage, start: 'top top', end: '+=110%', pin: true, scrub: 0.6 },
   });
   tl.fromTo(
     view,
-    { clipPath: 'circle(22% at 50% 56%)' },
-    { clipPath: 'circle(75% at 50% 50%)', ease: 'none' },
+    { clipPath: `circle(20% at ${spot})` },
+    { clipPath: `circle(105% at ${spot})`, ease: 'none' },
   )
     .fromTo(view.querySelector('img'), { scale: 1.08 }, { scale: 1, ease: 'none' }, 0)
     .fromTo(
