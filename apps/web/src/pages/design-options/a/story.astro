@@ -42,7 +42,7 @@ const cover = photo('lights');
     <section class="head">
       <div class="title">
         <p class="label num">Wedding — Udaipur</p>
-        <h1 class="giant">
+        <h1 class="giant" data-title>
           Anaya
           <br />
           <span class="keep">
@@ -54,24 +54,25 @@ const cover = photo('lights');
         </p>
         <p class="label meta">14 02 2027 — Three days — 640 photographs</p>
       </div>
-      <Pic shot={cover} cover class="lead-pic" eager sizes="(min-width: 900px) 46vw, 100vw" />
+      <Pic data-fly shot={cover} cover class="lead-pic" eager sizes="(min-width: 900px) 46vw, 100vw" />
     </section>
 
     {chapters.map((c, ci) => (
       <section class:list={['chapter', { night: c.night }]} aria-label={c.name}>
         <header>
           <p class="label num">{no(ci + 1)} — Chapter</p>
-          <h2 class="h1">
+          <h2 class="h1" data-tilt>
             <em>{c.name}</em>
           </h2>
         </header>
         {spreads(c.shots).map((s) =>
           s.kind === 'full' ? (
-            <Pic shot={s.photo} class="full" />
+            <Pic data-develop shot={s.photo} class="full" />
           ) : s.kind === 'pair' ? (
             <div class="pair">
               {s.photos.map((p) => (
                 <Pic
+                  data-develop
                   shot={p}
                   sizes="(min-width: 900px) 46vw, 90vw"
                   style={`--ar:${(p.width / p.height).toFixed(4)}`}
@@ -80,7 +81,7 @@ const cover = photo('lights');
             </div>
           ) : (
             <div class:list={['aside', s.side]}>
-              <Pic shot={s.photo} sizes="(min-width: 900px) 46vw, 88vw" />
+              <Pic data-develop shot={s.photo} sizes="(min-width: 900px) 46vw, 88vw" />
               <div class="words">
                 <p class="h2">
                   <em>{c.line}</em>
@@ -102,7 +103,7 @@ const cover = photo('lights');
         {sheet.map((p, i) => (
           <li style={`--ar:${(p.width / p.height).toFixed(4)}`}>
             <a href={p.src} aria-label={`Open frame ${i + 1}: ${p.alt}`}>
-              <Pic shot={p} sizes="(min-width: 900px) 20vw, 60vw" />
+              <Pic data-develop shot={p} sizes="(min-width: 900px) 20vw, 60vw" />
             </a>
             <span class="label">{no(i + 1)}A</span>
           </li>
@@ -117,6 +118,10 @@ const cover = photo('lights');
       </span>
     </a>
   </main>
+  <script>
+    import { storyEffects } from '../../../motion/v2';
+    void storyEffects();
+  </script>
 </Shell>
 
 <style>

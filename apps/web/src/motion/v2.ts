@@ -1,0 +1,311 @@
+// Design V2 effects (docs/DESIGN.md §5). Every initial "hidden" state is set here in JS, so with no
+// JavaScript or with reduced motion the page is simply still and complete.
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { qs, qsa, phoneMQ, reducedMotion } from './lib';
+import { initScroll } from './scroll';
+
+gsap.registerPlugin(ScrollTrigger, SplitText);
+
+const SOFT = 'blur(16px) brightness(1.25)';
+const SHARP = 'blur(0px) brightness(1)';
+
+/** E3: a photo arrives huge, soft and tilted, then settles and focuses. */
+export function flyIn(selector: string, tilt = -4) {
+  const el = qs(selector);
+  if (!el || reducedMotion) return () => {};
+  gsap.set(el, { scale: 1.45, rotation: tilt, filter: SOFT, autoAlpha: 0, transformOrigin: '50% 60%' });
+  return () =>
+    gsap
+      .timeline({ onComplete: () => gsap.set(el, { clearProps: 'filter,transform' }) })
+      .to(el, { autoAlpha: 1, duration: 0.35, ease: 'none' })
+      .to(el, { scale: 1, rotation: 0, filter: SHARP, duration: 1.5, ease: 'expo.out' }, 0);
+}
+
+/** Headline lines rise one after another. */
+export function riseLines(selector: string) {
+  const el = qs(selector);
+  if (!el || reducedMotion) return async () => {};
+  gsap.set(el, { autoAlpha: 0 });
+  return async () => {
+    await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]);
+    const split = SplitText.create(el, { type: 'lines' });
+    gsap.set(el, { autoAlpha: 1 });
+    gsap.from(split.lines, {
+      yPercent: 60,
+      autoAlpha: 0,
+      duration: 1.1,
+      stagger: 0.14,
+      ease: 'expo.out',
+      onComplete: () => split.revert(),
+    });
+  };
+}
+
+/** E2: the giant headline shrinks away as the page moves on. */
+function heroShrink() {
+  const h = qs('[data-shrink]');
+  if (!h) return;
+  gsap.to(h, {
+    scale: 0.55,
+    autoAlpha: 0.15,
+    transformOrigin: '0% 100%',
+    ease: 'none',
+    scrollTrigger: { trigger: h, start: 'top 15%', end: '+=520', scrub: 0.6 },
+  });
+}
+
+/** E4: endless sideways band; slows to a stop under the pointer. */
+function marquee() {
+  const track = qs('[data-marquee]');
+  if (!track) return;
+  const run = gsap.to(track, { xPercent: -50, duration: 28, ease: 'none', repeat: -1 });
+  track.addEventListener('pointerenter', () => gsap.to(run, { timeScale: 0, duration: 0.5 }));
+  track.addEventListener('pointerleave', () => gsap.to(run, { timeScale: 1, duration: 0.5 }));
+  ScrollTrigger.create({
+    trigger: track,
+    start: 'top bottom',
+    end: 'bottom top',
+    onToggle: (s) => run.paused(!s.isActive),
+    onUpdate: (s) => {
+      // scrolling hurries it along, then it settles back
+      run.timeScale(1 + Math.min(5, Math.abs(s.getVelocity()) / 400));
+      gsap.to(run, { timeScale: 1, duration: 0.8, overwrite: true });
+    },
+  });
+}
+
+/** E5: sections arrive tilted and straighten as they cover the one before. */
+function tilted() {
+  qsa('[data-tilt]').forEach((el, i) => {
+    gsap.fromTo(
+      el,
+      { rotation: i % 2 ? -3 : 3, y: 90 },
+      {
+        rotation: 0,
+        y: 0,
+        ease: 'none',
+        transformOrigin: i % 2 ? '100% 0%' : '0% 0%',
+        scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 35%', scrub: 0.6 },
+      },
+    );
+  });
+}
+
+/** E7: the film opens from a rounded card to the whole screen. */
+function filmGrow() {
+  const section = qs('[data-film]');
+  const screen = qs('[data-film-screen]');
+  if (!section || !screen) return;
+  section.classList.add('is-grow');
+  const phone = phoneMQ.matches;
+  gsap.fromTo(
+    screen,
+    { clipPath: phone ? 'inset(10% 7% 10% 7% round 20px)' : 'inset(18% 22% 18% 22% round 20px)' },
+    {
+      clipPath: 'inset(0% 0% 0% 0% round 0px)',
+      ease: 'none',
+      scrollTrigger: phone
+        ? { trigger: section, start: 'top 80%', end: 'top 10%', scrub: 0.6 }
+        : { trigger: section, start: 'top top', end: '+=110%', scrub: 0.8, pin: true },
+    },
+  );
+}
+
+/** E8: each row's hairline draws across and its words follow. */
+function lineDraw() {
+  qsa('[data-draw] > li').forEach((li) => {
+    const parts = Array.from(li.children);
+    gsap.set(li, { '--draw': 0 });
+    gsap.set(parts, { autoAlpha: 0, y: 30 });
+    gsap
+      .timeline({ scrollTrigger: { trigger: li, start: 'top 88%', once: true } })
+      .to(li, { '--draw': 1, duration: 1, ease: 'expo.out' })
+      .to(parts, { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.07, ease: 'power3.out' }, 0.15);
+  });
+}
+
+/** E9: arches fill from the bottom up. */
+function arches() {
+  qsa('[data-arch]').forEach((fig) => {
+    const img = fig.querySelector('img');
+    if (!img) return;
+    gsap.fromTo(
+      img,
+      { clipPath: 'inset(100% 0% 0% 0%)', scale: 1.3 },
+      {
+        clipPath: 'inset(0% 0% 0% 0%)',
+        scale: 1,
+        ease: 'none',
+        scrollTrigger: { trigger: fig, start: 'top 90%', end: 'top 30%', scrub: 0.8 },
+      },
+    );
+  });
+}
+
+/** E10: prints you can pick up and throw; on phones a pile that spreads on tap. */
+async function prints() {
+  const rail = qs('[data-prints]');
+  if (!rail) return;
+  const items = qsa(':scope > li', rail);
+  const button = qs<HTMLButtonElement>('[data-prints-button]');
+  const [{ Draggable }, { InertiaPlugin }, { Flip }] = await Promise.all([
+    import('gsap/Draggable'),
+    import('gsap/InertiaPlugin'),
+    import('gsap/Flip'),
+  ]);
+  gsap.registerPlugin(Draggable, InertiaPlugin, Flip);
+
+  if (phoneMQ.matches) {
+    let piled = true;
+    rail.classList.add('is-piled');
+    if (button) button.hidden = false;
+    const toggle = () => {
+      const state = Flip.getState(items);
+      piled = !piled;
+      rail.classList.toggle('is-piled', piled);
+      if (button) button.textContent = piled ? 'Spread the prints' : 'Stack the prints';
+      Flip.from(state, {
+        duration: 0.8,
+        ease: 'power3.out',
+        stagger: 0.05,
+        absolute: true,
+        onComplete: () => {
+          gsap.set(items, { clearProps: 'all' });
+          ScrollTrigger.refresh();
+        },
+      });
+    };
+    button?.addEventListener('click', toggle);
+    rail.addEventListener('click', () => piled && toggle());
+    ScrollTrigger.refresh();
+    return;
+  }
+  let z = 5;
+  rail.classList.add('is-loose');
+  Draggable.create(items, {
+    type: 'x,y',
+    bounds: rail.closest('section') as HTMLElement,
+    inertia: true,
+    edgeResistance: 0.65,
+    onPress() {
+      this.target.style.zIndex = String(++z);
+      this.target.classList.add('is-lifted');
+      gsap.to(this.target, { scale: 1.05, rotation: gsap.utils.random(-6, 6), duration: 0.2 });
+    },
+    onRelease() {
+      gsap.to(this.target, { scale: 1, duration: 0.35, ease: 'power2.out' });
+    },
+  });
+}
+
+/** E12: the three words light up one by one as you scroll. */
+function words() {
+  const spans = qsa('[data-words] > span');
+  if (!spans.length) return;
+  gsap.set(spans, { color: 'rgba(236,231,221,0.18)' });
+  const tl = gsap.timeline({
+    scrollTrigger: { trigger: spans[0]!.parentElement, start: 'top 75%', end: 'bottom 45%', scrub: 0.6 },
+  });
+  spans.forEach((s, i) => {
+    tl.to(s, { color: '#d4bc8a', x: 0, duration: 1 }, i);
+    if (i < spans.length - 1) tl.to(s, { color: '#ece7dd', duration: 0.6 }, i + 1);
+  });
+}
+
+/** E14: the words grow until one heavy stroke fills the screen with navy, then the invitation appears. */
+function zoomThrough() {
+  const section = qs('[data-zoom]');
+  const text = qs('[data-zoom-text]');
+  const stem = qs('[data-zoom-stem]');
+  const after = qs('[data-zoom-after]');
+  if (!section || !text || !stem || !after) return;
+  section.classList.add('is-zoom');
+  const origin = () => {
+    const t = text.getBoundingClientRect();
+    const s = stem.getBoundingClientRect();
+    const scale = (gsap.getProperty(text, 'scale') as number) || 1;
+    return `${(s.left + s.width / 2 - t.left) / scale}px ${(s.top + s.height * 0.62 - t.top) / scale}px`;
+  };
+  gsap.set(text, { transformOrigin: origin() });
+  gsap.set(after, { autoAlpha: 0, y: 40 });
+  gsap
+    .timeline({
+      scrollTrigger: {
+        trigger: section,
+        start: 'top top',
+        end: phoneMQ.matches ? '+=140%' : '+=220%',
+        scrub: 0.8,
+        pin: true,
+      },
+    })
+    // the text slides so the chosen stroke ends up in the middle of the screen
+    .to(text, {
+      scale: 90,
+      x: () => innerWidth / 2 - (stem.getBoundingClientRect().left + stem.offsetWidth / 2),
+      y: () => innerHeight / 2 - (stem.getBoundingClientRect().top + stem.offsetHeight * 0.62),
+      duration: 3,
+      ease: 'power3.in',
+    })
+    .to(section, { backgroundColor: '#1f2d4d', duration: 0.4 }, 2.6)
+    .to(text, { autoAlpha: 0, duration: 0.3 }, 2.8)
+    .to(after, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power2.out' }, 3);
+}
+
+/** E15: daylight warms toward evening. */
+function colourJourney() {
+  const to = qs('[data-warm]');
+  if (!to) return;
+  gsap.to(document.body, {
+    backgroundColor: '#efe6d4',
+    ease: 'none',
+    scrollTrigger: { trigger: to, start: 'top bottom', end: 'bottom top', scrub: true },
+  });
+}
+
+export async function homeEffects() {
+  if (reducedMotion) return;
+  initScroll();
+  const [{ runIntro }, { initCarousel }, { initPetals }] = await Promise.all([
+    import('../scripts/intro'),
+    import('../scripts/carousel'),
+    import('./petals'),
+  ]);
+  const photo = flyIn('[data-fly]', -3);
+  const headline = riseLines('[data-shrink]');
+  void runIntro().then(() => {
+    photo();
+    void headline().then(heroShrink);
+  });
+  marquee();
+  tilted();
+  initCarousel();
+  filmGrow();
+  lineDraw();
+  arches();
+  words();
+  zoomThrough();
+  colourJourney();
+  await prints();
+  initPetals('[data-petals]');
+  const refresh = () => {
+    ScrollTrigger.sort();
+    ScrollTrigger.refresh();
+  };
+  window.addEventListener('load', refresh);
+  setTimeout(refresh, 800);
+}
+
+export async function storyEffects() {
+  if (reducedMotion) return;
+  initScroll();
+  const { initDarkroom } = await import('./darkroom');
+  const cover = flyIn('[data-fly]', 3);
+  const title = riseLines('[data-title]');
+  cover();
+  void title();
+  initDarkroom({ selector: '[data-develop]', parallax: false });
+  tilted();
+  window.addEventListener('load', () => ScrollTrigger.refresh());
+}

@@ -59,6 +59,7 @@ const { title, page } = Astro.props;
 
 <style is:global>
   :root {
+    --font-body: var(--font-label); /* used by the shutter intro's readouts */
     --cream: #f5f3ee;
     --paper: #fbfaf6;
     --tint: #efe6d4;
@@ -88,6 +89,9 @@ const { title, page } = Astro.props;
   *::before,
   *::after {
     box-sizing: border-box;
+  }
+  html {
+    overflow-x: clip;
   }
   body {
     margin: 0;
@@ -280,6 +284,10 @@ const { title, page } = Astro.props;
     .top ul {
       gap: 36px;
     }
+  }
+  html.lenis,
+  html.lenis body {
+    height: auto;
   }
   .picker {
     position: fixed;

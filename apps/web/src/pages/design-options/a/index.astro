@@ -2,6 +2,7 @@
 // Direction A on Design V2. Step 1 shows composition, type and colour at rest; motion comes in step 2.
 import Shell from '../_Shell.astro';
 import Pic from '../_Pic.astro';
+import IntroCover from '../../../components/IntroCover.astro';
 import { photo } from '../_photos';
 
 const heroWide = photo('aisle');
@@ -43,16 +44,17 @@ const no = (n: number) => String(n).padStart(2, '0');
 ---
 
 <Shell title="Aarambh Studio — design preview" page="home">
+  <IntroCover />
   <main>
     <section class="opening">
       <p class="label kicker">Weddings and celebrations — India</p>
-      <h1 class="hero">
+      <h1 class="hero" data-shrink>
         Stories <br class="narrow" />
         you can
         <br />
         <em>feel</em> again
       </h1>
-      <div class="frame">
+      <div class="frame" data-fly>
         <picture>
           <source
             media="(max-width: 899px)"
@@ -91,7 +93,7 @@ const no = (n: number) => String(n).padStart(2, '0');
     </section>
 
     <div class="marquee">
-      <ul>
+      <ul data-marquee>
         {[...marquee, ...marquee].map(([name, shot], i) => (
           <li aria-hidden={i >= marquee.length ? 'true' : undefined}>
             <span class="h2">
@@ -103,26 +105,31 @@ const no = (n: number) => String(n).padStart(2, '0');
       </ul>
     </div>
 
-    <section class="featured" aria-labelledby="f">
-      <p class="label num">01 — Featured weddings</p>
-      <h2 id="f" class="h1">
-        Five we still
-        <br />
-        think about
-      </h2>
-      <ul class="arc" tabindex="0" aria-label="Featured weddings">
-        {featured.map((f, i) => (
-          <li style={`--i:${i - 2}`}>
-            <Pic shot={f.shot} cover ratio="3/4" sizes="(min-width: 900px) 20vw, 70vw" />
-            <h3 class="h3">{f.names}</h3>
-            <p class="label">{f.place}</p>
-          </li>
-        ))}
-      </ul>
+    <section class="featured" aria-labelledby="f" data-warm>
+      <div data-tilt>
+        <p class="label num">01 — Featured weddings</p>
+        <h2 id="f" class="h1">
+          Five we still
+          <br />
+          think about
+        </h2>
+      </div>
+      <div class="carousel" data-carousel data-noun="wedding">
+        <ul class="arc carousel__track" tabindex="0" aria-label="Featured weddings">
+          {featured.map((f, i) => (
+            <li class="card" style={`--i:${i - 2}`}>
+              <Pic shot={f.shot} cover ratio="3/4" sizes="(min-width: 900px) 20vw, 70vw" />
+              <h3 class="h3">{f.names}</h3>
+              <p class="label">{f.place}</p>
+            </li>
+          ))}
+        </ul>
+        <p class="sr" aria-live="polite" data-carousel-status></p>
+      </div>
     </section>
 
-    <section class="film" aria-label="Highlight film">
-      <div class="screen">
+    <section class="film" aria-label="Highlight film" data-film>
+      <div class="screen" data-film-screen>
         <Pic shot={photo('mandap')} cover />
         <button type="button" class="play" aria-label="Play the highlight film">
           <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
@@ -136,12 +143,12 @@ const no = (n: number) => String(n).padStart(2, '0');
 
     <section class="band services" aria-labelledby="s">
       <p class="label num">02 — What we do</p>
-      <h2 id="s" class="h1">
+      <h2 id="s" class="h1" data-tilt>
         One studio,
         <br />
         every day of it
       </h2>
-      <ol>
+      <ol data-draw>
         {services.map(([name, text, shot], i) => (
           <li>
             <span class="label">{no(i + 1)}</span>
@@ -155,7 +162,7 @@ const no = (n: number) => String(n).padStart(2, '0');
 
     <section class="rituals" aria-labelledby="r">
       <p class="label num">03 — Every ritual</p>
-      <h2 id="r" class="h1">
+      <h2 id="r" class="h1" data-tilt>
         In the order
         <br />
         it happens
@@ -163,7 +170,14 @@ const no = (n: number) => String(n).padStart(2, '0');
       <ul>
         {rituals.map(([name, when, shot]) => (
           <li>
-            <Pic shot={shot} cover ratio="3/4.4" class="arch" sizes="(min-width: 900px) 28vw, 76vw" />
+            <Pic
+              data-arch
+              shot={shot}
+              cover
+              ratio="3/4.4"
+              class="arch"
+              sizes="(min-width: 900px) 28vw, 76vw"
+            />
             <h3 class="h2">
               <em>{name}</em>
             </h3>
@@ -175,10 +189,13 @@ const no = (n: number) => String(n).padStart(2, '0');
 
     <section class="moments" aria-labelledby="m">
       <p class="label num">04 — Moments</p>
-      <h2 id="m" class="h1">
+      <h2 id="m" class="h1" data-tilt>
         Kept as prints
       </h2>
-      <ul class="rail">
+      <button type="button" class="pill line small spread" data-prints-button hidden>
+        Spread the prints
+      </button>
+      <ul class="rail" data-prints>
         {prints.map((p, i) => (
           <li class:list={[`p${i + 1}`, p.shot.width > p.shot.height ? 'wide' : 'tall']}>
             <div class="print">
@@ -208,8 +225,8 @@ const no = (n: number) => String(n).padStart(2, '0');
       </blockquote>
     </section>
 
-    <section class="band words">
-      <p class="giant">
+    <section class="band words" data-petals>
+      <p class="giant" data-words>
         <span>Plan.</span>
         <span class="lit">Shoot.</span>
         <span>Relive.</span>
@@ -219,11 +236,29 @@ const no = (n: number) => String(n).padStart(2, '0');
       </a>
     </section>
 
-    <section class="ending">
-      <p class="giant">
+    <div class="zoom" data-zoom>
+      <p class="giant" data-zoom-text aria-hidden="true">
         Your story
         <br />
-        <em>begins here</em>
+        <em>
+          beg<span data-zoom-stem>i</span>ns here
+        </em>
+      </p>
+      <div class="after" data-zoom-after>
+        <h2 class="h1">
+          <em>Your story begins here</em>
+        </h2>
+        <a class="pill gold" href="#">
+          Book your date
+        </a>
+      </div>
+    </div>
+
+    <section class="ending">
+      <p class="giant">
+        Tell us
+        <br />
+        <em>your dates</em>
       </p>
       <a class="pill gold" href="#">
         Check availability
@@ -234,6 +269,10 @@ const no = (n: number) => String(n).padStart(2, '0');
       </footer>
     </section>
   </main>
+  <script>
+    import { homeEffects } from '../../../motion/v2';
+    void homeEffects();
+  </script>
 </Shell>
 
 <style>
@@ -714,5 +753,196 @@ const no = (n: number) => String(n).padStart(2, '0');
     .words .pill {
       margin-left: 28%;
     }
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .marquee ul {
+    will-change: transform;
+  }
+
+  /* arc carousel once the script has upgraded it */
+  .carousel:global(.is-arc) .arc {
+    display: block;
+    position: relative;
+    height: clamp(520px, 42vw, 640px);
+    padding: 0;
+    overflow: clip;
+    perspective: 1600px;
+    perspective-origin: 50% 40%;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  .carousel:global(.is-arc) .arc li {
+    position: absolute;
+    left: 50%;
+    top: 40px;
+    width: clamp(240px, 22vw, 330px);
+    margin-left: calc(clamp(240px, 22vw, 330px) / -2);
+    transform-origin: 50% 120%;
+    will-change: transform;
+  }
+  .carousel :global(.carousel__nav) {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+  }
+  .carousel :global(.carousel__nav button) {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1px solid var(--navy);
+    background: transparent;
+    color: var(--navy);
+    cursor: pointer;
+  }
+  .carousel :global(.carousel__nav button[aria-disabled='true']) {
+    opacity: 0.3;
+  }
+
+  /* film once it can grow */
+  .film:global(.is-grow) {
+    padding: 0 0 var(--section);
+  }
+  .film:global(.is-grow) .screen {
+    border-radius: 0;
+    aspect-ratio: auto;
+    height: 80svh;
+  }
+  @media (min-width: 900px) {
+    .film:global(.is-grow) {
+      padding: 0;
+    }
+    .film:global(.is-grow) .screen {
+      height: 100svh;
+    }
+    .film:global(.is-grow) .hint {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 18px;
+      color: var(--ink);
+    }
+  }
+
+  /* line-draw rows: the script drives --draw from 0 to 1 */
+  .services li {
+    position: relative;
+    border-top: 0;
+  }
+  .services li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    background: var(--champagne-d);
+    transform: scaleX(var(--draw, 1));
+    transform-origin: left;
+  }
+
+  /* prints: loose on desktop, a pile on phones */
+  .spread {
+    margin-top: 24px;
+  }
+  .spread[hidden] {
+    display: none;
+  }
+  .rail:global(.is-loose) li {
+    cursor: grab;
+    touch-action: none;
+  }
+  .rail:global(.is-loose) li:global(.is-lifted)::before {
+    display: none;
+  }
+  .rail:global(.is-loose) img {
+    pointer-events: none;
+  }
+  .rail:global(.is-piled) {
+    grid-template-areas: 'pile';
+    cursor: pointer;
+  }
+  .rail:global(.is-piled) li {
+    grid-area: pile;
+    align-self: center;
+    justify-self: center;
+    width: 78%;
+    margin: 0;
+    padding-top: 40px;
+  }
+  .rail:global(.is-piled) li::before,
+  .rail:global(.is-piled) .gallery {
+    visibility: hidden;
+  }
+  .rail:global(.is-piled) li:nth-child(1) {
+    rotate: -7deg;
+  }
+  .rail:global(.is-piled) li:nth-child(2) {
+    rotate: 5deg;
+  }
+  .rail:global(.is-piled) li:nth-child(3) {
+    rotate: -3deg;
+  }
+  .rail:global(.is-piled) li:nth-child(4) {
+    rotate: 8deg;
+  }
+  .rail:global(.is-piled) li:nth-child(5) {
+    rotate: -2deg;
+  }
+
+  .words {
+    overflow: hidden;
+    min-height: 90svh;
+  }
+  .words > .giant,
+  .words > .pill {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* zoom-through ending: without the script only the invitation shows */
+  .zoom {
+    background: var(--cream);
+    color: var(--navy);
+  }
+  .zoom > .giant {
+    display: none;
+  }
+  .zoom .after {
+    display: grid;
+    justify-items: center;
+    gap: 32px;
+    padding: var(--section) var(--pad);
+    text-align: center;
+  }
+  .zoom:global(.is-zoom) {
+    position: relative;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .zoom:global(.is-zoom) > .giant {
+    display: block;
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: max-content;
+    height: max-content;
+    max-width: none;
+    text-align: center;
+    font-size: clamp(3.5rem, 12vw, 11rem);
+  }
+  .zoom:global(.is-zoom) .after {
+    position: absolute;
+    inset: 0;
+    align-content: center;
+    padding-block: 0;
+    color: var(--ivory);
   }
 </style>
