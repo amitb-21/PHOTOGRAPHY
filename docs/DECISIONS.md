@@ -27,9 +27,9 @@
 | GST | Setting: no GSTIN → receipt; GSTIN → tax invoice | Studio's GST status unknown |
 | Prices | Shown on site | Owner's choice |
 | Content updates | Admin save triggers Pages rebuild (~1–2 min); live data via API | |
-| Palette | D — Midnight and champagne (see DESIGN.md) | Premium, distinctive, makes warm wedding photos pop |
+| Palette | D — Midnight and champagne, extended by Design V2 (midnight, marigold; see DESIGN.md) | Premium, distinctive, makes warm wedding photos pop |
 | Lightbox bg | Neutral #0A0A0B | No navy tint on photos |
-| Fonts | Cormorant Garamond + Manrope (+ Caveat for print captions) | |
+| Fonts | Bodoni Moda + Schibsted Grotesk + IBM Plex Mono (Design V2, 2026-12-08; replaced Cormorant Garamond + Manrope + Caveat) | |
 | Motion | GSAP + ScrollTrigger + Lenis; 3–4 signature moments | Free incl. commercial |
 | Runtime versions | Node 22.23.4 (`.nvmrc`), Astro 7.4.14 pinned, gsap 3.15.1, lenis 1.3.30 | Astro 7 requires Node >= 22.23.4; Cloudflare Pages build needs `NODE_VERSION=22.23.4` too |
 | Arc carousel | Loops (wraps) on desktop; flat scroll-snap on phones | Both sides of the arc always filled |
@@ -112,6 +112,20 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | End-to-end tests | Run against the local Worker, which serves the built site and the API. Failed attempts keep a trace and screenshot in a folder per run (`apps/web/test-results/runs/<time>/`). Admin tests run one at a time on one shared local database |
 | Fonts (2026-12-07) | Cormorant Garamond, Manrope and Caveat are served from the site itself (`@fontsource`, Latin subset, `swap`, heading font preloaded), not Google Fonts. Reasons: no third-party dependency; faster (Lighthouse mobile performance went from 84–94 to 100 locally); no visitor data sent to Google; removes the font-network cause of flaky page loads in tests |
 | Photo list during uploads | Each uploaded photo is added to the screen from the upload itself; the story is read from the server once when the batch ends, not after every photo |
+
+## Design V2 (2026-12-08)
+
+| Topic | Decision |
+|---|---|
+| Direction | A ("The Album") as the base; swipeable contact sheet on the story page; prints hung from a champagne line with gallery labels |
+| Design record | DESIGN.md, merged from the owner's DESIGN_V2.md; V2 won every difference |
+| Type and colour | Bodoni Moda, Schibsted Grotesk, IBM Plex Mono, self-hosted; midnight and marigold added; fluid type scale |
+| ₹ | Bodoni Moda has no ₹: IBM Plex Sans supplies it in display text |
+| Photo shapes | Shown in full, never cropped (spreads, portfolio masonry, contact sheet, lightbox, prints). Cropping only in fixed-shape slots, by focal point (default 0.5, 0.35) |
+| Contact sheet | Swipeable strip on phones, justified rows on desktop |
+| Portfolio page | Masonry of story covers at their natural shape |
+| Pairs on phones | Two portraits are side by side on desktop, stacked and offset on phones |
+| Effects | Built now, ahead of their phases, for the pages that exist. Matter.js (petals) and Three.js (desktop Exhibit view) are loaded only when needed |
 
 ## Open (ask the user before building the affected part)
 

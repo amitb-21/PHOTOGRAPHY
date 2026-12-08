@@ -8,7 +8,7 @@ Read this file first in every session. Detailed docs live in `docs/`:
 | `docs/ARCHITECTURE.md` | Stack, hosting, repo layout, key flows, free-plan limits |
 | `docs/DATA_MODEL.md` | D1 tables, fields, statuses, key SQL |
 | `docs/API.md` | Every endpoint, request/response shape, auth |
-| `docs/DESIGN.md` | Palette D, typography, motion system, performance rules |
+| `docs/DESIGN.md` | Design V2: type, colour, layout, photo shapes, effects, performance rules |
 | `docs/PHASES.md` | Build phases 0–7 with tasks and "done when" checks |
 | `docs/DECISIONS.md` | Locked decisions, open questions, risks |
 
@@ -25,7 +25,7 @@ A website + admin dashboard for one photography studio in India that shoots wedd
 - **Database:** Cloudflare D1 (SQLite) with Drizzle ORM and Drizzle/Wrangler migrations
 - **Files:** Cloudflare R2 (photos, payment screenshots); uploads streamed through the API Worker into R2 (no signed URLs)
 - **Email:** Resend (free plan: 100/day, 3,000/month)
-- **Motion:** GSAP + ScrollTrigger (+ Flip, Draggable, SplitText; all free incl. commercial use), Lenis smooth scroll; Three.js only for optional desktop-only effects
+- **Motion:** GSAP + ScrollTrigger (+ Flip, Draggable, SplitText; all free incl. commercial use), Lenis smooth scroll; Matter.js only for the petals and Three.js only for the desktop Exhibit view, both loaded on demand
 - **Validation:** Zod schemas shared between web and api
 - **Tests:** Vitest
 - **Package manager:** pnpm workspaces

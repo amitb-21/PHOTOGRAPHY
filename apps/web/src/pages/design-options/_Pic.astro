@@ -1,23 +1,32 @@
 ---
+// A photo. By default it keeps its own shape (never cropped). With `cover` it fills a slot of a fixed
+// shape and the focal point decides what stays in view. width and height are always set (no layout shift).
+import { objectPosition } from '../../lib/focal';
 import type { Shot } from './_photos';
+
 interface Props {
   shot: Shot;
-  alt: string;
+  cover?: boolean;
   ratio?: string;
   sizes?: string;
+  eager?: boolean;
   class?: string;
+  style?: string;
 }
-const { shot, alt, ratio, sizes = '100vw', class: cls, ...rest } = Astro.props;
+const { shot, cover, ratio, sizes = '100vw', eager, class: cls, style, ...rest } = Astro.props;
+const frame = [ratio && `aspect-ratio:${ratio}`, style].filter(Boolean).join(';');
 ---
 
-<figure {...rest} class:list={['pic', cls]} style={ratio ? `--r:${ratio}` : undefined}>
+<figure {...rest} class:list={['pic', { cover }, cls]} style={frame || undefined}>
   <img
     src={shot.src}
     srcset={shot.srcset}
     sizes={sizes}
-    width={shot.w}
-    height={shot.h}
-    alt={alt}
+    width={shot.width}
+    height={shot.height}
+    alt={shot.alt}
+    loading={eager ? 'eager' : 'lazy'}
     decoding="async"
+    style={cover ? `object-position:${objectPosition(shot.focalX, shot.focalY)}` : undefined}
   />
 </figure>

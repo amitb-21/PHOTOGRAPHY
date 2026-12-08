@@ -1,366 +1,718 @@
 ---
-// Direction A, "The Album": the site reads like a wedding issue of a magazine.
+// Direction A on Design V2. Step 1 shows composition, type and colour at rest; motion comes in step 2.
 import Shell from '../_Shell.astro';
 import Pic from '../_Pic.astro';
-import { days, picker } from '../_photos';
-const p = picker();
-const hero = p.tall();
-const inset = p.wide();
-const contents = days.map((d) => ({ d, shot: p.tall() }));
-const spreadWide = p.wide();
-const spreadTall = p.tall();
-const c1 = p.wide();
-const c2 = p.tall();
-const c3 = p.tall();
-const lines = [
-  'The morning of turmeric, laughter and ruined white kurtas.',
-  'Hands held still for an hour, and the talk that fills it.',
-  'The night the uncles finally dance.',
-  'Seven steps around the fire.',
-  'Everyone you love, in one room.',
+import { photo } from '../_photos';
+
+const heroWide = photo('aisle');
+const heroTall = photo('lights');
+const marquee = [
+  ['Weddings', photo('road')],
+  ['Haldi', photo('outfits')],
+  ['Mehendi', photo('hands')],
+  ['Sangeet', photo('dance')],
+  ['Reception', photo('lights')],
+] as const;
+const featured = [
+  { shot: photo('river'), names: 'Simran & Arjun', place: 'Amritsar' },
+  { shot: photo('road'), names: 'Meera & Kabir', place: 'Jaipur' },
+  { shot: photo('lights'), names: 'Anaya & Rohan', place: 'Udaipur' },
+  { shot: photo('confetti'), names: 'Isha & Dev', place: 'Goa' },
+  { shot: photo('firstDance'), names: 'Tara & Neil', place: 'Kochi' },
 ];
+const services = [
+  ['Weddings', 'Every ritual, from the first haldi to the last farewell.', photo('mandap')],
+  ['Pre-wedding', 'An unhurried day, somewhere that means something to you.', photo('lake')],
+  ['Haldi and mehendi', 'Colour, close hands and the aunts who run the show.', photo('hands')],
+  ['Sangeet and reception', 'Low light, loud music, nobody posing.', photo('dance')],
+  ['Films', 'A highlight film and the full ceremony, with real sound.', photo('firstDance')],
+] as const;
+const rituals = [
+  ['Haldi', 'Morning', photo('outfits')],
+  ['Mehendi', 'Afternoon', photo('hands')],
+  ['Pheras', 'Evening', photo('road')],
+] as const;
+const prints = [
+  { shot: photo('rings'), title: 'Before anyone arrived', place: 'Udaipur', stamp: "14 02 '27" },
+  { shot: photo('gazebo'), title: 'Chairs, waiting', place: 'Goa', stamp: "03 10 '26" },
+  { shot: photo('table'), title: 'Dinner for ninety', place: 'Kochi', stamp: "12 09 '26" },
+  { shot: photo('flowers'), title: 'The flowers by noon', place: 'Jaipur', stamp: "20 11 '26" },
+  { shot: photo('bouquet'), title: 'Last of the sun', place: 'Jodhpur', stamp: "30 08 '26" },
+];
+const no = (n: number) => String(n).padStart(2, '0');
 ---
 
-<Shell title="A. The Album — home" dir="a" page="home">
-  <header class="bar mast">
-    <a class="brand" href="#">
-      Aarambh Studio
-    </a>
-    <ul>
-      <li>
-        <a href="#">Portfolio</a>
-      </li>
-      <li>
-        <a href="#">Films</a>
-      </li>
-      <li>
-        <a href="#">About</a>
-      </li>
-      <li>
-        <a href="#">Contact</a>
-      </li>
-    </ul>
-  </header>
+<Shell title="Aarambh Studio — design preview" page="home">
   <main>
-    <section class="cover">
-      <div class="words">
-        <p class="label">Weddings and celebrations, India</p>
-        <h1 class="display">Stories told in the light you remember.</h1>
-        <p class="sub">Five days, two families, a thousand small moments. We photograph them as they felt.</p>
-        <a class="btn solid" href="#">
+    <section class="opening">
+      <p class="label kicker">Weddings and celebrations — India</p>
+      <h1 class="hero">
+        Stories <br class="narrow" />
+        you can
+        <br />
+        <em>feel</em> again
+      </h1>
+      <div class="frame">
+        <picture>
+          <source
+            media="(max-width: 899px)"
+            srcset={heroTall.srcset ?? heroTall.src}
+            width={heroTall.width}
+            height={heroTall.height}
+            sizes="100vw"
+          />
+          <img
+            src={heroWide.src}
+            srcset={heroWide.srcset}
+            sizes="75vw"
+            width={heroWide.width}
+            height={heroWide.height}
+            alt="A wedding mandap and a couple’s day"
+            fetchpriority="high"
+          />
+        </picture>
+        <span class="brackets" aria-hidden="true"></span>
+        <p class="label readout" aria-hidden="true">
+          f/1.8 · 1/250 · ISO 200
+        </p>
+      </div>
+      <div class="aside">
+        <p>
+          We photograph the whole celebration the way it felt: the noise, the quiet, and your grandmother’s
+          face.
+        </p>
+        <a class="pill" href="#">
           Check your dates
         </a>
-      </div>
-      <div class="art">
-        <Pic
-          shot={hero}
-          alt="A couple on their wedding day"
-          class="main"
-          sizes="(min-width: 900px) 46vw, 100vw"
-        />
-        <Pic shot={inset} alt="A quiet moment between ceremonies" class="inset" ratio="4/3" sizes="30vw" />
+        <a class="pill line" href="/design-options/a/story/">
+          See a wedding
+        </a>
       </div>
     </section>
 
-    <section class="contents" aria-labelledby="c-title">
-      <h2 id="c-title" class="title">
-        Five days,
+    <div class="marquee">
+      <ul>
+        {[...marquee, ...marquee].map(([name, shot], i) => (
+          <li aria-hidden={i >= marquee.length ? 'true' : undefined}>
+            <span class="h2">
+              <em>{name}</em>
+            </span>
+            <Pic shot={shot} cover ratio="1" sizes="88px" />
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <section class="featured" aria-labelledby="f">
+      <p class="label num">01 — Featured weddings</p>
+      <h2 id="f" class="h1">
+        Five we still
         <br />
-        in order
+        think about
+      </h2>
+      <ul class="arc" tabindex="0" aria-label="Featured weddings">
+        {featured.map((f, i) => (
+          <li style={`--i:${i - 2}`}>
+            <Pic shot={f.shot} cover ratio="3/4" sizes="(min-width: 900px) 20vw, 70vw" />
+            <h3 class="h3">{f.names}</h3>
+            <p class="label">{f.place}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="film" aria-label="Highlight film">
+      <div class="screen">
+        <Pic shot={photo('mandap')} cover />
+        <button type="button" class="play" aria-label="Play the highlight film">
+          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+            <path d="M8 5l11 7-11 7z" fill="currentColor" />
+          </svg>
+        </button>
+        <p class="label">Highlight film — 03:42</p>
+      </div>
+      <p class="label hint">Keep scrolling</p>
+    </section>
+
+    <section class="band services" aria-labelledby="s">
+      <p class="label num">02 — What we do</p>
+      <h2 id="s" class="h1">
+        One studio,
+        <br />
+        every day of it
       </h2>
       <ol>
-        {contents.map((c, i) => (
+        {services.map(([name, text, shot], i) => (
           <li>
-            <span class="label">Day {String(i + 1).padStart(2, '0')}</span>
-            <div>
-              <h3>{c.d}</h3>
-              <p>{lines[i]}</p>
-            </div>
-            <Pic shot={c.shot} alt={`${c.d} ceremony`} ratio="3/4" sizes="160px" />
+            <span class="label">{no(i + 1)}</span>
+            <h3 class="h2">{name}</h3>
+            <p>{text}</p>
+            <Pic shot={shot} cover ratio="3/4" sizes="130px" />
           </li>
         ))}
       </ol>
     </section>
 
-    <section class="spread" aria-labelledby="s-title">
-      <div class="head">
-        <p class="label">The feature, Udaipur</p>
-        <h2 id="s-title" class="display">
-          Anaya &amp; Rohan
-        </h2>
-      </div>
-      <Pic shot={spreadWide} alt="Anaya and Rohan by the lake" class="wide" ratio="16/9" />
-      <div class="below">
-        <Pic
-          shot={spreadTall}
-          alt="Anaya before the ceremony"
-          class="tall"
-          ratio="3/4"
-          sizes="(min-width: 900px) 34vw, 70vw"
-        />
-        <div class="text">
-          <p>
-            They asked for no posing. So we stayed close, kept quiet, and let three days on the water happen.
-          </p>
-          <a class="btn outline" href="/design-options/a/story/">
-            Read their story
-          </a>
-        </div>
-      </div>
+    <section class="rituals" aria-labelledby="r">
+      <p class="label num">03 — Every ritual</p>
+      <h2 id="r" class="h1">
+        In the order
+        <br />
+        it happens
+      </h2>
+      <ul>
+        {rituals.map(([name, when, shot]) => (
+          <li>
+            <Pic shot={shot} cover ratio="3/4.4" class="arch" sizes="(min-width: 900px) 28vw, 76vw" />
+            <h3 class="h2">
+              <em>{name}</em>
+            </h3>
+            <p class="label">{when}</p>
+          </li>
+        ))}
+      </ul>
     </section>
 
-    <section class="collage" aria-label="Recent moments">
-      <Pic
-        shot={c1}
-        alt="Family gathered at a ceremony"
-        class="one"
-        ratio="3/2"
-        sizes="(min-width: 900px) 58vw, 100vw"
-      />
-      <Pic shot={c2} alt="Bridal details" class="two" ratio="3/4" sizes="(min-width: 900px) 28vw, 62vw" />
-      <Pic shot={c3} alt="A guest laughing" class="three" ratio="4/5" sizes="(min-width: 900px) 22vw, 52vw" />
+    <section class="moments" aria-labelledby="m">
+      <p class="label num">04 — Moments</p>
+      <h2 id="m" class="h1">
+        Kept as prints
+      </h2>
+      <ul class="rail">
+        {prints.map((p, i) => (
+          <li class:list={[`p${i + 1}`, p.shot.width > p.shot.height ? 'wide' : 'tall']}>
+            <div class="print">
+              <Pic shot={p.shot} sizes="(min-width: 900px) 36vw, 84vw" />
+              <span class="stamp" aria-hidden="true">
+                {p.stamp}
+              </span>
+            </div>
+            <p class="gallery">
+              <span class="label">No. {no(i + 1)}</span>
+              <span class="name">
+                <em>{p.title}</em>
+              </span>
+              <span class="label place">{p.place}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="quote">
       <blockquote>
-        <p>“We saw our grandmother’s face during the pheras. We had completely missed it.”</p>
-        <p class="label">Placeholder client, Jaipur</p>
+        <p class="h1">
+          <em>“We saw our grandmother’s face during the pheras. We had completely missed it.”</em>
+        </p>
+        <p class="label">Placeholder client — Jaipur</p>
       </blockquote>
     </section>
 
-    <section class="close">
-      <h2 class="display">Tell us your dates.</h2>
-      <a class="btn gold" href="#">
+    <section class="band words">
+      <p class="giant">
+        <span>Plan.</span>
+        <span class="lit">Shoot.</span>
+        <span>Relive.</span>
+      </p>
+      <a class="pill gold" href="#">
+        Book your date
+      </a>
+    </section>
+
+    <section class="ending">
+      <p class="giant">
+        Your story
+        <br />
+        <em>begins here</em>
+      </p>
+      <a class="pill gold" href="#">
         Check availability
       </a>
+      <footer>
+        <p class="label">Aarambh Studio — Bhubaneswar, Odisha</p>
+        <p class="label">+91 90000 00000 — hello@aarambh.test</p>
+      </footer>
     </section>
   </main>
 </Shell>
 
 <style>
-  .mast {
-    border-bottom: 1px solid var(--gold);
+  section {
+    position: relative;
   }
-  .cover {
-    display: grid;
-    gap: 40px;
+  .num {
+    margin-bottom: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--champagne);
+    width: min(100%, 260px);
   }
-  .words {
-    padding: 40px var(--pad) 0;
+  .band {
+    background: var(--navy);
+    color: var(--ivory);
+    padding: var(--section) var(--pad);
   }
-  .words .label {
-    color: var(--accent);
+  .band .num {
+    color: var(--champagne-d);
   }
-  h1 {
-    margin: 20px 0 28px;
+
+  /* Opening */
+  .opening {
+    padding: 28px 0 var(--section);
   }
-  .sub {
-    max-width: 34ch;
-    margin-bottom: 32px;
-  }
-  .solid {
-    background: var(--accent);
-    color: var(--cream);
-  }
-  .outline {
-    border: 1px solid var(--gold);
-  }
-  .gold {
-    background: var(--gold-d);
+  .kicker {
+    padding: 0 var(--pad);
     color: var(--navy);
   }
-  .art {
+  .opening h1 {
     position: relative;
-    padding-bottom: 48px;
+    z-index: 2;
+    margin: 16px 0 28px;
+    padding: 0 var(--pad);
+    pointer-events: none;
   }
-  .art .main {
-    margin-left: 14%;
-    height: 118vw;
-    max-height: 720px;
+  .frame {
+    position: relative;
+    height: min(132vw, 74svh);
+    min-height: 420px;
+    margin-left: 20px;
   }
-  .art .inset {
+  .frame picture,
+  .frame img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .frame img {
+    object-fit: cover;
+    object-position: 58% 36%;
+  }
+  .brackets {
     position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 52%;
-    border: 6px solid var(--cream);
+    inset: 18% 16%;
+    --c: var(--champagne-d);
+    --l: 34px;
+    background:
+      linear-gradient(var(--c), var(--c)) 0 0 / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) 0 0 / 1px var(--l),
+      linear-gradient(var(--c), var(--c)) 100% 0 / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) 100% 0 / 1px var(--l),
+      linear-gradient(var(--c), var(--c)) 0 100% / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) 0 100% / 1px var(--l),
+      linear-gradient(var(--c), var(--c)) 100% 100% / var(--l) 1px,
+      linear-gradient(var(--c), var(--c)) 100% 100% / 1px var(--l);
+    background-repeat: no-repeat;
   }
-  .contents {
-    padding: var(--space) var(--pad);
-    display: grid;
-    gap: 40px;
+  .readout {
+    position: absolute;
+    right: 16px;
+    bottom: 14px;
+    color: #fff;
+    text-shadow: 0 1px 8px rgb(0 0 0 / 0.7);
   }
-  .contents li {
-    display: grid;
-    grid-template-columns: 1fr 84px;
-    gap: 6px 18px;
-    padding: 24px 0;
-    border-top: 1px solid var(--gold);
-    align-items: start;
+  .aside {
+    padding: 28px var(--pad) 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
   }
-  .contents li .label {
-    grid-column: 1 / -1;
-    color: var(--accent);
+  .aside p {
+    width: 100%;
+    margin-bottom: 12px;
   }
-  .contents h3 {
-    font-size: clamp(2.2rem, 4vw, 3.6rem);
-    line-height: 1;
-    margin-bottom: 8px;
+
+  /* Marquee */
+  .marquee {
+    overflow: hidden;
+    border-block: 1px solid var(--champagne);
+    padding: 20px 0;
   }
-  .contents li p {
-    color: var(--muted);
-    max-width: 38ch;
-    font-size: 1.02rem;
+  .marquee ul {
+    display: flex;
+    width: max-content;
   }
-  .spread {
-    background: var(--navy);
-    color: var(--ivory);
-    padding: var(--space) 0;
-  }
-  .spread .head {
-    padding: 0 var(--pad);
-  }
-  .spread .label {
-    color: var(--gold-d);
-    margin-bottom: 16px;
-  }
-  .spread .wide {
-    margin: 48px 0 0 var(--pad);
-  }
-  .below {
-    padding: 0 var(--pad);
-    display: grid;
-    gap: 32px;
-  }
-  .below .tall {
-    width: 74%;
-    margin-top: -56px;
-    border: 8px solid var(--navy);
-  }
-  .text p {
-    font: 500 clamp(1.6rem, 2.4vw, 2.2rem)/1.35 var(--head);
-    max-width: 24ch;
-    margin-bottom: 32px;
-  }
-  .collage {
-    padding: var(--space) var(--pad);
-    display: grid;
+  .marquee li {
+    display: flex;
+    align-items: center;
     gap: 28px;
+    padding-right: 28px;
   }
-  .collage .two {
-    width: 68%;
+  .marquee .pic {
+    width: clamp(60px, 6vw, 88px);
+    border-radius: 50%;
+  }
+
+  /* Featured arc (at rest) */
+  .featured {
+    padding: var(--section) 0;
+    overflow: hidden;
+  }
+  .featured > .num,
+  .featured > h2 {
+    margin-left: var(--pad);
+  }
+  .arc {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    padding: 40px var(--pad) 8px;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--pad);
+  }
+  .arc li {
+    flex: 0 0 72vw;
+    scroll-snap-align: start;
+  }
+  .arc h3 {
+    margin-top: 14px;
+  }
+  .arc .label {
+    color: var(--muted);
+  }
+
+  /* Film */
+  .film {
+    padding: 0 20px var(--section);
+  }
+  .screen {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+  }
+  .screen .pic {
+    position: absolute;
+    inset: 0;
+  }
+  .screen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgb(11 16 32 / 0.28);
+  }
+  .play,
+  .screen > p {
+    position: absolute;
+    z-index: 1;
+  }
+  .play {
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    border: 1px solid #fff;
+    background: rgb(11 16 32 / 0.35);
+    color: #fff;
+    cursor: pointer;
+  }
+  .screen > p {
+    left: 20px;
+    bottom: 16px;
+    color: #fff;
+  }
+  .hint {
+    margin: 20px auto 0;
+    width: max-content;
+    color: var(--muted);
+  }
+
+  /* Services */
+  .services ol {
+    margin-top: 56px;
+  }
+  .services li {
+    display: grid;
+    grid-template-columns: 1fr 88px;
+    gap: 6px 20px;
+    align-items: start;
+    padding: 28px 0;
+    border-top: 1px solid rgb(212 188 138 / 0.55);
+  }
+  .services li .label {
+    grid-column: 1 / -1;
+    color: var(--champagne-d);
+  }
+  .services li p {
+    grid-column: 1;
+    color: var(--muted-d);
+  }
+  .services li .pic {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+
+  /* Rituals */
+  .rituals {
+    background: var(--tint);
+    padding: var(--section) var(--pad);
+  }
+  .rituals ul {
+    display: grid;
+    gap: 64px;
+    margin-top: 56px;
+  }
+  .rituals li:nth-child(2) {
+    width: 82%;
     margin-left: auto;
   }
-  .collage .three {
-    width: 58%;
-    margin-top: -64px;
-    border: 6px solid var(--cream);
+  .rituals li:nth-child(odd) {
+    width: 88%;
   }
-  blockquote {
-    border-top: 1px solid var(--gold);
-    padding-top: 28px;
+  .rituals :global(.arch) {
+    border-radius: 999px 999px 0 0;
   }
-  blockquote p:first-child {
-    font: 500 clamp(2rem, 3.4vw, 3.2rem)/1.18 var(--head);
-    margin-bottom: 20px;
+  .rituals h3 {
+    margin-top: 18px;
   }
-  blockquote .label {
+  .rituals .label:not(.num) {
     color: var(--muted);
   }
-  .close {
-    background: var(--navy);
-    color: var(--ivory);
-    padding: var(--space) var(--pad) calc(var(--space) + 40px);
-    border-top: 1px solid var(--gold-d);
+
+  /* Prints on a gold line */
+  .moments {
+    padding: var(--section) var(--pad);
   }
-  .close h2 {
-    max-width: 9ch;
-    margin-bottom: 40px;
+  .rail {
+    margin-top: 48px;
+    display: grid;
+    gap: 64px;
+    border-top: 1px solid var(--champagne);
+  }
+  .rail li {
+    position: relative;
+    padding-top: 40px;
+    width: 86%;
+  }
+  .rail li.wide {
+    width: 100%;
+  }
+  .rail li:nth-child(even) {
+    margin-left: auto;
+  }
+  .rail li::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 1px;
+    height: 40px;
+    background: var(--champagne);
+  }
+  .print {
+    position: relative;
+    background: var(--paper);
+    padding: 10px 10px 40px;
+    box-shadow:
+      0 1px 2px rgb(20 27 45 / 0.12),
+      0 24px 48px -28px rgb(20 27 45 / 0.5);
+  }
+  .stamp {
+    position: absolute;
+    right: 14px;
+    bottom: 10px;
+    font: 500 0.8125rem var(--font-label);
+    letter-spacing: 0.06em;
+    color: var(--marigold);
+    /* marigold on paper is decoration, like a camera's stamp; the date is also in the label below */
+    text-shadow: 0 0 1px rgb(120 70 0 / 0.5);
+  }
+  .gallery {
+    display: grid;
+    gap: 2px;
+    margin-top: 16px;
+  }
+  .gallery .name {
+    font: 500 1.5rem/1.2 var(--font-display);
+  }
+  .gallery .place {
+    color: var(--muted);
+  }
+
+  .quote {
+    padding: var(--section) var(--pad);
+    border-top: 1px solid var(--rule);
+  }
+  .quote .h1 {
+    max-width: 18ch;
+    line-height: 1.08;
+    margin-bottom: 32px;
+  }
+  .quote .label {
+    color: var(--muted);
+  }
+
+  .words .giant span {
+    display: block;
+    color: rgb(236 231 221 / 0.62);
+  }
+  .words .giant .lit {
+    color: var(--champagne-d);
+  }
+  .words .pill {
+    margin-top: 48px;
+  }
+
+  .ending {
+    background: var(--midnight);
+    color: var(--ivory);
+    padding: var(--section) var(--pad) 96px;
+  }
+  .ending .giant {
+    font-size: clamp(3.5rem, 13vw, 12rem);
+    margin-bottom: 48px;
+  }
+  footer {
+    margin-top: var(--section);
+    padding-top: 24px;
+    border-top: 1px solid rgb(212 188 138 / 0.45);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 32px;
+    color: var(--muted-d);
   }
 
   @media (min-width: 900px) {
-    .cover {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5.4fr);
-      gap: 0;
+    .opening {
+      padding-top: 56px;
+      display: grid;
+      grid-template-columns: var(--pad) 24% 1fr;
     }
-    .words {
-      padding: 12vh 32px 80px var(--pad);
+    .narrow {
+      display: none;
     }
-    h1 {
-      position: relative;
-      z-index: 1;
+    .kicker {
+      grid-column: 2 / -1;
+      padding: 0;
     }
-    .art {
-      padding-bottom: 90px;
+    .opening h1 {
+      grid-column: 2 / -1;
+      grid-row: 2;
+      padding: 0;
+      margin: 20px 0 0;
     }
-    .art .main {
-      margin-left: 0;
-      height: 900px;
-      max-height: none;
+    /* the second line of the headline runs onto the photo */
+    .frame {
+      grid-column: 3;
+      grid-row: 3 / span 2;
+      height: clamp(520px, 76svh, 800px);
+      margin: -0.55em 0 0;
+      font-size: var(--t-hero);
     }
-    .art .inset {
-      width: 58%;
-      left: -26%;
-      border-width: 10px;
+    .frame img {
+      object-position: 50% 55%;
     }
-    .contents {
-      grid-template-columns: 4fr 8fr;
-      gap: 64px;
+    .frame .readout {
+      font-size: 0.75rem;
     }
-    .contents h2 {
-      position: sticky;
-      top: 48px;
+    .aside {
+      grid-column: 2;
+      grid-row: 3 / span 2;
       align-self: start;
+      padding: 64px 32px 0 0;
+      flex-direction: column;
+      align-items: flex-start;
     }
-    .contents li {
-      grid-template-columns: 110px 1fr 150px;
-      padding: 36px 0;
+
+    .arc {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 20px;
+      overflow: visible;
+      padding-top: 72px;
+      padding-bottom: 96px;
+      perspective: 1600px;
     }
-    .contents li .label {
+    .arc li {
+      transform: translateY(calc(var(--i) * var(--i) * 22px)) rotateY(calc(var(--i) * -11deg))
+        rotate(calc(var(--i) * 3.5deg));
+    }
+    .film {
+      padding-inline: var(--pad);
+    }
+    .screen {
+      aspect-ratio: 16 / 8;
+    }
+
+    .services li {
+      grid-template-columns: 90px 5fr 4fr 130px;
+      align-items: center;
+    }
+    .services li .label,
+    .services li p,
+    .services li .pic {
       grid-column: auto;
-      padding-top: 14px;
+      grid-row: auto;
     }
-    .contents li:nth-child(even) .pic {
-      transform: translateX(-72px);
+
+    .rituals .num,
+    .rituals h2 {
+      margin-left: 8%;
     }
-    .spread .wide {
-      margin-left: 18%;
-    }
-    .below {
-      grid-template-columns: 5fr 7fr;
-      gap: 80px;
-      align-items: end;
-    }
-    .below .tall {
-      width: 100%;
-      margin-top: -260px;
-    }
-    .collage {
-      grid-template-columns: repeat(12, 1fr);
+    .rituals ul {
+      grid-template-columns: 4fr 3.4fr 4fr;
+      gap: var(--gutter);
       align-items: start;
-      column-gap: 24px;
-      row-gap: 0;
     }
-    .collage .one {
-      grid-column: 1 / 8;
+    .rituals li:nth-child(n) {
+      width: auto;
+      margin: 0;
     }
-    .collage .two {
-      grid-column: 9 / 13;
-      width: 100%;
-      margin-top: 180px;
+    .rituals li:nth-child(2) {
+      margin-top: 160px;
     }
-    .collage .three {
+    .rituals li:nth-child(3) {
+      margin-top: 48px;
+    }
+
+    .rail {
+      grid-template-columns: repeat(12, 1fr);
+      gap: 0 var(--gutter);
+      align-items: start;
+    }
+    .rail li:nth-child(n) {
+      width: auto;
+      margin: 0;
+    }
+    .rail .p1 {
+      grid-column: 1 / 6;
+    }
+    .rail .p2 {
+      grid-column: 7 / 10;
+      padding-top: 140px;
+    }
+    .rail .p2::before {
+      height: 140px;
+    }
+    .rail .p3 {
+      grid-column: 10 / 13;
+    }
+    .rail .p4 {
       grid-column: 2 / 5;
-      width: 100%;
-      margin-top: -90px;
-      border-width: 10px;
+      margin-top: 112px !important;
     }
-    blockquote {
+    .rail .p5 {
       grid-column: 6 / 12;
-      margin-top: 140px;
+      margin-top: 112px !important;
     }
-    .close h2 {
+    .rail .p4::before,
+    .rail .p5::before {
+      display: none;
+    }
+    .quote blockquote {
       margin-left: 22%;
     }
-    .close .btn {
-      margin-left: 22%;
+    .words .giant span:nth-child(2) {
+      margin-left: 14%;
+    }
+    .words .giant span:nth-child(3) {
+      margin-left: 28%;
+    }
+    .words .pill {
+      margin-left: 28%;
     }
   }
 </style>

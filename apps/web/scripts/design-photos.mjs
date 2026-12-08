@@ -22,6 +22,7 @@ const manifest = [];
 for (const [i, file] of files.entries()) {
   const name = `t${String(i + 1).padStart(2, '0')}`;
   let size;
+  const widths = [];
   for (const width of [900, 2000]) {
     const info = await sharp(resolve(folder, file))
       .rotate()
@@ -29,8 +30,9 @@ for (const [i, file] of files.entries()) {
       .webp({ quality: 76 })
       .toFile(resolve(out, `${name}-${width}.webp`));
     size = { w: info.width, h: info.height };
+    widths.push(info.width);
   }
-  manifest.push({ name, ...size });
+  manifest.push({ name, file, widths, ...size });
 }
 writeFileSync(resolve(out, 'manifest.json'), JSON.stringify(manifest));
 console.log(`${files.length} photos ready in public/test-photos`);

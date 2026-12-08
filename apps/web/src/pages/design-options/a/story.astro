@@ -1,289 +1,298 @@
 ---
+// Story page: spreads picked from each photo's shape (nothing is cropped), then the contact sheet.
 import Shell from '../_Shell.astro';
 import Pic from '../_Pic.astro';
-import { picker } from '../_photos';
-const p = picker(3);
-const cover = p.wide();
-const [h1, h2] = [p.tall(), p.tall()];
-const m1 = p.wide();
-const s1 = p.wide();
-const [s2, s3] = [p.tall(), p.tall()];
-const f1 = p.tall();
-const f2 = p.wide();
+import { photo, type Shot } from '../_photos';
+import { spreads } from '../../../lib/spreads';
+
+const chapters: { name: string; line: string; note: string; night?: boolean; shots: Shot[] }[] = [
+  {
+    name: 'Haldi',
+    line: 'The turmeric went everywhere.',
+    note: 'Rohan’s cousins made sure of it.',
+    shots: [photo('outfits'), photo('flowers'), photo('rings')],
+  },
+  {
+    name: 'Mehendi',
+    line: 'An hour of holding very still.',
+    note: 'And all the talking that fills it.',
+    shots: [photo('hands'), photo('gazebo')],
+  },
+  {
+    name: 'Sangeet',
+    line: 'He said he would not dance.',
+    note: 'This is nine minutes later.',
+    night: true,
+    shots: [photo('dance'), photo('firstDance'), photo('bouquet')],
+  },
+  {
+    name: 'Pheras',
+    line: 'Seven steps, at dusk.',
+    note: 'The whole family leaned in.',
+    shots: [photo('mandap'), photo('road'), photo('river'), photo('aisle')],
+  },
+];
+const sheet = chapters.flatMap((c) => c.shots);
+const no = (n: number) => String(n).padStart(2, '0');
+const cover = photo('lights');
 ---
 
-<Shell title="A. The Album — Anaya & Rohan" dir="a" page="story">
-  <header class="bar mast">
-    <a class="brand" href="/design-options/a/">
-      Aarambh Studio
-    </a>
-    <ul>
-      <li>
-        <a href="#">Portfolio</a>
-      </li>
-      <li>
-        <a href="#">Films</a>
-      </li>
-      <li>
-        <a href="#">About</a>
-      </li>
-      <li>
-        <a href="#">Contact</a>
-      </li>
-    </ul>
-  </header>
+<Shell title="Anaya & Rohan — design preview" page="story">
   <main>
-    <section class="top">
-      <h1 class="display">
-        Anaya
-        <br />
-        &amp; Rohan
-      </h1>
-      <ul class="facts">
-        <li>
-          <span class="label">Place</span>Udaipur
-        </li>
-        <li>
-          <span class="label">Month</span>February 2027
-        </li>
-        <li>
-          <span class="label">Days</span>Three
-        </li>
-      </ul>
-    </section>
-    <Pic shot={cover} alt="Anaya and Rohan in Udaipur" class="cover" />
-
-    <section class="chapter one">
-      <header>
-        <p class="label">Day 01</p>
-        <h2 class="title">Haldi</h2>
-        <p>The turmeric went everywhere. Rohan’s cousins made sure of it.</p>
-      </header>
-      <Pic
-        shot={h1}
-        alt="Turmeric being applied"
-        class="p1"
-        ratio="3/4"
-        sizes="(min-width: 900px) 38vw, 82vw"
-      />
-      <Pic
-        shot={h2}
-        alt="Laughter during haldi"
-        class="p2"
-        ratio="4/5"
-        sizes="(min-width: 900px) 28vw, 62vw"
-      />
+    <section class="head">
+      <div class="title">
+        <p class="label num">Wedding — Udaipur</p>
+        <h1 class="giant">
+          Anaya
+          <br />
+          <span class="keep">
+            <em>&amp;</em> Rohan
+          </span>
+        </h1>
+        <p class="lead">
+          They asked for no posing. So we stayed close, kept quiet, and let three days on the water happen.
+        </p>
+        <p class="label meta">14 02 2027 — Three days — 640 photographs</p>
+      </div>
+      <Pic shot={cover} cover class="lead-pic" eager sizes="(min-width: 900px) 46vw, 100vw" />
     </section>
 
-    <Pic shot={m1} alt="The courtyard dressed for mehendi" class="bleed" ratio="21/10" />
+    {chapters.map((c, ci) => (
+      <section class:list={['chapter', { night: c.night }]} aria-label={c.name}>
+        <header>
+          <p class="label num">{no(ci + 1)} — Chapter</p>
+          <h2 class="h1">
+            <em>{c.name}</em>
+          </h2>
+        </header>
+        {spreads(c.shots).map((s) =>
+          s.kind === 'full' ? (
+            <Pic shot={s.photo} class="full" />
+          ) : s.kind === 'pair' ? (
+            <div class="pair">
+              {s.photos.map((p) => (
+                <Pic
+                  shot={p}
+                  sizes="(min-width: 900px) 46vw, 90vw"
+                  style={`--ar:${(p.width / p.height).toFixed(4)}`}
+                />
+              ))}
+            </div>
+          ) : (
+            <div class:list={['aside', s.side]}>
+              <Pic shot={s.photo} sizes="(min-width: 900px) 46vw, 88vw" />
+              <div class="words">
+                <p class="h2">
+                  <em>{c.line}</em>
+                </p>
+                <p>{c.note}</p>
+              </div>
+            </div>
+          ),
+        )}
+      </section>
+    ))}
 
-    <section class="night">
-      <header>
-        <p class="label">Day 02</p>
-        <h2 class="title">Sangeet</h2>
-      </header>
-      <Pic
-        shot={s1}
-        alt="Dancing at the sangeet"
-        class="n1"
-        ratio="3/2"
-        sizes="(min-width: 900px) 62vw, 100vw"
-      />
-      <Pic shot={s2} alt="The bride’s friends" class="n2" ratio="3/4" sizes="(min-width: 900px) 26vw, 66vw" />
-      <Pic shot={s3} alt="Her father watching" class="n3" ratio="3/4" sizes="(min-width: 900px) 22vw, 52vw" />
-      <p class="aside">He said he would not dance. This is nine minutes later.</p>
-    </section>
-
-    <section class="chapter two">
-      <header>
-        <p class="label">Day 03</p>
-        <h2 class="title">Pheras</h2>
-        <p>At dusk, with the lake behind them.</p>
-      </header>
-      <Pic
-        shot={f1}
-        alt="The couple around the fire"
-        class="p1"
-        ratio="3/4"
-        sizes="(min-width: 900px) 44vw, 100vw"
-      />
-      <Pic
-        shot={f2}
-        alt="Families at the mandap"
-        class="p2"
-        ratio="3/2"
-        sizes="(min-width: 900px) 34vw, 78vw"
-      />
+    <section class="sheet" aria-labelledby="sheet-title">
+      <p class="label num">Contact sheet</p>
+      <h2 id="sheet-title" class="h1">
+        {sheet.length} frames
+      </h2>
+      <ol tabindex="0" aria-label="All photographs in this story">
+        {sheet.map((p, i) => (
+          <li style={`--ar:${(p.width / p.height).toFixed(4)}`}>
+            <a href={p.src} aria-label={`Open frame ${i + 1}: ${p.alt}`}>
+              <Pic shot={p} sizes="(min-width: 900px) 20vw, 60vw" />
+            </a>
+            <span class="label">{no(i + 1)}A</span>
+          </li>
+        ))}
+      </ol>
     </section>
 
     <a class="next" href="#">
-      <span class="label">Next story, Jaipur</span>
-      <span class="display">Meera &amp; Kabir</span>
+      <span class="label">Next story — Jaipur</span>
+      <span class="giant">
+        Meera <em>&amp;</em> Kabir
+      </span>
     </a>
   </main>
 </Shell>
 
 <style>
-  .mast {
-    border-bottom: 1px solid var(--gold);
+  .num {
+    margin-bottom: 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--champagne);
+    width: min(100%, 260px);
   }
-  .top {
-    padding: 56px var(--pad) 40px;
+  .head {
     display: grid;
-    gap: 32px;
+    gap: 40px;
+    padding: 40px 0 var(--section);
   }
-  h1 {
-    font-size: clamp(4.5rem, 13vw, 11.5rem);
+  .title {
+    padding: 0 var(--pad);
   }
-  .facts li {
-    display: grid;
-    grid-template-columns: 90px 1fr;
-    align-items: baseline;
-    padding: 12px 0;
-    border-top: 1px solid var(--gold);
+  .head h1 {
+    font-size: clamp(4.25rem, 9vw, 9rem);
+    margin-bottom: 32px;
   }
-  .facts .label {
+  .keep {
+    white-space: nowrap;
+  }
+  .meta {
+    margin-top: 24px;
     color: var(--muted);
   }
-  .cover {
-    height: 78vw;
-    max-height: 90svh;
-    margin-left: var(--pad);
+  .lead-pic {
+    aspect-ratio: 4 / 5;
+    margin-left: 20px;
   }
   .chapter {
-    padding: var(--space) var(--pad);
     display: grid;
-    gap: 28px;
+    gap: clamp(40px, 8vw, 128px);
+    padding: var(--section) 0;
+    border-top: 1px solid var(--rule);
   }
-  .chapter .label {
-    color: var(--accent);
-    padding-bottom: 14px;
-    margin-bottom: 18px;
-    border-bottom: 1px solid var(--gold);
-  }
-  .chapter h2 {
-    margin-bottom: 16px;
-  }
-  .one .p1 {
-    width: 86%;
-  }
-  .one .p2 {
-    width: 64%;
-    margin: -72px 0 0 auto;
-    border: 6px solid var(--cream);
-  }
-  .two .p2 {
-    width: 82%;
-    margin: -48px 0 0 auto;
-    border: 6px solid var(--cream);
+  .chapter header {
+    padding: 0 var(--pad);
   }
   .night {
-    background: var(--navy);
+    background: var(--midnight);
     color: var(--ivory);
-    padding: var(--space) var(--pad);
+    border: 0;
+  }
+  .night .num {
+    color: var(--champagne-d);
+  }
+  .pair,
+  .aside {
     display: grid;
-    gap: 28px;
+    gap: 24px;
+    padding: 0 var(--pad);
   }
-  .night .label {
-    color: var(--gold-d);
-    margin-bottom: 14px;
+  .pair :global(.pic:first-child) {
+    width: 88%;
   }
-  .night .n2 {
-    width: 70%;
+  .pair :global(.pic:last-child) {
+    width: 76%;
     margin-left: auto;
   }
-  .night .n3 {
-    width: 56%;
-    margin-top: -56px;
-    border: 6px solid var(--navy);
-  }
-  .aside {
-    font: 500 clamp(1.8rem, 3vw, 2.8rem)/1.2 var(--head);
-    max-width: 18ch;
-    border-top: 1px solid var(--gold-d);
+  .words {
+    border-top: 1px solid var(--champagne);
     padding-top: 24px;
   }
-  .next {
-    display: grid;
-    gap: 16px;
-    padding: var(--space) var(--pad);
-    border-top: 1px solid var(--gold);
-    text-decoration: none;
+  .words .h2 {
+    margin-bottom: 16px;
+    max-width: 14ch;
   }
-  .next .label {
+
+  /* Contact sheet: a swipeable strip on phones */
+  .sheet {
+    padding: var(--section) 0;
+    background: var(--tint);
+  }
+  .sheet > .num,
+  .sheet > h2 {
+    margin-left: var(--pad);
+  }
+  .sheet ol {
+    --row: 240px;
+    display: flex;
+    gap: 8px;
+    margin-top: 40px;
+    padding: 20px var(--pad);
+    overflow-x: auto;
+    border-block: 1px solid var(--champagne);
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--pad);
+  }
+  .sheet li {
+    flex: 0 0 calc(var(--row) * var(--ar));
+    scroll-snap-align: start;
+  }
+  .sheet a {
+    display: block;
+  }
+  .sheet li .label {
+    display: block;
+    padding-top: 8px;
     color: var(--muted);
   }
 
+  .next {
+    display: grid;
+    gap: 16px;
+    padding: var(--section) var(--pad);
+    background: var(--navy);
+    color: var(--ivory);
+    text-decoration: none;
+  }
+  .next .label {
+    color: var(--champagne-d);
+  }
+
   @media (min-width: 900px) {
-    .top {
-      grid-template-columns: 8fr 4fr;
+    .head {
+      grid-template-columns: 54fr 46fr;
+      gap: 0;
       align-items: end;
-      padding-top: 100px;
-      padding-bottom: 56px;
+      padding-top: 56px;
     }
-    .cover {
-      height: 90svh;
-      margin-left: 12%;
+    .lead-pic {
+      margin: 0;
+      height: clamp(560px, calc(100svh - 140px), 900px);
+      aspect-ratio: auto;
     }
-    .chapter,
-    .night {
-      grid-template-columns: repeat(12, 1fr);
-      align-items: start;
-      column-gap: 24px;
-      row-gap: 0;
+    .chapter header {
+      padding-left: max(var(--pad), 8vw);
     }
-    .one header {
-      grid-column: 1 / 4;
+    /* Side by side at one height: each width follows its photo's shape. */
+    .pair {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--gutter);
     }
-    .one header {
-      grid-row: 1;
-    }
-    .one .p1 {
-      grid-column: 5 / 10;
-      grid-row: 1;
-      width: 100%;
-    }
-    .one .p2 {
-      grid-column: 9 / 13;
-      grid-row: 1;
-      width: 100%;
-      margin-top: 340px;
-      border-width: 10px;
-    }
-    .two header {
-      grid-column: 9 / 13;
-      grid-row: 1;
-    }
-    .two .p1 {
-      grid-column: 1 / 7;
-      grid-row: 1 / span 2;
-    }
-    .two .p2 {
-      grid-column: 6 / 12;
-      width: 100%;
-      margin-top: 140px;
-      border-width: 10px;
-    }
-    .night header {
-      grid-column: 1 / 4;
-    }
-    .night .n1 {
-      grid-column: 5 / 13;
-      margin-right: calc(-1 * var(--pad));
-    }
-    .night .n2 {
-      grid-column: 2 / 6;
-      width: 100%;
-      margin-top: -120px;
-    }
-    .night .n3 {
-      grid-column: 7 / 10;
-      width: 100%;
-      margin-top: 100px;
+    .pair :global(.pic:nth-child(n)) {
+      flex: var(--ar) 1 0;
+      width: auto;
+      margin: 0;
     }
     .aside {
-      grid-column: 10 / 13;
-      margin-top: 260px;
+      grid-template-columns: repeat(12, 1fr);
+      gap: var(--gutter);
+      align-items: end;
+    }
+    .aside.left :global(.pic) {
+      grid-column: 2 / 8;
+    }
+    .aside.left .words {
+      grid-column: 9 / 13;
+    }
+    .aside.right :global(.pic) {
+      grid-column: 6 / 12;
+      grid-row: 1;
+    }
+    .aside.right .words {
+      grid-column: 1 / 5;
+      grid-row: 1;
+    }
+
+    /* Justified rows: every frame in a row has the same height and its own width. */
+    .sheet ol {
+      --row: 220px;
+      flex-wrap: wrap;
+      gap: 24px 8px;
+      overflow: visible;
+    }
+    .sheet li {
+      flex: var(--ar) 1 calc(var(--row) * var(--ar));
+    }
+    /* stops the last row from stretching */
+    .sheet ol::after {
+      content: '';
+      flex: 100 1 0;
     }
     .next {
       padding-left: 24%;
