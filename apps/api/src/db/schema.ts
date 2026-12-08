@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
 
 /** Conventions (docs/DATA_MODEL.md): ids = nanoid text, timestamps = UTC ISO text, event days = 'YYYY-MM-DD' text, booleans = 0/1, money = integer paise. */
@@ -127,6 +127,11 @@ export const photos = sqliteTable(
     sortOrder: integer('sort_order').notNull().default(0),
     /** 'pending' = slot issued, uploads allowed; 'ready' = registered, uploads refused. Pending rows older than 24 h are purged. */
     status: text('status').notNull().default('ready'),
+    /** Focal point (0 to 1 from the left and top): what stays in view when a fixed-shape slot crops. */
+    focalX: real('focal_x').notNull().default(0.5),
+    focalY: real('focal_y').notNull().default(0.35),
+    /** Wedding ceremony this photo belongs to (CHAPTERS in packages/shared), or null. */
+    chapter: text('chapter'),
     createdAt: createdAt(),
   },
   (t) => [

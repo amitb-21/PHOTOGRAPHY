@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { chapterSchema } from './schemas';
 
 /** Shapes of GET /api/public/* responses (docs/API.md). Used by the Astro build to validate what it receives. */
 
@@ -9,6 +10,9 @@ export const publicPhotoSchema = z.object({
   alt: z.string(),
   src: z.string(),
   srcset: z.string(),
+  focalX: z.number(),
+  focalY: z.number(),
+  chapter: chapterSchema.nullable(),
 });
 
 export const publicSiteSchema = z.object({

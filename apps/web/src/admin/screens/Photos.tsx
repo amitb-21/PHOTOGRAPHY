@@ -15,6 +15,8 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { CHAPTERS, CHAPTER_NAMES, type Chapter } from '@studio/shared';
+import { orientation } from '../../lib/focal';
 import { api } from '../api';
 import { move } from '../lib/status';
 import { thumb, useSite } from '../media';
@@ -23,9 +25,19 @@ import { Dialog, Field, useFeedback } from '../ui';
 import { uploads } from '../upload/browser';
 import { isActive } from '../upload/queue';
 import { Uploader } from '../upload/Uploader';
+import { Focus } from './Focus';
 import type { StoryDetail } from './Stories';
 
-export type Photo = { id: string; width: number; height: number; alt: string };
+export type Photo = {
+  id: string;
+  width: number;
+  height: number;
+  alt: string;
+  focalX: number;
+  focalY: number;
+  chapter: Chapter | null;
+};
+const SHAPE = { landscape: 'Wide', portrait: 'Tall', square: 'Square' };
 
 export function Photos({
   story,
@@ -111,6 +123,13 @@ export function Photos({
       }),
     );
 
+  /** Marks this photo, or this one and every photo after it (photos are in the order of the day). */
+  const mark = (from: number, chapter: Chapter | null, onwards: boolean) =>
+    act(async () => {
+      for (const photo of photos.slice(from, onwards ? photos.length : from + 1))
+        await api('PUT', `/photos/${photo.id}`, { alt: photo.alt, chapter });
+    });
+
   async function remove(id: string) {
     setOpen(null);
     const yes = await confirm({
@@ -176,6 +195,10 @@ export function Photos({
             void act(() => api('PUT', `/photos/${open}`, { alt }));
           }}
           onDelete={() => void remove(open)}
+          onFocus={(focalX, focalY) =>
+            void act(() => api('PUT', `/photos/${open}`, { alt: photos[index]!.alt, focalX, focalY }))
+          }
+          onChapter={(chapter, onwards) => void mark(index, chapter, onwards)}
         />
       )}
     </section>
@@ -211,6 +234,10 @@ function Tile({
         draggable={false}
       />
       {cover && <span className="a-badge a-photo__cover">Cover</span>}
+      <p className="a-photo__tags">
+        <span className="a-badge">{SHAPE[orientation(photo.width, photo.height)]}</span>
+        {photo.chapter && <span className="a-badge">{CHAPTER_NAMES[photo.chapter]}</span>}
+      </p>
       <div className="a-photo__bar">
         <button
           type="button"
@@ -244,9 +271,12 @@ function Options(props: {
   onCover: () => void;
   onDescribe: (alt: string) => void;
   onDelete: () => void;
+  onFocus: (x: number, y: number) => void;
+  onChapter: (chapter: Chapter | null, onwards: boolean) => void;
 }) {
   const { photo, index, total } = props;
   const [alt, setAlt] = useState(photo.alt);
+  const [chapter, setChapter] = useState(photo.chapter);
   const first = index === 0;
   const last = index === total - 1;
   return (
@@ -280,6 +310,32 @@ function Options(props: {
       <button type="button" className="btn btn--ghost a-wide" onClick={props.onCover}>
         Use as cover
       </button>
+      <Field label="Ceremony" hint="Groups the photos into chapters on the story page">
+        {(f) => (
+          <select
+            {...f}
+            value={chapter ?? ''}
+            onChange={(e) => {
+              const next = (e.target.value || null) as Chapter | null;
+              setChapter(next);
+              props.onChapter(next, false);
+            }}
+          >
+            <option value="">Not marked</option>
+            {CHAPTERS.map((c) => (
+              <option key={c} value={c}>
+                {CHAPTER_NAMES[c]}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      {!last && (
+        <button type="button" className="btn btn--ghost a-wide" onClick={() => props.onChapter(chapter, true)}>
+          {chapter ? `Mark all photos from here on as ${CHAPTER_NAMES[chapter]}` : 'Unmark all photos from here on'}
+        </button>
+      )}
+      <Focus photo={photo} onSave={props.onFocus} />
       <form
         onSubmit={(e) => {
           e.preventDefault();

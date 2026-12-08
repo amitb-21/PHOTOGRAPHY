@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiBuildError, apiFromEnv, createApiClient } from './api';
 
 const BASE = 'https://api.example.test';
-const photo = { id: 'p1', width: 2048, height: 1365, alt: '', src: '/media/photos/p1-1280.webp', srcset: '' };
+const photo = { id: 'p1', width: 2048, height: 1365, alt: '', src: '/media/photos/p1-1280.webp', srcset: '', focalX: 0.5, focalY: 0.35, chapter: null };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 const fast = { timeoutMs: 40, retries: 2, retryDelayMs: 0 };

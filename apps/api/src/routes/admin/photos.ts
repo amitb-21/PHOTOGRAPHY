@@ -122,7 +122,8 @@ photos.post('/photos/:base/complete', async (c) => {
 photos.get('/photos', async (c) => {
   const storyId = c.req.query('storyId');
   const { results } = await c.env.DB.prepare(
-    `SELECT id, story_id AS storyId, width, height, alt, sort_order AS sortOrder FROM photos
+    `SELECT id, story_id AS storyId, width, height, alt, sort_order AS sortOrder,
+            focal_x AS focalX, focal_y AS focalY, chapter FROM photos
       WHERE status = 'ready' ${storyId ? 'AND story_id = ?' : ''} ORDER BY sort_order, created_at`,
   )
     .bind(...(storyId ? [storyId] : []))
@@ -151,8 +152,19 @@ photos.put('/photos/:id', async (c) => {
     : null;
   const stmts = [
     c.env.DB.prepare(
-      'UPDATE photos SET story_id = ?, alt = ?, sort_order = COALESCE(?, sort_order) WHERE id = ?',
-    ).bind(target, p.data.alt, order, id),
+      `UPDATE photos SET story_id = ?, alt = ?, sort_order = COALESCE(?, sort_order),
+         focal_x = COALESCE(?, focal_x), focal_y = COALESCE(?, focal_y),
+         chapter = CASE WHEN ? THEN ? ELSE chapter END WHERE id = ?`,
+    ).bind(
+      target,
+      p.data.alt,
+      order,
+      p.data.focalX ?? null,
+      p.data.focalY ?? null,
+      p.data.chapter === undefined ? 0 : 1,
+      p.data.chapter ?? null,
+      id,
+    ),
   ];
   if (moved)
     stmts.push(

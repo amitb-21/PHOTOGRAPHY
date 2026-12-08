@@ -34,7 +34,8 @@ stories.get('/stories/:id', async (c) => {
     .first<Row>();
   if (!row) return c.json(errorBody('not_found', 'Story not found'), 404);
   const photos = await c.env.DB.prepare(
-    "SELECT id, width, height, alt, sort_order AS sortOrder FROM photos WHERE story_id = ? AND status = 'ready' ORDER BY sort_order, created_at",
+    `SELECT id, width, height, alt, sort_order AS sortOrder, focal_x AS focalX, focal_y AS focalY, chapter
+       FROM photos WHERE story_id = ? AND status = 'ready' ORDER BY sort_order, created_at`,
   )
     .bind(c.req.param('id'))
     .all();

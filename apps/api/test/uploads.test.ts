@@ -208,6 +208,34 @@ describe('upload slots', () => {
   });
 });
 
+describe('focus point and ceremony', () => {
+  it('start at the defaults, change only when sent, reach the public story, and reject bad values', async () => {
+    const a = await admin();
+    const sid = await story(a, true);
+    const slot = await j(await a.post('/photos/pending', { storyId: sid }));
+    for (const size of [640, 1280, 2048]) await a.put(`/uploads/${slot.base}/${size}`, webp());
+    await a.post(`/photos/${slot.base}/complete`, { width: 100, height: 100 });
+    const save = (json: unknown) =>
+      call(`/api/admin/photos/${slot.base}`, { method: 'PUT', json, cookie: a.cookie });
+    const mine = async () => (await j(await a.get('/stories/' + sid))).photos[0];
+
+    expect(await mine()).toMatchObject({ focalX: 0.5, focalY: 0.35, chapter: null });
+    expect((await save({ alt: '', focalX: 0.2, focalY: 0.8, chapter: 'haldi' })).status).toBe(200);
+    await save({ alt: 'renamed' }); // leaves the rest alone
+    expect(await mine()).toMatchObject({ alt: 'renamed', focalX: 0.2, focalY: 0.8, chapter: 'haldi' });
+
+    const slug = (await j(await a.get('/stories/' + sid))).slug;
+    const seen = await j(await call(`/api/public/stories/${slug}`));
+    expect(seen.photos[0]).toMatchObject({ focalX: 0.2, focalY: 0.8, chapter: 'haldi' });
+    expect(seen.cover).toMatchObject({ focalX: 0.2, focalY: 0.8 });
+
+    await save({ alt: '', chapter: null });
+    expect((await mine()).chapter).toBeNull();
+    expect((await save({ alt: '', focalX: 1.5 })).status).toBe(400);
+    expect((await save({ alt: '', chapter: 'party' })).status).toBe(400);
+  });
+});
+
 describe('hourly cleanup of abandoned slots', () => {
   it('deletes pending rows older than 24 h and their R2 objects; keeps fresh and ready ones', async () => {
     const a = await admin();

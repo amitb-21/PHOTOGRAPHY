@@ -74,9 +74,25 @@ export const photoCompleteInput = z.object({
   height: z.number().int().min(1).max(10000),
   alt: text(200).default(''),
 });
+/** The parts of a wedding a photo can belong to, in the order they happen. */
+export const CHAPTERS = ['haldi', 'mehendi', 'sangeet', 'pheras', 'reception'] as const;
+export const CHAPTER_NAMES: Record<(typeof CHAPTERS)[number], string> = {
+  haldi: 'Haldi',
+  mehendi: 'Mehendi',
+  sangeet: 'Sangeet',
+  pheras: 'Pheras',
+  reception: 'Reception',
+};
+export const chapterSchema = z.enum(CHAPTERS);
+export type Chapter = z.infer<typeof chapterSchema>;
+const share = z.number().min(0).max(1);
 export const photoUpdateInput = z.object({
   storyId: id.nullish(),
   alt: text(200),
+  /** Left out = unchanged. */
+  focalX: share.optional(),
+  focalY: share.optional(),
+  chapter: chapterSchema.nullish(),
 });
 export const storyPatch = z
   .object({ published: z.boolean(), featured: z.boolean() })

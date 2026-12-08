@@ -173,7 +173,7 @@ Admin must feel like the same brand, but calm and fast (no scroll effects).
 ## 9. Photos of any shape
 
 - **Shown in full, never cropped:** story page spreads (a landscape takes the full width; two portraits or squares sit side by side, stacked and offset on phones; a lone one shares its spread with words, alternating sides), the portfolio page's masonry of story covers, the contact sheet (swipeable strip on phones, justified rows on desktop), the lightbox (`object-fit: contain`) and prints (the frame follows the photo).
-- **Fixed-shape slots** (hero, arc cards, arches, marquee circles, covers elsewhere) use `object-fit: cover` with the photo's focal point as `object-position`. Default focal point: x 0.5, y 0.35. The owner sets it in the admin with previews of each slot.
+- **Fixed-shape slots** (hero, arc cards, arches, marquee circles, covers elsewhere) use `object-fit: cover` with the photo's focal point as `object-position`. Default focal point: x 0.5, y 0.35. The owner sets it in the admin (a photo's ⋯ menu: tap the spot, or use the two sliders) with previews of each slot. The same menu marks the photo's ceremony, for one photo or for it and every photo after it.
 - **Hero:** a landscape photo on desktop and a portrait on phones (owner's choice, otherwise the first portrait of the same story). Arch slots prefer portraits.
 - Every image has `width` and `height`, so nothing shifts as it loads.
 - The spread picker (`apps/web/src/lib/spreads.ts`) and `object-position` (`apps/web/src/lib/focal.ts`) are pure, tested functions.

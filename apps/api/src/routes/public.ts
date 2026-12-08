@@ -19,7 +19,7 @@ const STORY_COLS = `
   s.id, s.title, s.slug, s.venue, s.event_date AS eventDate, s.description, s.featured,
   c.slug AS categorySlug, c.name AS categoryName,
   (SELECT COUNT(*) FROM photos p WHERE p.story_id = s.id AND p.status = 'ready') AS photoCount,
-  cp.id AS pid, cp.width AS pw, cp.height AS ph, cp.alt AS palt`;
+  cp.id AS pid, cp.width AS pw, cp.height AS ph, cp.alt AS palt, cp.focal_x AS pfx, cp.focal_y AS pfy`;
 
 // Cover = chosen photo if it belongs to the story, else the first photo by order.
 const STORY_FROM = `
@@ -45,6 +45,8 @@ interface StoryRow {
   pw: number | null;
   ph: number | null;
   palt: string | null;
+  pfx: number | null;
+  pfy: number | null;
 }
 
 const storyJson = (env: Env, r: StoryRow) => ({
@@ -64,11 +66,11 @@ publicApi.get('/site', async (c) => {
   const s = await c.env.DB.prepare(
     `SELECT studio_name AS studioName, tagline, address, phone, email, whatsapp, instagram,
             about_title AS aboutTitle, about_body AS aboutBody, maps_url AS mapsUrl,
-            p.id AS pid, p.width AS pw, p.height AS ph, p.alt AS palt
+            p.id AS pid, p.width AS pw, p.height AS ph, p.alt AS palt, p.focal_x AS pfx, p.focal_y AS pfy
        FROM settings st LEFT JOIN photos p ON p.id = st.about_photo_id AND p.status = 'ready' WHERE st.id = 1`,
   ).first<Record<string, string | number | null>>();
   if (!s) return c.json({ error: { code: 'not_found', message: 'Not found' } }, 404);
-  const { pid, pw, ph, palt, ...rest } = s;
+  const { pid, pw, ph, palt, pfx, pfy, ...rest } = s;
   return c.json({
     ...rest,
     aboutPhoto: coverFrom(c.env, {
@@ -76,6 +78,8 @@ publicApi.get('/site', async (c) => {
       pw: pw as number | null,
       ph: ph as number | null,
       palt: palt as string | null,
+      pfx: pfx as number | null,
+      pfy: pfy as number | null,
     }),
     mediaBase: mediaBase(c.env),
   });
@@ -115,7 +119,8 @@ publicApi.get('/stories/:slug', async (c) => {
   if (!row) return c.json({ error: { code: 'not_found', message: 'Story not found' } }, 404);
   const [photos, videos] = await c.env.DB.batch<Record<string, unknown>>([
     c.env.DB.prepare(
-      "SELECT id, width, height, alt FROM photos WHERE story_id = ? AND status = 'ready' ORDER BY sort_order, created_at",
+      `SELECT id, width, height, alt, focal_x AS focalX, focal_y AS focalY, chapter FROM photos
+        WHERE story_id = ? AND status = 'ready' ORDER BY sort_order, created_at`,
     ).bind(row.id),
     c.env.DB.prepare(
       'SELECT id, provider, url, title FROM videos WHERE story_id = ? ORDER BY sort_order',
@@ -123,9 +128,7 @@ publicApi.get('/stories/:slug', async (c) => {
   ]);
   return c.json({
     ...storyJson(c.env, row),
-    photos: (photos!.results as { id: string; width: number; height: number; alt: string }[]).map((p) =>
-      publicPhoto(c.env, p),
-    ),
+    photos: (photos!.results as unknown as Parameters<typeof publicPhoto>[1][]).map((p) => publicPhoto(c.env, p)),
     videos: videos!.results,
   });
 });
