@@ -12,7 +12,9 @@
     "art": "node scripts/gen-art.mjs",
     "typecheck": "astro check",
     "test:e2e": "node scripts/with-api.mjs --seed node scripts/e2e-run.mjs",
+    "test:quick": "node scripts/with-api.mjs --seed node scripts/e2e-run.mjs site --project=desktop-chrome --project=reduced-motion --project=no-js --workers=2",
     "phone": "node scripts/phone.mjs",
+    "laptop": "node scripts/phone.mjs --laptop",
     "test:e2e:report": "playwright show-report",
     "test": "vitest run",
     "build:local": "node scripts/with-api.mjs astro build"

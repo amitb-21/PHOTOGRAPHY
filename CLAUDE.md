@@ -68,6 +68,8 @@ pnpm --filter api dev                     # wrangler dev (Hono API, local D1/R2)
 pnpm --filter api db:migrate:local        # wrangler d1 migrations apply <db> --local
 pnpm --filter api db:migrate:remote       # wrangler d1 migrations apply <db> --remote
 pnpm --filter web phone                   # local stack open to the Wi-Fi network, to test from a phone
+pnpm --filter web laptop                  # the same stack, only for this computer (http://127.0.0.1:8787/)
+pnpm --filter web test:quick              # site suite on desktop Chromium, reduced motion and JS off (2 workers)
 pnpm test                                 # vitest across packages
 pnpm lint && pnpm typecheck
 pnpm --filter web test:e2e                # local Worker + build + Playwright: site, admin, done-when (about 25 min)

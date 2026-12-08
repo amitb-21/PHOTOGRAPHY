@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Try the site and the dashboard from a phone on the same network (for example the phone's own hotspot).
 //   pnpm --filter web phone          Ctrl+C or closing the window stops it
+//   pnpm --filter web laptop         the same, but only this computer can open it
 // Pictures in ../../../studio-test-photos (or SEED_PHOTOS=<folder>) replace the placeholder art; they stay
 // outside git (see seed.mjs and design-photos.mjs).
 // Starts a throwaway local stack with placeholder content on all network interfaces, plus the rebuild watcher.
@@ -14,8 +15,11 @@ import { fileURLToPath } from 'node:url';
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const port = '8787';
+const laptop = process.argv.includes('--laptop');
 const nets = networkInterfaces();
-const ip = process.env.PHONE_IP ?? nets['Wi-Fi']?.find((a) => a.family === 'IPv4' && !a.internal)?.address;
+const ip = laptop
+  ? '127.0.0.1'
+  : (process.env.PHONE_IP ?? nets['Wi-Fi']?.find((a) => a.family === 'IPv4' && !a.internal)?.address);
 if (!ip) {
   console.error(
     'No Wi-Fi address found. Connect to the network, or set PHONE_IP to this computer’s address.',
@@ -55,7 +59,7 @@ const res = spawnSync(
     stdio: 'inherit',
     env: {
       ...process.env,
-      STACK_IP: '0.0.0.0',
+      STACK_IP: laptop ? '127.0.0.1' : '0.0.0.0',
       STACK_ORIGIN: origin,
       STACK_ADMIN_PASSWORD: password,
       ...(photos ? { SEED_PHOTOS: folder } : {}),
