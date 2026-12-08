@@ -128,7 +128,9 @@ publicApi.get('/stories/:slug', async (c) => {
   ]);
   return c.json({
     ...storyJson(c.env, row),
-    photos: (photos!.results as unknown as Parameters<typeof publicPhoto>[1][]).map((p) => publicPhoto(c.env, p)),
+    photos: (photos!.results as unknown as Parameters<typeof publicPhoto>[1][]).map((p) =>
+      publicPhoto(c.env, p),
+    ),
     videos: videos!.results,
   });
 });
