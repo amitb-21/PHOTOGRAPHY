@@ -130,7 +130,7 @@ function lineDraw() {
     gsap.set(li, { '--draw': 0 });
     gsap.set(parts, { autoAlpha: 0, y: 36 });
     gsap
-      .timeline({ scrollTrigger: { trigger: li, start: 'top 90%', end: 'top 60%', scrub: 0.5 } })
+      .timeline({ scrollTrigger: { trigger: li, start: 'top 92%', end: 'top 52%', scrub: 1.4 } })
       .to(li, { '--draw': 1, duration: 0.8, ease: 'power2.out' })
       .to(parts, { autoAlpha: 1, y: 0, duration: 0.6, stagger: 0.14, ease: 'power2.out' }, 0.15);
   });
