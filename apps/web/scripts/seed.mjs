@@ -109,6 +109,82 @@ for (const [cat, title, venue, eventDate, featured, photos] of stories) {
   await call('PATCH', `/stories/${story.id}`, { json: { published: true } });
   first ??= story;
 }
+// With your own pictures, the first wedding gets ceremonies, focus points and a cover, so the story page
+// can be judged as it will look. Each picture is found by a piece of its file name.
+if (own.length) {
+  const day = [
+    [
+      'haldi',
+      [
+        ['YaQpz', 0.55, 0.62],
+        ['alexander', 0.5, 0.5],
+        ['beatriz', 0.5, 0.45],
+      ],
+    ],
+    [
+      'mehendi',
+      [
+        ['love-arya', 0.45, 0.45],
+        ['jeremy', 0.5, 0.45],
+      ],
+    ],
+    [
+      'sangeet',
+      [
+        ['sammy', 0.48, 0.66],
+        ['fotografo', 0.5, 0.6],
+        ['nathan', 0.6, 0.55],
+      ],
+    ],
+    [
+      'pheras',
+      [
+        ['amish', 0.55, 0.55],
+        ['ikshana', 0.5, 0.66],
+        ['sean', 0.5, 0.56],
+        ['vidit', 0.5, 0.55],
+      ],
+    ],
+    [
+      'reception',
+      [
+        ['d9RsO', 0.58, 0.36],
+        ['eugenia', 0.38, 0.35],
+        ['lanty', 0.5, 0.55],
+        ['leonardo', 0.42, 0.45],
+      ],
+    ],
+  ];
+  const picks = day.flatMap(([chapter, list]) =>
+    list.flatMap(([needle, focalX, focalY]) => {
+      const n = own.findIndex((file) => file.includes(needle));
+      return n < 0 ? [] : [{ n: n + 1, chapter, needle, focalX, focalY }];
+    }),
+  );
+  if (picks.length) {
+    const old = await call('GET', `/stories/${first.id}`);
+    for (const p of old.photos) await call('DELETE', `/photos/${p.id}`);
+    let cover = null;
+    for (const { n, chapter, needle, focalX, focalY } of picks) {
+      const id = await addPhoto(first.id, n);
+      await call('PUT', `/photos/${id}`, { json: { alt: '', chapter, focalX, focalY } });
+      if (needle === 'vidit') cover = id;
+    }
+    await call('PUT', `/stories/${first.id}`, {
+      json: {
+        categoryId: old.categoryId,
+        title: old.title,
+        venue: old.venue,
+        eventDate: old.eventDate,
+        description: old.description,
+        featured: true,
+        published: true,
+        coverPhotoId: cover,
+      },
+    });
+  }
+}
+
 // A draft that must never appear on the site.
 const draft = await call('POST', '/stories', {
   json: { categoryId: category.Weddings, title: 'Draft that stays hidden' },

@@ -198,7 +198,7 @@ const ratio = (p: { width: number; height: number }) => `--ar:${(p.width / p.hei
         </h2>
         {story.videos.map((v) => (
           <div data-grow>
-            <Film film={v} />
+            <Film film={v} poster={story.cover} />
           </div>
         ))}
       </section>
@@ -280,6 +280,8 @@ const ratio = (p: { width: number; height: number }) => `--ar:${(p.width / p.hei
   }
   .chapter__head {
     padding: 0 var(--pad);
+    /* room for the heading to straighten without covering the first photo */
+    margin-bottom: 32px;
   }
   .chapter__head h2 {
     width: fit-content;
@@ -526,6 +528,9 @@ const ratio = (p: { width: number; height: number }) => `--ar:${(p.width / p.hei
   }
   .swirl .h2 {
     max-width: 12ch;
+  }
+  .swirl [data-swirl-cards] {
+    display: contents;
   }
   .swirl :global(.whirl) {
     --h: clamp(92px, 19svh, 190px);

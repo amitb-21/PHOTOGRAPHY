@@ -1,7 +1,12 @@
 ---
-import { videoEmbedUrl, type PublicVideo } from '@studio/shared';
+import { videoEmbedUrl, type PublicPhoto, type PublicVideo } from '@studio/shared';
+import { objectPosition } from '../lib/focal';
 
-const { film } = Astro.props as { film: Omit<PublicVideo, 'storySlug'> };
+/** The poster is one of the studio's own photos: nothing is asked of YouTube or Vimeo before play. */
+const { film, poster } = Astro.props as {
+  film: Omit<PublicVideo, 'storySlug'>;
+  poster?: PublicPhoto | null;
+};
 const embed = videoEmbedUrl(film.provider, film.url);
 const providerName = film.provider === 'youtube' ? 'YouTube' : 'Vimeo';
 ---
@@ -16,6 +21,20 @@ const providerName = film.provider === 'youtube' ? 'YouTube' : 'Vimeo';
     data-embed={embed || undefined}
     data-title={film.title}
   >
+    {poster && (
+      <img
+        class="film__poster"
+        src={poster.src}
+        srcset={poster.srcset}
+        sizes="(min-width: 900px) 80vw, 100vw"
+        width={poster.width}
+        height={poster.height}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        style={`object-position:${objectPosition(poster.focalX, poster.focalY)}`}
+      />
+    )}
     <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" focusable="false">
       <path d="M8 5.5v13l11-6.5z" fill="currentColor"></path>
     </svg>

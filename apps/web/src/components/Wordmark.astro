@@ -5,6 +5,4 @@ const words = name.trim().split(/\s+/);
 const last = words.length > 1 ? words.pop() : '';
 ---
 
-<span>{words.join(' ')}</span>
-{' '}
-{last && <em>{last}</em>}
+<span>{words.join(' ')}</span> {last && <em>{last}</em>}

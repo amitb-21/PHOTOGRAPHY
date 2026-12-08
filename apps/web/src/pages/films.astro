@@ -4,7 +4,10 @@ import Film from '../components/Film.astro';
 import ViewSwitch from '../components/ViewSwitch.astro';
 import { api, getSite } from '../lib/site';
 
-const [site, videos] = await Promise.all([getSite(), api.videos()]);
+const [site, videos, stories] = await Promise.all([getSite(), api.videos(), api.stories()]);
+// a film's own story cover, else the next story's
+const posterFor = (slug: string | null | undefined, i: number) =>
+  stories.find((s) => s.slug === slug)?.cover ?? stories[i % stories.length]?.cover;
 ---
 
 <Base site={site} title="Films" current="films">
@@ -17,10 +20,10 @@ const [site, videos] = await Promise.all([getSite(), api.videos()]);
   </header>
   {videos.length > 0 ? (
     <ol class="reel">
-      {videos.map((v) => (
+      {videos.map((v, i) => (
         <li>
           <div data-grow>
-            <Film film={v} />
+            <Film film={v} poster={posterFor(v.storySlug, i)} />
           </div>
           {v.storySlug && (
             <p>

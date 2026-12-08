@@ -549,7 +549,20 @@ em {
   background: var(--midnight);
   color: var(--ivory);
 }
+.film__play {
+  position: relative;
+  overflow: hidden;
+}
+.film__poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.7);
+}
 .film__play svg {
+  position: relative;
   box-sizing: content-box;
   padding: 20px;
   border: 1px solid currentcolor;
