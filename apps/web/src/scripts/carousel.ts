@@ -157,7 +157,8 @@ export function initCarousel() {
     const [prev, next] = nav.querySelectorAll('button');
     prev.addEventListener('click', () => step(-1));
     next.addEventListener('click', () => step(1));
-    track!.addEventListener(
+    // on the whole carousel, so the arrow keys also work from the two buttons
+    root!.addEventListener(
       'keydown',
       (e) => {
         if (e.key === 'ArrowRight') {
@@ -178,7 +179,7 @@ export function initCarousel() {
       end: 'bottom top',
       scrub: true,
       onUpdate: (self) => {
-        drift = (self.progress - 0.5) * 0.7;
+        drift = (self.progress - 0.5) * 0.4;
         render();
       },
     });

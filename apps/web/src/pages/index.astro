@@ -472,7 +472,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
 
   /* ---------- Featured arc ---------- */
   .featured {
-    padding: var(--section) 0;
+    padding: clamp(56px, 8vh, 120px) 0 var(--section);
     overflow: hidden;
   }
   .heading {
@@ -495,7 +495,8 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   .carousel:global(.is-arc) .carousel__track {
     display: block;
     position: relative;
-    height: clamp(560px, 44vw, 660px);
+    /* heading, photos and arrows fit one laptop screen together */
+    height: clamp(430px, 60svh, 660px);
     padding: 0;
     overflow: clip;
     perspective: 1600px;
@@ -506,9 +507,10 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   .carousel:global(.is-arc) .card {
     position: absolute;
     left: 50%;
-    top: 40px;
-    width: clamp(240px, 22vw, 330px);
-    margin-left: calc(clamp(240px, 22vw, 330px) / -2);
+    top: 28px;
+    --card: clamp(220px, min(22vw, 34svh), 330px);
+    width: var(--card);
+    margin-left: calc(var(--card) / -2);
     transform-origin: 50% 120%;
     will-change: transform;
   }
