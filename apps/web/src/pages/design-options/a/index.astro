@@ -141,9 +141,9 @@ const no = (n: number) => String(n).padStart(2, '0');
       <p class="label hint">Keep scrolling</p>
     </section>
 
-    <section class="band services" aria-labelledby="s" data-sheet>
+    <section class="band services" aria-labelledby="s">
       <p class="label num">02 — What we do</p>
-      <h2 id="s" class="h1">
+      <h2 id="s" class="h1" data-tilt>
         One studio,
         <br />
         every day of it
@@ -160,9 +160,9 @@ const no = (n: number) => String(n).padStart(2, '0');
       </ol>
     </section>
 
-    <section class="rituals" aria-labelledby="r" data-sheet>
+    <section class="rituals" aria-labelledby="r">
       <p class="label num">03 — Every ritual</p>
-      <h2 id="r" class="h1">
+      <h2 id="r" class="h1" data-tilt>
         In the order
         <br />
         it happens
@@ -195,6 +195,9 @@ const no = (n: number) => String(n).padStart(2, '0');
       <button type="button" class="pill line small spread" data-prints-button hidden>
         Spread the prints
       </button>
+      <p class="label drag-hint" data-prints-hint hidden>
+        Drag any print to move it
+      </p>
       <ul class="rail" data-prints>
         {prints.map((p, i) => (
           <li class:list={[`p${i + 1}`, p.shot.width > p.shot.height ? 'wide' : 'tall']}>
@@ -395,11 +398,10 @@ const no = (n: number) => String(n).padStart(2, '0');
     margin-right: var(--pad);
     width: fit-content;
   }
+  .services h2,
+  .rituals h2,
   .moments > h2 {
     width: fit-content;
-  }
-  [data-sheet] {
-    z-index: 1;
   }
   .arc {
     display: flex;
@@ -838,8 +840,10 @@ const no = (n: number) => String(n).padStart(2, '0');
       position: absolute;
       left: 0;
       right: 0;
-      bottom: 18px;
-      color: var(--ink);
+      bottom: 16px;
+      color: #fff;
+      text-shadow: 0 1px 8px rgb(0 0 0 / 0.8);
+      z-index: 2;
     }
   }
 
@@ -982,5 +986,23 @@ const no = (n: number) => String(n).padStart(2, '0');
   }
   .zoom .flying :global(.flyer:nth-child(2)) {
     width: clamp(250px, 38vw, 580px);
+  }
+
+  /* dragging must never highlight the words around the prints */
+  .moments {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .drag-hint {
+    margin: 12px 0 0;
+  }
+
+  .film:global(.is-grow) .hint {
+    width: fit-content;
+    margin-inline: auto;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgb(20 27 45 / 0.72);
+    text-shadow: none;
   }
 </style>

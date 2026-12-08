@@ -77,8 +77,8 @@ function marquee() {
 }
 
 /**
- * E5: headings and whole colour bands arrive tilted and straighten as you scroll. The turn ends well up
- * the screen so it is plainly seen.
+ * E5: headings arrive tilted and straighten as you scroll; the turn ends well up the screen so it is
+ * plainly seen. Only headings: tilting a whole colour band slid it over the section above.
  */
 function tilted() {
   const turn = (selector: string, angle: number, end: string) =>
@@ -97,7 +97,6 @@ function tilted() {
       );
     });
   turn('[data-tilt]', phoneMQ.matches ? 7 : 9, 'top 30%');
-  turn('[data-sheet]', phoneMQ.matches ? 6 : 7, 'top 15%');
 }
 
 /** E7: the film opens from a rounded card to the whole screen. */
@@ -180,15 +179,20 @@ async function prints() {
   ]);
   gsap.registerPlugin(Draggable, InertiaPlugin, Flip);
 
-  if (phoneMQ.matches) {
+  const hint = qs('[data-prints-hint]');
+
+  /** Phones: a pile that spreads on tap (dragging would fight the scroll). */
+  const pile = () => {
     let piled = true;
     rail.classList.add('is-piled');
-    if (button) button.hidden = false;
+    const label = () => {
+      if (button) button.textContent = piled ? 'Spread the prints' : 'Stack the prints';
+    };
     const toggle = () => {
       const state = Flip.getState(items);
       piled = !piled;
       rail.classList.toggle('is-piled', piled);
-      if (button) button.textContent = piled ? 'Spread the prints' : 'Stack the prints';
+      label();
       Flip.from(state, {
         duration: 0.8,
         ease: 'power3.out',
@@ -200,27 +204,75 @@ async function prints() {
         },
       });
     };
+    const open = () => piled && toggle();
+    label();
     button?.addEventListener('click', toggle);
-    rail.addEventListener('click', () => piled && toggle());
+    rail.addEventListener('click', open);
+    return () => {
+      button?.removeEventListener('click', toggle);
+      rail.removeEventListener('click', open);
+      rail.classList.remove('is-piled');
+      gsap.set(items, { clearProps: 'all' });
+    };
+  };
+
+  /** Wider screens: move the prints about freely; the button puts them back. */
+  const loose = () => {
+    let z = 5;
+    rail.classList.add('is-loose');
+    if (hint) hint.hidden = false;
+    if (button) button.textContent = 'Put them back';
+    const drags = Draggable.create(items, {
+      type: 'x,y',
+      bounds: rail.closest('section') as HTMLElement,
+      inertia: true,
+      edgeResistance: 0.65,
+      onPress() {
+        this.target.style.zIndex = String(++z);
+        this.target.classList.add('is-lifted');
+        gsap.to(this.target, { scale: 1.05, rotation: gsap.utils.random(-6, 6), duration: 0.2 });
+      },
+      onRelease() {
+        gsap.to(this.target, { scale: 1, duration: 0.35, ease: 'power2.out' });
+      },
+    });
+    const reset = () => {
+      gsap.killTweensOf(items);
+      gsap.to(items, {
+        x: 0,
+        y: 0,
+        rotation: 0,
+        scale: 1,
+        duration: 0.6,
+        ease: 'power3.out',
+        stagger: 0.04,
+        onComplete: () => {
+          gsap.set(items, { clearProps: 'transform,zIndex' });
+          items.forEach((li) => li.classList.remove('is-lifted'));
+        },
+      });
+    };
+    button?.addEventListener('click', reset);
+    return () => {
+      button?.removeEventListener('click', reset);
+      drags.forEach((d) => d.kill());
+      rail.classList.remove('is-loose');
+      if (hint) hint.hidden = true;
+      gsap.set(items, { clearProps: 'all' });
+      items.forEach((li) => li.classList.remove('is-lifted'));
+    };
+  };
+
+  // The window can change size or zoom after loading, so switch modes when it does.
+  let undo: (() => void) | undefined;
+  const apply = () => {
+    undo?.();
+    undo = phoneMQ.matches ? pile() : loose();
     ScrollTrigger.refresh();
-    return;
-  }
-  let z = 5;
-  rail.classList.add('is-loose');
-  Draggable.create(items, {
-    type: 'x,y',
-    bounds: rail.closest('section') as HTMLElement,
-    inertia: true,
-    edgeResistance: 0.65,
-    onPress() {
-      this.target.style.zIndex = String(++z);
-      this.target.classList.add('is-lifted');
-      gsap.to(this.target, { scale: 1.05, rotation: gsap.utils.random(-6, 6), duration: 0.2 });
-    },
-    onRelease() {
-      gsap.to(this.target, { scale: 1, duration: 0.35, ease: 'power2.out' });
-    },
-  });
+  };
+  if (button) button.hidden = false;
+  apply();
+  phoneMQ.addEventListener('change', apply);
 }
 
 /** E12: the three words light up one by one as you scroll. */
@@ -276,29 +328,24 @@ function zoomThrough() {
       trigger: section,
       start: 'top top',
       // phones: no pinning longer than about one and a half screens
-      end: phoneMQ.matches ? '+=150%' : '+=420%',
+      end: phoneMQ.matches ? '+=170%' : '+=430%', // same scroll per step as before the photos
       scrub: 0.8,
       pin: true,
       invalidateOnRefresh: true,
     },
   });
-  // First the words: they grow, then one heavy stroke fills the screen with navy.
-  tl.to(text, { scale: 1.2, duration: 0.5, ease: 'none' })
-    .to(
-      text,
-      {
-        scale: 90,
-        x: () => innerWidth / 2 - (stem.getBoundingClientRect().left + stem.offsetWidth / 2),
-        y: () => innerHeight / 2 - (stem.getBoundingClientRect().top + stem.offsetHeight * 0.62),
-        duration: 1.8,
-        ease: 'power3.in',
-      },
-      0.5,
-    )
-    .to(section, { backgroundColor: '#1f2d4d', duration: 0.35 }, 1.95)
-    .to(text, { autoAlpha: 0, duration: 0.25 }, 2.15);
+  // First the words: one slow, building dive into a heavy stroke until the screen is navy.
+  tl.to(text, {
+    scale: 90,
+    x: () => innerWidth / 2 - (stem.getBoundingClientRect().left + stem.offsetWidth / 2),
+    y: () => innerHeight / 2 - (stem.getBoundingClientRect().top + stem.offsetHeight * 0.62),
+    duration: 3,
+    ease: 'power3.in',
+  })
+    .to(section, { backgroundColor: '#1f2d4d', duration: 0.4 }, 2.6)
+    .to(text, { autoAlpha: 0, duration: 0.3 }, 2.8);
   // Then, inside the navy, the photos come out of the distance one after another and sweep past.
-  const first = 2.3;
+  const first = 3;
   photos.forEach((photo, i) => {
     const [lx, ly] = lanes[i % lanes.length]!;
     const at = first + i * 0.7;
