@@ -8,7 +8,7 @@ import { setScrollWeight } from './scroll';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
-const SOFT = 'blur(16px) brightness(1.25)';
+const SOFT = 'blur(22px) brightness(1.3)';
 const SHARP = 'blur(0px) brightness(1)';
 
 /** E3: a photo arrives huge, soft and tilted, then settles and focuses. */
@@ -16,11 +16,21 @@ export function flyIn(selector: string, tilt = -4) {
   // never hidden: this is usually the biggest picture on the screen, so it paints at once
   const el = qs(selector);
   if (!el || reducedMotion) return () => {};
-  gsap.set(el, { scale: 1.45, rotation: tilt, filter: SOFT, transformOrigin: '50% 60%' });
-  return () =>
-    gsap
-      .timeline({ onComplete: () => gsap.set(el, { clearProps: 'filter,transform' }) })
-      .to(el, { scale: 1, rotation: 0, filter: SHARP, duration: 1.5, ease: 'expo.out' }, 0);
+  gsap.set(el, { scale: 1.5, rotation: tilt, filter: SOFT, transformOrigin: '50% 55%' });
+  return () => {
+    // wait for the picture itself, or the focus pull is spent on an empty box (but never for long)
+    const img = el.querySelector('img');
+    void Promise.race([img?.decode().catch(() => {}), new Promise((r) => setTimeout(r, 1500))]).then(() =>
+      gsap.to(el, {
+        scale: 1,
+        rotation: 0,
+        filter: SHARP,
+        duration: 2.4,
+        ease: 'power3.out',
+        onComplete: () => void gsap.set(el, { clearProps: 'filter,transform' }),
+      }),
+    );
+  };
 }
 
 /** Headline lines rise one after another. */
@@ -51,17 +61,33 @@ export function riseLines(selector: string) {
   };
 }
 
-/** E2: the giant headline shrinks away as the page moves on. */
+/**
+ * E2: the giant headline shrinks as the page moves on. On wide screens the opening holds while it does,
+ * and the photograph behind pushes in; on phones it simply shrinks on its way out.
+ */
 function heroShrink() {
   const h = qs('[data-shrink]');
-  if (!h) return;
-  gsap.to(h, {
-    scale: 0.55,
-    autoAlpha: 0.15,
-    transformOrigin: '0% 100%',
-    ease: 'none',
-    scrollTrigger: { trigger: h, start: 'top 15%', end: '+=520', scrub: 0.6 },
-  });
+  const hero = h?.closest('section');
+  if (!h || !hero) return;
+  const from = { scale: 1, transformOrigin: '0% 100%' };
+  if (phoneMQ.matches || hero.classList.contains('bare')) {
+    gsap.fromTo(h, from, {
+      scale: 0.6,
+      ease: 'none',
+      immediateRender: false,
+      scrollTrigger: { start: 0, end: 420, scrub: 0.6 },
+    });
+    return;
+  }
+  const faded = qsa(':scope > .kicker, :scope > .aside', hero);
+  gsap
+    .timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: hero, start: 'top top', end: '+=80%', pin: true, scrub: 0.6 },
+    })
+    .fromTo(h, from, { scale: 0.42 }, 0)
+    .fromTo(faded, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.4, immediateRender: false }, 0)
+    .fromTo(qs('[data-fly] img', hero), { scale: 1 }, { scale: 1.16 }, 0);
 }
 
 /** E4: endless sideways band; slows to a stop under the pointer. */
@@ -412,8 +438,10 @@ export async function homeEffects() {
   const headline = riseLines('[data-shrink]');
   void runIntro().then(() => {
     photo();
-    void headline().then(heroShrink);
+    // the picture gets a moment to itself before the words arrive
+    setTimeout(() => void headline(), 500);
   });
+  heroShrink(); // first, so the sections below are measured after its pin
   marquee();
   tilted();
   initCarousel();
@@ -595,7 +623,6 @@ function filmCards() {
 export async function pageEffects() {
   if (reducedMotion) return;
   tilted();
-  heroShrink();
   filmCards();
   zoomThrough();
   if (qs('[data-develop]')) {

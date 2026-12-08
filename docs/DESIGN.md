@@ -96,7 +96,7 @@ Libraries: GSAP (ScrollTrigger, Flip, SplitText, Draggable, Inertia), Lenis; Mat
 | Code | Effect | Source | Technique |
 |---|---|---|---|
 | E1 | Shutter intro | demo | Focal-plane slats + single ≤30% flash, once per session |
-| E2 | Hero shrink | smartthings | Giant Bodoni headline scales down (scrub) as next band rises |
+| E2 | Hero shrink | smartthings | Giant Bodoni headline scales down (scrub). Wide screens: the opening holds (pin, 80% of a screen) while the headline shrinks to 0.42 and the photo pushes in; phones: it shrinks as it scrolls away |
 | E3 | Focus fly-in | jax | Photo enters huge + blurred in foreground → shrinks, rotates ±4°, sharpens over headline |
 | E4 | Event marquee | jax | Infinite sideways "Weddings · Haldi · Mehendi · Sangeet · Reception" with circular photos; pause on hover |
 | E5 | Tilted section entry | jax | Section enters rotated 2–3°, straightens as it covers the previous one |

@@ -321,6 +321,8 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   /* ---------- Opening: words then photo on phones, words on the photo on wide screens ---------- */
   .opening {
     padding: 28px 0 var(--section);
+    /* the arriving photograph stays inside the opening */
+    overflow: clip;
   }
   .kicker {
     padding: 0 var(--pad);
