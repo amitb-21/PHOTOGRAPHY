@@ -4,7 +4,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { qs, qsa, phoneMQ, reducedMotion } from './lib';
-import { initScroll } from './scroll';
+import { initScroll, setScrollWeight } from './scroll';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -410,6 +410,91 @@ export async function homeEffects() {
   setTimeout(refresh, 800);
 }
 
+/** Photos fall in from above, turning, and settle into place; scrolling back lifts them away. */
+function drop() {
+  qsa('[data-drop]').forEach((el, i) => {
+    const turn = i % 2 ? -1 : 1;
+    gsap.fromTo(
+      el,
+      {
+        y: () => -innerHeight * 0.6,
+        rotation: turn * (phoneMQ.matches ? 40 : 100),
+        scale: 0.7,
+        autoAlpha: 0,
+      },
+      {
+        y: 0,
+        rotation: 0,
+        scale: 1,
+        autoAlpha: 1,
+        ease: 'power2.out',
+        // measured on the holder, which does not move
+        scrollTrigger: {
+          trigger: el.parentElement,
+          start: 'top 95%',
+          end: 'top 35%',
+          scrub: 1,
+          invalidateOnRefresh: true,
+        },
+      },
+    );
+  });
+}
+
+/** One pinned stage: each phase of the wedding swings out as the next swings in. */
+function phaseStage() {
+  const section = qs('[data-phases]');
+  if (!section) return;
+  const items = qsa('[data-phase]', section);
+  section.classList.add('is-stage');
+  gsap.set(items.slice(1), { autoAlpha: 0 });
+  const tl = gsap.timeline({
+    scrollTrigger: {
+      trigger: section,
+      start: 'top top',
+      end: phoneMQ.matches ? '+=150%' : '+=320%',
+      scrub: 0.8,
+      pin: true,
+    },
+  });
+  const side = () => (phoneMQ.matches ? 70 : 45); // percent of the width
+  items.slice(1).forEach((next, i) => {
+    const at = i * 1.4 + 0.4; // a short rest on each phase
+    tl.to(
+      items[i]!,
+      { xPercent: () => -side(), rotation: -14, scale: 0.8, autoAlpha: 0, duration: 1, ease: 'power2.in' },
+      at,
+    ).fromTo(
+      next,
+      { xPercent: () => side(), rotation: 14, scale: 0.8, autoAlpha: 0 },
+      {
+        xPercent: 0,
+        rotation: 0,
+        scale: 1,
+        autoAlpha: 1,
+        duration: 1,
+        ease: 'power2.out',
+        immediateRender: false,
+      },
+      at + 0.7, // the old one is nearly gone before the next lands
+    );
+  });
+  tl.to({}, { duration: 0.4 });
+}
+
+/** A touch more weight (5%) where there is something to take in. */
+function slowDown() {
+  qsa('[data-slow]').forEach((el) =>
+    ScrollTrigger.create({
+      trigger: el,
+      start: 'top 40%',
+      end: () =>
+        `+=${el.parentElement?.classList.contains('pin-spacer') ? el.parentElement.offsetHeight : el.offsetHeight}`,
+      onToggle: (self) => setScrollWeight(self.isActive ? 0.95 : 1),
+    }),
+  );
+}
+
 export async function storyEffects() {
   if (reducedMotion) return;
   initScroll();
@@ -420,5 +505,13 @@ export async function storyEffects() {
   void title();
   initDarkroom({ selector: '[data-develop]', parallax: false });
   tilted();
-  window.addEventListener('load', () => ScrollTrigger.refresh());
+  drop();
+  phaseStage();
+  slowDown();
+  const refresh = () => {
+    ScrollTrigger.sort();
+    ScrollTrigger.refresh();
+  };
+  window.addEventListener('load', refresh);
+  setTimeout(refresh, 800);
 }

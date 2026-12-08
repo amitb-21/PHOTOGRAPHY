@@ -32,6 +32,14 @@ const chapters: { name: string; line: string; note: string; night?: boolean; sho
     shots: [photo('mandap'), photo('road'), photo('river'), photo('aisle')],
   },
 ];
+// the wedding as it happened: one phase leaves as the next arrives
+const phases = [
+  { name: 'Haldi', when: 'Day one — morning', shot: photo('outfits') },
+  { name: 'Mehendi', when: 'Day one — evening', shot: photo('hands') },
+  { name: 'Sangeet', when: 'Day two — night', shot: photo('firstDance') },
+  { name: 'Pheras', when: 'Day three — dusk', shot: photo('road') },
+  { name: 'Reception', when: 'Day three — night', shot: photo('lights') },
+];
 const sheet = chapters.flatMap((c) => c.shots);
 const no = (n: number) => String(n).padStart(2, '0');
 const cover = photo('lights');
@@ -58,40 +66,68 @@ const cover = photo('lights');
     </section>
 
     {chapters.map((c, ci) => (
-      <section class:list={['chapter', { night: c.night }]} aria-label={c.name}>
-        <header>
-          <p class="label num">{no(ci + 1)} — Chapter</p>
-          <h2 class="h1" data-tilt>
-            <em>{c.name}</em>
-          </h2>
-        </header>
-        {spreads(c.shots).map((s) =>
-          s.kind === 'full' ? (
-            <Pic data-develop shot={s.photo} class="full" />
-          ) : s.kind === 'pair' ? (
-            <div class="pair">
-              {s.photos.map((p) => (
-                <Pic
-                  data-develop
-                  shot={p}
-                  sizes="(min-width: 900px) 46vw, 90vw"
-                  style={`--ar:${(p.width / p.height).toFixed(4)}`}
-                />
-              ))}
-            </div>
-          ) : (
-            <div class:list={['aside', s.side]}>
-              <Pic data-develop shot={s.photo} sizes="(min-width: 900px) 46vw, 88vw" />
-              <div class="words">
-                <p class="h2">
-                  <em>{c.line}</em>
-                </p>
-                <p>{c.note}</p>
+      <>
+        <section
+          class:list={['chapter', { night: c.night }]}
+          aria-label={c.name}
+          data-slow={c.night ? '' : undefined}
+        >
+          <header>
+            <p class="label num">{no(ci + 1)} — Chapter</p>
+            <h2 class="h1" data-tilt>
+              <em>{c.name}</em>
+            </h2>
+          </header>
+          {spreads(c.shots).map((s) =>
+            s.kind === 'full' ? (
+              <Pic data-develop shot={s.photo} class="full" />
+            ) : s.kind === 'pair' ? (
+              <div class="pair">
+                {s.photos.map((p) => (
+                  <Pic
+                    data-drop
+                    shot={p}
+                    sizes="(min-width: 900px) 46vw, 90vw"
+                    style={`--ar:${(p.width / p.height).toFixed(4)}`}
+                  />
+                ))}
               </div>
-            </div>
-          ),
+            ) : (
+              <div class:list={['aside', s.side]}>
+                <Pic data-drop shot={s.photo} sizes="(min-width: 900px) 46vw, 88vw" />
+                <div class="words">
+                  <p class="h2">
+                    <em>{c.line}</em>
+                  </p>
+                  <p>{c.note}</p>
+                </div>
+              </div>
+            ),
+          )}
+        </section>
+        {c.name === 'Mehendi' && (
+          <section class="phases" aria-labelledby="phases-title" data-phases data-slow>
+            <h2 id="phases-title" class="label num">
+              Three days, five celebrations
+            </h2>
+            <ol>
+              {phases.map((p, i) => (
+                <li data-phase>
+                  <Pic shot={p.shot} cover class="phase-pic" sizes="(min-width: 900px) 40vw, 80vw" />
+                  <div>
+                    <p class="label">
+                      {no(i + 1)} / {no(phases.length)} — {p.when}
+                    </p>
+                    <p class="giant">
+                      <em>{p.name}</em>
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
-      </section>
+      </>
     ))}
 
     <section class="sheet" aria-labelledby="sheet-title">
@@ -301,6 +337,84 @@ const cover = photo('lights');
     }
     .next {
       padding-left: 24%;
+    }
+  }
+
+  /* Phases: a plain list until the script turns it into a stage */
+  .phases {
+    padding: var(--section) var(--pad);
+    background: var(--navy);
+    color: var(--ivory);
+  }
+  .phases .num {
+    color: var(--champagne-d);
+  }
+  .phases ol {
+    display: grid;
+    gap: 64px;
+    margin-top: 32px;
+  }
+  .phases li {
+    display: grid;
+    gap: 20px;
+    align-content: center;
+  }
+  .phases .giant {
+    font-size: clamp(3.5rem, 9vw, 8.5rem);
+  }
+  .phases :global(.phase-pic) {
+    aspect-ratio: 4 / 5;
+    width: min(100%, 460px);
+  }
+  .phases:global(.is-stage) {
+    display: flex;
+    flex-direction: column;
+    height: 100svh;
+    padding-block: 32px;
+    overflow: hidden;
+  }
+  .phases:global(.is-stage) ol {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    margin-top: 12px;
+  }
+  .phases:global(.is-stage) li {
+    position: absolute;
+    inset: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-content: stretch;
+    justify-items: center;
+    text-align: center;
+  }
+  .phases:global(.is-stage) :global(.phase-pic) {
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    min-height: 0;
+  }
+  @media (min-width: 900px) {
+    .phases:global(.is-stage) li {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: minmax(0, 1fr);
+      align-items: center;
+      gap: var(--gutter);
+      justify-items: start;
+      text-align: left;
+    }
+    .phases:global(.is-stage) :global(.phase-pic) {
+      justify-self: end;
+    }
+  }
+  :global([data-drop]) {
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (max-width: 899px) {
+    /* room for the floating buttons under the name */
+    .phases:global(.is-stage) {
+      padding-bottom: 92px;
     }
   }
 </style>

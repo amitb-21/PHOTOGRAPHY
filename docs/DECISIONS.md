@@ -126,6 +126,7 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | Portfolio page | Masonry of story covers at their natural shape |
 | Pairs on phones | Two portraits are side by side on desktop, stacked and offset on phones |
 | Effects | Built now, ahead of their phases, for the pages that exist. Matter.js (petals) and Three.js (desktop Exhibit view) are loaded only when needed |
+| Story page extras (owner's request, 2026-12-08) | Falling, turning photos; a pinned "phases of the wedding" stage; 5% heavier mouse wheel there and on night chapters (never on touch) |
 
 ## Open (ask the user before building the affected part)
 
