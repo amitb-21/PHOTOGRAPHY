@@ -17,83 +17,147 @@ const covers = stories.flatMap((s) => (s.cover ? [s.cover] : []));
 const ask = wa || (site.email ? `mailto:${site.email}` : telUrl(site.phone));
 ---
 
-<Base site={site} title="Contact" current="contact">
-  <header class="page-head">
-    <p class="label num">Say hello</p>
-    <h1 class="giant" data-shrink>
-      Contact
-    </h1>
-  </header>
-  {hasAnything ? (
-    <dl class="contact">
-      {rows.map((r) => (
-        <div>
-          <dt class="label muted">{r.label}</dt>
-          <dd>
-            <a
-              class="more h2"
-              href={r.href}
-              target={r.external ? '_blank' : undefined}
-              rel={r.external ? 'noopener noreferrer' : undefined}
-            >
-              {r.value}
-            </a>
-          </dd>
-        </div>
-      ))}
-      {(site.address || site.mapsUrl) && (
-        <div>
-          <dt class="label muted">Studio</dt>
-          <dd>
-            {site.address && <span class="address">{site.address}</span>}
-            {site.mapsUrl && (
-              <a class="more" href={site.mapsUrl} target="_blank" rel="noopener noreferrer">
-                Open in Maps
-              </a>
-            )}
-          </dd>
+<Base site={site} title="Contact" current="contact" quietFoot>
+  <div class="table" data-envelope>
+    <div class="invite" data-invite>
+      <h1 class="giant">Contact</h1>
+      <p class="hello">
+        <em>We would love to hear about your day.</em>
+      </p>
+      {hasAnything ? (
+        <dl class="contact">
+          {rows.map((r) => (
+            <div>
+              <dt class="label muted">{r.label}</dt>
+              <dd>
+                <a
+                  class="more h2"
+                  href={r.href}
+                  target={r.external ? '_blank' : undefined}
+                  rel={r.external ? 'noopener noreferrer' : undefined}
+                >
+                  {r.value}
+                </a>
+              </dd>
+            </div>
+          ))}
+          {(site.address || site.mapsUrl) && (
+            <div>
+              <dt class="label muted">Studio</dt>
+              <dd>
+                {site.address && <span class="address">{site.address}</span>}
+                {site.mapsUrl && (
+                  <a class="more" href={site.mapsUrl} target="_blank" rel="noopener noreferrer">
+                    Open in Maps
+                  </a>
+                )}
+              </dd>
+            </div>
+          )}
+        </dl>
+      ) : (
+        <div class="empty">
+          <p>Contact details will appear here soon.</p>
         </div>
       )}
-    </dl>
-  ) : (
-    <div class="empty">
-      <p>Contact details will appear here soon.</p>
     </div>
-  )}
+    <div class="pocket" data-pocket aria-hidden="true">
+      <span class="flap" data-flap />
+    </div>
+  </div>
   {ask && <Ending photos={covers} href={ask} external={Boolean(wa)} />}
   <script>
     import { pageEffects } from '../motion/v2';
+    import { wowEffects } from '../motion/pages';
+    wowEffects();
     void pageEffects();
   </script>
 </Base>
 
 <style>
-  .contact {
-    margin: 0 var(--pad) var(--section);
-    border-top: 1px solid var(--champagne);
+  .table {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    overflow: hidden;
+    padding: clamp(32px, 6vw, 80px) 16px var(--section);
+    background: var(--navy);
+  }
+  /* the card, with a mandap arch for its top */
+  .invite {
+    position: relative;
+    z-index: 2;
+    width: min(100%, 620px);
+    padding: clamp(80px, 12vw, 130px) clamp(20px, 5vw, 56px) 48px;
+    border-radius: 999px 999px 4px 4px;
+    background: var(--bg);
+    outline: 1px solid var(--champagne);
+    outline-offset: -14px;
+    box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.6);
+    text-align: center;
+  }
+  .invite .giant {
+    font-size: clamp(3rem, 9vw, 5.5rem);
+  }
+  .hello {
+    max-width: none;
+    margin: 12px 0 24px;
+    font: 400 var(--t-lead) var(--font-display);
   }
   .contact > div {
-    display: grid;
-    gap: 4px 24px;
-    padding: 20px 0;
-    border-bottom: 1px solid var(--rule);
-    align-items: center;
+    padding: 16px 0;
+    border-top: 1px solid var(--rule);
   }
   .contact dd {
     min-width: 0;
     overflow-wrap: anywhere;
   }
   .contact .h2 {
-    font-size: clamp(1.5rem, 4vw, 3rem);
+    justify-content: center;
+    font-size: clamp(1.375rem, 3vw, 1.9rem);
     color: var(--ink);
     text-decoration: none;
   }
   .address {
     display: block;
   }
-  @media (min-width: 900px) {
-    .contact > div {
-      grid-template-columns: 220px 1fr;
-    }
+  .invite .empty {
+    padding: 0;
+  }
+  .invite .empty p {
+    margin-inline: auto;
+  }
+
+  /* the envelope only exists while it is opening */
+  .pocket {
+    display: none;
+  }
+  .table:global(.is-sealed) {
+    perspective: 1200px;
+  }
+  .table:global(.is-sealed) .pocket {
+    display: block;
+    position: absolute;
+    top: clamp(160px, 30vw, 300px);
+    width: min(94%, 700px);
+    height: min(66vw, 440px);
+    z-index: 3;
+    /* two folds running up to the middle */
+    background:
+      linear-gradient(to top right, transparent 49.8%, rgb(11 16 32 / 0.28) 50%, transparent 50.2%) left / 50%
+        100% no-repeat,
+      linear-gradient(to top left, transparent 49.8%, rgb(11 16 32 / 0.28) 50%, transparent 50.2%) right / 50%
+        100% no-repeat,
+      linear-gradient(var(--champagne-d), var(--champagne));
+    clip-path: none;
+    box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.7);
+  }
+  .flap {
+    position: absolute;
+    inset: 0 0 45%;
+    background: var(--champagne);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top;
+    filter: brightness(0.92);
   }
 </style>

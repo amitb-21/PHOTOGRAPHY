@@ -2,69 +2,84 @@
 import Base from '../layouts/Base.astro';
 import Film from '../components/Film.astro';
 import ViewSwitch from '../components/ViewSwitch.astro';
+import Reels from '../components/Reels.astro';
+import { photosOf } from '../lib/wall';
 import { api, getSite } from '../lib/site';
 
 const [site, videos, stories] = await Promise.all([getSite(), api.videos(), api.stories()]);
+const photos = await photosOf(stories, 20);
 // a film's own story cover, else the next story's
 const posterFor = (slug: string | null | undefined, i: number) =>
-  stories.find((s) => s.slug === slug)?.cover ?? stories[i % stories.length]?.cover;
+  stories.find((s) => s.slug === slug)?.cover ?? stories[(i + 1) % stories.length]?.cover;
 ---
 
-<Base site={site} title="Films" current="films">
-  <header class="page-head">
-    <p class="label num">{String(videos.length).padStart(2, '0')} — With sound</p>
-    <h1 class="giant" data-tilt>
-      Films
-    </h1>
-    <ViewSwitch current="films" />
-  </header>
-  {videos.length > 0 ? (
-    <ol class="reel">
-      {videos.map((v, i) => (
-        <li>
-          <div data-grow>
-            <Film film={v} poster={posterFor(v.storySlug, i)} />
-          </div>
-          {v.storySlug && (
-            <p>
-              <a class="more" href={`/stories/${v.storySlug}/`}>
-                See the photographs
-              </a>
-            </p>
-          )}
-        </li>
-      ))}
-    </ol>
-  ) : (
-    <div class="empty">
-      <p>Our films will appear here soon.</p>
-      <p>
-        <a class="more" href="/portfolio/">
-          Browse the photographs
-        </a>
-      </p>
+<Base site={site} title="Films" current="films" quietFoot>
+  <div class="cinema">
+    <Reels photos={photos} title="Films" />
+    <div class="switcher">
+      <ViewSwitch current="films" />
     </div>
-  )}
+    {videos.length > 0 ? (
+      <ol class="reel">
+        {videos.map((v, i) => (
+          <li>
+            <div data-grow>
+              <Film film={v} poster={posterFor(v.storySlug, i)} />
+            </div>
+            {v.storySlug && (
+              <p>
+                <a class="more" href={`/stories/${v.storySlug}/`}>
+                  See the photographs
+                </a>
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <div class="empty">
+        <p>Our films will appear here soon.</p>
+        <p>
+          <a class="more" href="/portfolio/">
+            Browse the photographs
+          </a>
+        </p>
+      </div>
+    )}
+  </div>
   <script>
     import '../lib/embed';
     import { pageEffects } from '../motion/v2';
+    import { wowEffects } from '../motion/pages';
+    wowEffects();
     void pageEffects();
   </script>
 </Base>
 
 <style>
+  /* dark in both themes, like a screening room */
+  .cinema {
+    color-scheme: dark;
+    background: var(--midnight);
+    color: var(--ivory);
+  }
+  .switcher {
+    display: grid;
+    justify-items: center;
+  }
   .reel {
     display: grid;
     gap: clamp(64px, 10vw, 140px);
-    padding: 24px var(--pad) var(--section);
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 48px var(--pad) var(--section);
+    text-align: center;
   }
-  @media (min-width: 900px) {
-    .reel li:nth-child(odd) {
-      width: 82%;
-    }
-    .reel li:nth-child(even) {
-      width: 70%;
-      margin-left: auto;
-    }
+  .cinema .empty {
+    padding-top: 48px;
+    text-align: center;
+  }
+  .cinema .empty p {
+    margin-inline: auto;
   }
 </style>

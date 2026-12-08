@@ -3,22 +3,22 @@ import Base from '../../layouts/Base.astro';
 import CategoryNav from '../../components/CategoryNav.astro';
 import ViewSwitch from '../../components/ViewSwitch.astro';
 import StoryCard from '../../components/StoryCard.astro';
+import PhotoWall from '../../components/PhotoWall.astro';
+import { photosOf } from '../../lib/wall';
 import { api, getSite } from '../../lib/site';
 
 const [site, categories, stories] = await Promise.all([getSite(), api.categories(), api.stories()]);
+const photos = await photosOf(stories);
 ---
 
-<Base site={site} title="Portfolio" current="portfolio">
-  <header class="page-head">
-    <p class="label num">{String(stories.length).padStart(2, '0')} — Stories</p>
-    <h1 class="giant" data-tilt>
-      Portfolio
-    </h1>
+<Base site={site} title="Portfolio" current="portfolio" quietFoot>
+  <PhotoWall photos={photos} title="Portfolio" />
+  <div class="gallery-head">
     <ViewSwitch current="photos" />
     <CategoryNav categories={categories} />
-  </header>
+  </div>
   {stories.length > 0 ? (
-    <ul class="masonry">
+    <ul class="masonry hung">
       {stories.map((s, i) => (
         <li data-develop>
           <StoryCard story={s} level="h2" eager={i < 3} />
@@ -37,5 +37,7 @@ const [site, categories, stories] = await Promise.all([getSite(), api.categories
   )}
   <script>
     import '../../motion/portfolio';
+    import { wowEffects } from '../../motion/pages';
+    wowEffects();
   </script>
 </Base>

@@ -127,11 +127,13 @@ Libraries: GSAP (ScrollTrigger, Flip, SplitText, Draggable, Inertia), Lenis; Mat
 9. E12 "Plan. Shoot. Relive." → "Book your date" CTA with E13 petals.
 10. E14 zoom-through-text ending ("Your story begins here" → navy CTA) → footer.
 
-**Portfolio / category:** big numbered title; E5 tilted entries per section; E11 develop on photos; cover click = Flip transition into the story.
+**Portfolio / category:** opens on a leaning wall of the studio's photos under the title; its columns settle on load and slide with the scroll. Below, a gallery wall: framed covers with centred labels on the tinted ground; E11 develop; cover click = Flip transition into the story.
 **Story:** E3 focus fly-in for the cover; photos in asymmetric full-bleed layout with E11; chapter titles in Bodoni italic; "Exhibit view" button (E16, desktop). Between the cover and the first chapter, all the story's photos pour in from above, circle together and sweep away to the left (scroll-tied and reversible; held on screen on wide screens, passing through on phones; hidden without JavaScript or with reduced motion, as every photo appears again below). After the Mehendi chapter, one pinned stage shows the phases of the wedding, each filling the whole screen like a page of its own (wide photos on wide screens, tall on phones, cropped by focal point), each arriving from a different side (shuffled per visit), zooming in a little, then leaving to the left (the page's only pin; a plain list without JavaScript or with reduced motion). The mouse wheel is 5% heavier on that stage and on night chapters; touch scrolling is never altered.
-**Films:** E7 card growth per film; a poster from the studio's own photos; click-to-load video; optional subtle sound bars.
+**Films:** dark in both themes, like a screening room. Opens with two crossing strips of film under a projector beam, running in opposite directions with the scroll. Then E7 card growth per film; a poster from the studio's own photos; click-to-load video; optional subtle sound bars.
 **Packages:** E8 line-draw list per package; prices in mono; estimator with counting price; booking confirmation with E13 petals.
-**About / contact:** E2 shrink headline; E14 ending on contact.
+**About:** a lens opens from a small circle until the studio photo fills the screen (one pin), then the text reads as a signed letter with a drop capital.
+**Contact:** an envelope opens and the details rise out of it as an invitation card with a mandap-arch top, with falling petals (E13); then the E14 ending.
+These four pages leave out the footer's large invitation, so each ends in its own way. Without JavaScript or with reduced motion each opening shows its finished state.
 
 ## 6a. Studio feature pages (booking, payments, customer)
 

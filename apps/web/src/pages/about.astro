@@ -7,67 +7,114 @@ import { paragraphs } from '../lib/view';
 const site = await getSite();
 const body = paragraphs(site.aboutBody);
 const photo = site.aboutPhoto;
+const title = site.aboutTitle || `About ${site.studioName}`;
 ---
 
-<Base site={site} title="About" current="about">
-  <header class="page-head">
-    <p class="label num">The studio</p>
-    <h1 class="giant" data-shrink>
-      {site.aboutTitle || `About ${site.studioName}`}
-    </h1>
-  </header>
-  <div class:list={['about', { solo: !photo }]}>
+<Base site={site} title="About" current="about" quietFoot>
+  <div class:list={['lens', { plain: !photo }]} data-lens={photo ? '' : undefined}>
     {photo && (
-      <Pic
-        photo={photo}
-        alt={photo.alt || `${site.studioName} at work`}
-        data-develop
-        sizes="(min-width: 900px) 46vw, 100vw"
-        eager
-      />
+      <div class="view" data-lens-view>
+        <Pic photo={photo} alt={photo.alt || `${site.studioName} at work`} cover sizes="100vw" eager />
+      </div>
     )}
-    <div class="text">
-      {body.length > 0 ? (
-        body.map((p) => <p class="lead">{p}</p>)
-      ) : (
-        <p class="lead">We are still writing this page. Message us and ask anything.</p>
-      )}
-      <p>
-        <a class="pill" href="/contact/">
-          Contact the studio
-        </a>
-      </p>
-    </div>
+    {photo && <span class="ring" data-lens-ring aria-hidden="true" />}
+    <h1 class="h1">{title}</h1>
+  </div>
+  <div class="letter">
+    {body.length > 0 ? (
+      body.map((p) => <p>{p}</p>)
+    ) : (
+      <p>We are still writing this page. Message us and ask anything.</p>
+    )}
+    <p class="sign">
+      <em>{site.studioName}</em>
+    </p>
+    <a class="pill" href="/contact/">
+      Contact the studio
+    </a>
   </div>
   <script>
-    import { pageEffects } from '../motion/v2';
-    void pageEffects();
+    import { wowEffects } from '../motion/pages';
+    wowEffects();
   </script>
 </Base>
 
 <style>
-  .about {
+  .lens {
+    position: relative;
     display: grid;
-    gap: 48px;
-    padding: 0 var(--pad) var(--section);
-  }
-  .text {
-    display: grid;
-    gap: 24px;
+    justify-items: center;
     align-content: start;
+    height: 100svh;
+    overflow: hidden;
+    background: var(--midnight);
+    color: var(--ivory);
+    text-align: center;
   }
-  .lead {
+  .lens.plain {
+    height: 50svh;
+    align-content: center;
+  }
+  .view {
+    position: absolute;
+    inset: 0;
+  }
+  .view :global(.pic),
+  .view :global(img) {
+    width: 100%;
+    height: 100%;
+  }
+  /* keeps the title readable over any photograph */
+  .lens:not(.plain)::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 60%;
+    background: linear-gradient(rgb(11 16 32 / 0.85), transparent);
+    pointer-events: none;
+  }
+  h1 {
+    position: relative;
+    z-index: 2;
+    padding: clamp(32px, 7vh, 88px) var(--pad) 0;
+    max-width: 18ch;
+  }
+  .ring {
+    display: none;
+  }
+  .lens:global(.is-lens) .ring {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: 56%;
+    width: 44vmax;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border: 1px solid var(--champagne-d);
+    border-radius: 50%;
+    outline: 1px solid rgb(212 188 138 / 0.4);
+    outline-offset: 14px;
+  }
+  .letter {
+    display: grid;
+    justify-items: start;
+    gap: 28px;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: var(--section) var(--pad);
+    font: 400 clamp(1.25rem, 2vw, 1.6rem) / 1.6 var(--font-display);
+  }
+  .letter p {
     white-space: pre-line;
   }
-  @media (min-width: 900px) {
-    .about {
-      grid-template-columns: 6fr 5fr;
-      gap: 8%;
-      align-items: end;
-    }
-    .about.solo {
-      grid-template-columns: 1fr;
-      padding-left: 24%;
-    }
+  .letter > p:first-child::first-letter {
+    float: left;
+    padding-right: 0.12em;
+    font-size: 3.6em;
+    line-height: 0.9;
+    color: var(--accent);
+  }
+  .sign {
+    justify-self: end;
+    font-size: 1.4em;
   }
 </style>

@@ -1,0 +1,69 @@
+---
+// Portfolio opening: a leaning wall of the studio's photos that slides as you scroll. Decoration only;
+// every story is listed properly below.
+import type { PublicPhoto } from '@studio/shared';
+import { rowsOf } from '../lib/wall';
+import Pic from './Pic.astro';
+
+const { photos, title } = Astro.props as { photos: PublicPhoto[]; title: string };
+const columns = rowsOf(photos, 5, 5);
+---
+
+<div class:list={['wall', { bare: columns.length === 0 }]} data-wall>
+  <div class="plane" aria-hidden="true">
+    {columns.map((column) => (
+      <div class="column" data-wall-column>
+        {column.map((p) => (
+          <Pic photo={p} alt="" cover ratio="3 / 4" sizes="22vw" />
+        ))}
+      </div>
+    ))}
+  </div>
+  <h1 class="giant">{title}</h1>
+</div>
+
+<style>
+  .wall {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: min(86svh, 820px);
+    overflow: hidden;
+    background: var(--midnight);
+    color: var(--ivory);
+    text-align: center;
+  }
+  .wall.bare {
+    height: 44svh;
+  }
+  .plane {
+    position: absolute;
+    inset: -40% -12%;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+    transform: perspective(1400px) rotateX(24deg) rotateZ(-12deg);
+  }
+  .column {
+    display: grid;
+    gap: 14px;
+    align-content: center;
+  }
+  .wall::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgb(11 16 32 / 0.82), rgb(11 16 32 / 0.35) 75%);
+  }
+  .giant {
+    position: relative;
+    z-index: 1;
+    padding: 0 var(--pad);
+    max-width: 100%;
+  }
+  @media (max-width: 599px) {
+    .plane {
+      inset: -20% -45%;
+    }
+  }
+</style>

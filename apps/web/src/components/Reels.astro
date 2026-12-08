@@ -1,0 +1,85 @@
+---
+// Films opening: two crossing strips of film that run as you scroll. Decoration only.
+import type { PublicPhoto } from '@studio/shared';
+import { rowsOf } from '../lib/wall';
+import Pic from './Pic.astro';
+
+const { photos, title } = Astro.props as { photos: PublicPhoto[]; title: string };
+const strips = rowsOf(photos, 2, 10);
+---
+
+<div class="reels" data-reels>
+  <h1 class="giant">{title}</h1>
+  {strips.map((strip, i) => (
+    <div class:list={['strip', i ? 'strip--back' : 'strip--front']} aria-hidden="true">
+      <div class="frames" data-reel>
+        {strip.map((p) => (
+          <Pic photo={p} alt="" cover ratio="3 / 2" sizes="260px" />
+        ))}
+      </div>
+    </div>
+  ))}
+</div>
+
+<style>
+  .reels {
+    position: relative;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    height: min(88svh, 780px);
+    overflow: hidden;
+    padding-top: clamp(40px, 8vh, 96px);
+    /* the projector's beam */
+    background:
+      conic-gradient(
+        from 160deg at 50% -10%,
+        transparent 0deg,
+        rgb(236 231 221 / 0.16) 20deg,
+        transparent 40deg
+      ),
+      var(--midnight);
+  }
+  .strip {
+    position: absolute;
+    left: -10%;
+    width: 120%;
+    padding: 22px 0;
+    background: #000;
+    box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.8);
+  }
+  .strip::before,
+  .strip::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 10px;
+    background: repeating-linear-gradient(90deg, var(--ivory) 0 12px, transparent 12px 28px);
+    opacity: 0.75;
+  }
+  .strip::before {
+    top: 6px;
+  }
+  .strip::after {
+    bottom: 6px;
+  }
+  .strip--front {
+    bottom: 14%;
+    z-index: 2;
+    transform: rotate(-6deg);
+  }
+  .strip--back {
+    bottom: 20%;
+    transform: rotate(7deg);
+    opacity: 0.6;
+  }
+  .frames {
+    display: flex;
+    gap: 10px;
+    width: max-content;
+  }
+  .frames :global(.pic) {
+    width: clamp(170px, 20vw, 280px);
+  }
+</style>

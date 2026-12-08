@@ -18,8 +18,10 @@ interface Props {
   preload?: { src: string; srcset: string; sizes: string };
   /** Shutter intro on this page (the page script must run it). */
   intro?: boolean;
+  /** Leave the footer's big invitation to pages that don't end in their own way. */
+  quietFoot?: boolean;
 }
-const { site, title, description, current, preload, intro } = Astro.props;
+const { site, title, description, current, preload, intro, quietFoot } = Astro.props;
 const pageTitle = title ? `${title} — ${site.studioName}` : site.studioName;
 const desc = description || site.tagline;
 ---
@@ -65,7 +67,7 @@ const desc = description || site.tagline;
     <main id="main">
       <slot />
     </main>
-    <Footer site={site} />
+    <Footer site={site} quiet={quietFoot} />
     <ContactButtons site={site} />
     <script>
       import '../motion/site';

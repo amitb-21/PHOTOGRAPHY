@@ -392,6 +392,14 @@ em {
   text-decoration: none;
   overflow-wrap: anywhere;
 }
+.foot.quiet {
+  padding-top: 48px;
+}
+.foot.quiet .foot__cols {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
 .foot__legal {
   margin-top: 32px;
   max-width: none;
@@ -483,6 +491,40 @@ em {
 .masonry li {
   break-inside: avoid;
   margin-bottom: 48px;
+}
+
+/* Portfolio: framed covers with centred gallery labels, on a tinted wall */
+.gallery-head {
+  display: grid;
+  justify-items: center;
+  padding: 40px var(--pad) 8px;
+  background: var(--tint);
+  text-align: center;
+}
+.gallery-head .switch {
+  margin-top: 0;
+}
+.gallery-head .cat-nav ul {
+  justify-content: center;
+}
+.masonry.hung {
+  background: var(--tint);
+}
+.hung .story-card {
+  text-align: center;
+}
+.hung .story-card__frame {
+  padding: 14px;
+  background: var(--paper);
+  box-shadow: 0 24px 40px -24px rgb(11 16 32 / 0.55);
+}
+.gallery-head ~ .empty {
+  padding-top: 48px;
+  text-align: center;
+  background: var(--tint);
+}
+.gallery-head ~ .empty p {
+  margin-inline: auto;
 }
 
 /* Photos / Films switch and category links */
