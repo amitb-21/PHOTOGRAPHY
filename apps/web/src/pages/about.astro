@@ -53,7 +53,8 @@ const y = within(photo?.focalY ?? 0.35, 0.36, 0.46);
     display: grid;
     justify-items: center;
     align-content: end;
-    height: 100svh;
+    /* the whole stage, title included, fits under the header on first view */
+    height: calc(100svh - 118px);
     overflow: hidden;
     background: var(--midnight);
     color: var(--ivory);
@@ -62,6 +63,11 @@ const y = within(photo?.focalY ?? 0.35, 0.36, 0.46);
   .lens.plain {
     height: 50svh;
     align-content: center;
+  }
+  @media (min-width: 900px) {
+    .lens {
+      height: calc(100svh - 74px);
+    }
   }
   .view {
     position: absolute;

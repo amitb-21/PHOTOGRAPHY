@@ -213,7 +213,12 @@ await call('POST', '/videos', {
   },
 });
 
-const aboutPhotoId = await addPhoto(null, 9, 'Placeholder studio photograph');
+// with your own test pictures, a landscape with people reads better here than the ninth file
+const aboutPick = own.findIndex((file) => file.includes('vidit'));
+const aboutPhotoId = await addPhoto(null, aboutPick < 0 ? 9 : aboutPick + 1, 'Placeholder studio photograph');
+if (aboutPick >= 0) {
+  await call('PUT', `/photos/${aboutPhotoId}`, { json: { alt: 'Placeholder studio photograph', focalX: 0.5, focalY: 0.45 } });
+}
 await call('PUT', '/settings', {
   json: {
     studioName: 'Aarambh Studio',
