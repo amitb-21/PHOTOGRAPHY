@@ -30,7 +30,9 @@ export function initCursor() {
   const update = () => {
     raf = 0;
     if (mx < 0) return;
-    const host = document.elementFromPoint(mx, my)?.closest<HTMLElement>('[data-cursor]');
+    const under = document.elementFromPoint(mx, my);
+    // a playing film swallows the mouse, so the frame would stay stuck on top of it
+    const host = under?.tagName === 'IFRAME' ? null : under?.closest<HTMLElement>('[data-cursor]');
     const lbOpen = document.querySelector('.lb:not([hidden])');
     if (host && !lbOpen) setShown(true, host.dataset.cursor);
     else setShown(false);
@@ -51,6 +53,8 @@ export function initCursor() {
     },
     { passive: true },
   );
+  // pressing Play swaps the picture for the player under a mouse that has not moved
+  document.addEventListener('click', () => requestAnimationFrame(update));
   document.addEventListener('pointerleave', () => {
     mx = -1;
     setShown(false);

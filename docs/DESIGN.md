@@ -101,7 +101,7 @@ Libraries: GSAP (ScrollTrigger, Flip, SplitText, Draggable, Inertia), Lenis; Mat
 | E4 | Event marquee | jax | Infinite sideways "Weddings · Haldi · Mehendi · Sangeet · Reception" with circular photos; follows the scroll direction; pause on hover; stands still and wrapped without motion |
 | E5 | Tilted section entry | jax | Section enters rotated 2–3°, straightens as it covers the previous one |
 | E6 | Arc carousel | Adolfsson | CSS 3D looping arc; swipe row on phones |
-| E7 | Highlight film | jax | Rounded video card grows to full screen (scrub), "Keep scrolling" hint |
+| E7 | Highlight film | jax | Rounded video card grows to full screen (scrub); wide screens hold it there a moment with a "Keep scrolling" hint |
 | E8 | Line-draw list | smartthings | Numbered rows; hairline scaleX 0→1, details fade up |
 | E9 | Arch reveal | jax | Arch-masked photo; mask opens upward on scroll |
 | E10 | Prints table | Meech213 | Draggable prints with date-stamps, inertia throw; tap-spread on phones |

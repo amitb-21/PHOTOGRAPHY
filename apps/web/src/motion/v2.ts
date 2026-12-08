@@ -160,24 +160,31 @@ function tilted() {
   turn('[data-tilt]', phoneMQ.matches ? 7 : 9, 'top 30%');
 }
 
-/** E7: the film opens from a rounded card to the whole screen. */
+/** E7: the film opens from a rounded card to the whole screen, then rests there a moment. */
 function filmGrow() {
   const section = qs('[data-film]');
   const screen = qs('[data-film-screen]');
   if (!section || !screen) return;
   section.classList.add('is-grow');
   const phone = phoneMQ.matches;
-  gsap.fromTo(
+  const tl = gsap.timeline({
+    scrollTrigger: phone
+      ? { trigger: section, start: 'top 80%', end: 'top 10%', scrub: 0.6 }
+      : { trigger: section, start: 'top top', end: '+=160%', scrub: 0.8, pin: true },
+  });
+  tl.fromTo(
     screen,
     { clipPath: phone ? 'inset(10% 7% 10% 7% round 20px)' : 'inset(18% 22% 18% 22% round 20px)' },
-    {
-      clipPath: 'inset(0% 0% 0% 0% round 0px)',
-      ease: 'none',
-      scrollTrigger: phone
-        ? { trigger: section, start: 'top 80%', end: 'top 10%', scrub: 0.6 }
-        : { trigger: section, start: 'top top', end: '+=110%', scrub: 0.8, pin: true },
-    },
+    { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none', duration: 1 },
   );
+  const hint = qs('[data-film-hint]', screen);
+  // the last stretch of the pin holds the full screen
+  if (!phone && hint) {
+    tl.fromTo(hint, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.2 }, 0.95).to(
+      {},
+      { duration: 0.3 },
+    );
+  }
 }
 
 /**
