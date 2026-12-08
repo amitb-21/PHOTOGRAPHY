@@ -402,19 +402,21 @@ function zoomThrough() {
   tl.to(after, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power2.out' }, first + photos.length * 0.7 + 0.8);
 }
 
-/** E15: daylight warms toward evening. */
+/**
+ * E15: the day passes as you read. Sections name their hour (data-hour); the page takes the hour of the
+ * last one to reach mid-screen. Dusk and night also switch the text to light, so contrast always holds.
+ */
 function colourJourney() {
-  const to = qs('[data-warm]');
-  if (!to) return;
-  ScrollTrigger.create({
-    trigger: to,
-    start: 'top bottom',
-    end: 'bottom top',
-    onUpdate: ({ progress }) => {
-      document.body.style.backgroundColor =
-        progress > 0 ? `color-mix(in srgb, var(--tint) ${Math.round(progress * 100)}%, var(--bg))` : '';
-    },
-  });
+  const stops = qsa('main [data-hour]');
+  if (stops.length === 0) return;
+  document.body.classList.add('journey');
+  const read = () => {
+    const line = innerHeight * 0.6;
+    const hour = stops.filter((el) => el.getBoundingClientRect().top < line).at(-1)?.dataset.hour;
+    if (hour) document.body.dataset.hour = hour;
+    else delete document.body.dataset.hour;
+  };
+  ScrollTrigger.create({ start: 0, end: 'max', onUpdate: read, onRefresh: read });
 }
 
 const refreshSoon = () => {
@@ -442,6 +444,7 @@ export async function homeEffects() {
     setTimeout(() => void headline(), 500);
   });
   heroShrink(); // first, so the sections below are measured after its pin
+  colourJourney(); // before the ending, which reads its colours from the hour
   marquee();
   tilted();
   initCarousel();
@@ -450,7 +453,6 @@ export async function homeEffects() {
   arches();
   words();
   zoomThrough();
-  colourJourney();
   await prints();
   initPetals('[data-petals]');
   refreshSoon();

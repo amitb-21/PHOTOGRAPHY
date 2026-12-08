@@ -65,7 +65,7 @@ Rules:
 | `--marigold` | `#E8A33D` | `#E8A33D` | Celebration only: petals, film date-stamp, booking confirmed |
 | `--lightbox` | `#0A0A0B` | `#0A0A0B` | Photo viewer |
 
-- **Scroll colour journey (home):** cream → champagne-tinted cream (`#EFE6D4`) → navy → midnight, interpolated with scroll progress (like daylight to evening at a wedding).
+- **Scroll colour journey (home):** cream → golden (`#EEE2C8`) → navy → midnight, like daylight to evening at a wedding. Each section names its hour; the page fades to it (0.9 s) when the section reaches mid-screen, and from dusk on the text turns light. Not scrubbed, so text never sits on a half-way grey.
 - Bands are full-bleed solid colour (navy or midnight), never boxed.
 - Dark mode: midnight base, cream text, champagne accents; the colour journey becomes midnight → navy → midnight.
 

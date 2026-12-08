@@ -70,6 +70,27 @@ body {
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
 }
+/* E15, the home page's passing day (set by the script as you scroll) */
+body.journey {
+  transition:
+    background-color 900ms ease,
+    color 900ms ease;
+}
+body[data-hour='gold'] {
+  background: light-dark(#eee2c8, #121933);
+}
+body[data-hour='dusk'] {
+  color-scheme: dark;
+  background: var(--navy);
+}
+/* the ending arrives at night, so it dives from midnight rather than from cream */
+body.journey [data-zoom] {
+  color-scheme: dark;
+}
+body[data-hour='night'] {
+  color-scheme: dark;
+  background: var(--midnight);
+}
 h1,
 h2,
 h3,

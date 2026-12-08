@@ -115,7 +115,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   )}
 
   {shown.length > 0 ? (
-    <section class="featured" aria-labelledby="featured-title" data-warm>
+    <section class="featured" aria-labelledby="featured-title" data-hour="gold">
       <div class="heading" data-tilt>
         <p class="label num">{next()} — Featured weddings</p>
         <h2 id="featured-title" class="h1">
@@ -172,7 +172,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   )}
 
   {categories.length > 0 && (
-    <section class="band services" aria-labelledby="services-title">
+    <section class="band services" aria-labelledby="services-title" data-hour="dusk">
       <p class="label num">{next()} — What we do</p>
       <h2 id="services-title" class="h1" data-tilt>
         One studio, every day of it
@@ -196,7 +196,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   )}
 
   {arches.length > 0 && (
-    <section class="rituals" aria-labelledby="rituals-title">
+    <section class="rituals" aria-labelledby="rituals-title" data-hour="dusk">
       <p class="label num">{next()} — Every ritual</p>
       <h2 id="rituals-title" class="h1" data-tilt>
         In the order it happens
@@ -226,7 +226,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   )}
 
   {prints.length >= 3 && (
-    <section class="moments" aria-labelledby="moments-title">
+    <section class="moments" aria-labelledby="moments-title" data-hour="dusk">
       <p class="label num">{next()} — Moments</p>
       <h2 id="moments-title" class="h1" data-tilt>
         Kept as prints
@@ -265,7 +265,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   )}
 
   {testimonials.length > 0 && (
-    <section class="quotes" aria-labelledby="words-title">
+    <section class="quotes" aria-labelledby="words-title" data-hour="night">
       <h2 id="words-title" class="label num">
         In their words
       </h2>
@@ -651,6 +651,9 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   }
 
   /* ---------- Rituals (arches) ---------- */
+  :global(body.journey) .rituals {
+    background: transparent;
+  }
   .rituals {
     background: var(--tint);
     padding: var(--section) var(--pad);
