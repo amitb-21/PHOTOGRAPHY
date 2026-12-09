@@ -1,6 +1,6 @@
 import { gsap } from 'gsap';
-import { phoneMQ, reducedMotion } from '../motion/lib';
-import { lockScroll, scrollTop, unlockScroll } from '../motion/scroll';
+import { phoneMQ, reducedMotion } from '@studio/motion';
+import { lockScroll, scrollTop, unlockScroll } from '@studio/motion';
 
 const KEY = 'intro-seen';
 const SLATS = 7;

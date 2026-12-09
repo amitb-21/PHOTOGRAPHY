@@ -1,0 +1,1 @@
+ALTER TABLE `categories` ADD `cover_photo_id` text;

@@ -2,13 +2,13 @@
 // Films opening: two crossing strips of film that run as you scroll. Decoration only.
 import type { PublicPhoto } from '@studio/shared';
 import { rowsOf } from '../lib/wall';
-import Pic from './Pic.astro';
+import Pic from '@studio/ui/Pic.astro';
 
 const { photos, title } = Astro.props as { photos: PublicPhoto[]; title: string };
 const strips = rowsOf(photos, 2, 10);
 ---
 
-<div class="reels" data-reels>
+<div class="reels" data-reels data-effect="reels">
   <h1 class="giant">{title}</h1>
   {strips.map((strip, i) => (
     <div class:list={['strip', i ? 'strip--back' : 'strip--front']} aria-hidden="true">

@@ -1,0 +1,23 @@
+/* Design tokens that are not brand: type scale, spacing, theme switching. The brand colours (--bg, --ink, --accent,
+   --on-accent, --tint, --muted, --rule) and fonts (--font-display, --font-text, --font-label) come from the app. */
+:root {
+  color-scheme: light dark;
+
+  --t-giant: clamp(4.5rem, 14vw, 13rem);
+  --t-hero: clamp(3.25rem, 9vw, 9rem);
+  --t-h1: clamp(2.5rem, 6vw, 5.5rem);
+  --t-h2: clamp(2rem, 4vw, 3.5rem);
+  --t-h3: clamp(1.25rem, 2vw, 1.75rem);
+  --t-lead: clamp(1.125rem, 1.6vw, 1.5rem);
+
+  --gutter: clamp(16px, 2vw, 32px);
+  --pad: max(20px, 4vw, calc((100vw - 1240px) / 2));
+  --section: clamp(80px, 12vw, 200px);
+  --font-body: var(--font-label); /* used by the shutter intro's readouts */
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

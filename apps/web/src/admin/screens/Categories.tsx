@@ -1,14 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { MoveButtons } from '../reorder';
-import { Check, Dialog, Field, Loading, Submit, Title, useFeedback, useLoad } from '../ui';
-import { getCategories, type Category } from './Stories';
+import { Check, Dialog, Field, Loading, Submit, Title, useFeedback } from '../ui';
+import { useResource } from '../queries';
+import { CategoryPhotos } from './CategoryPhotos';
+import { getCategories, type Category } from './portfolio';
 
 export function Categories() {
   const { saved, fail, confirm } = useFeedback();
-  const { data, error, reload, setData } = useLoad(getCategories, []);
+  const { data, error, reload, setData } = useResource(['categories'], getCategories);
   const [name, setName] = useState('');
   const [editing, setEditing] = useState<Category | null>(null);
+  const [photosOf, setPhotosOf] = useState<Category | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function act(work: () => Promise<unknown>) {
@@ -70,10 +73,20 @@ export function Categories() {
                   {c.storyCount} {c.storyCount === 1 ? 'story' : 'stories'} · Edit
                 </span>
               </button>
+              <button type="button" className="btn btn--ghost a-cp__open" onClick={() => setPhotosOf(c)}>
+                Photos
+              </button>
               <MoveButtons table="categories" list={data} index={i} name={c.name} apply={setData} />
             </li>
           ))}
         </ul>
+      )}
+      {photosOf && (
+        <CategoryPhotos
+          category={data?.find((c) => c.id === photosOf.id) ?? photosOf}
+          onClose={() => setPhotosOf(null)}
+          onChanged={reload}
+        />
       )}
       {editing && (
         <Edit

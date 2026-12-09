@@ -1,0 +1,283 @@
+---
+import { formatINR } from '@studio/booking-core';
+import Base from '../layouts/Base.astro';
+import { api, getSite } from '../lib/site';
+
+const [site, data] = await Promise.all([getSite(), api.packages()]);
+const { packages, addons, travelZones, advance } = data;
+
+// packages grouped by event type, in the order the studio set them
+const groups = packages.reduce<{ slug: string; name: string; items: typeof packages }[]>((all, p) => {
+  const g = all.find((x) => x.slug === p.category.slug);
+  if (g) g.items.push(p);
+  else all.push({ slug: p.category.slug, name: p.category.name, items: [p] });
+  return all;
+}, []);
+
+const no = (n: number) => String(n).padStart(2, '0');
+const hours = (n: number) => `${n} hour${n === 1 ? '' : 's'} a day`;
+const advanceText = advance.mode === 'percent' ? `${advance.value}% of the total` : formatINR(advance.value);
+const unitText = { flat: 'once', per_hour: 'per hour, per day', per_unit: 'each', per_day: 'per event day' };
+let n = 0;
+---
+
+<Base site={site} title="Packages" current="packages" quietFoot>
+  <div class="pk">
+    <header class="head">
+      <p class="label">Packages</p>
+      <h1 class="h1">Choose how much of the day we are there for</h1>
+      <p class="lead">
+        Every package covers the first event day. More days, longer hours and add-ons are priced below, and
+        the estimate adds them up as you choose.
+      </p>
+      <p>
+        <a class="pill" href="/estimate/">
+          Estimate your day
+        </a>
+      </p>
+    </header>
+
+    {groups.length === 0 && (
+      <p class="empty">
+        Packages will appear here soon.{' '}
+        <a class="more" href="/contact/">
+          Ask us about your day
+        </a>
+      </p>
+    )}
+
+    {groups.map((g) => (
+      <section class="group" aria-labelledby={`g-${g.slug}`}>
+        <h2 id={`g-${g.slug}`} class="label">
+          {g.name}
+        </h2>
+        <ol data-draw data-effect="line-draw">
+          {g.items.map((p) => (
+            <li>
+              <span class="label num">{no(++n)}</span>
+              <h3 class="h2">{p.name}</h3>
+              <ul class="inc">
+                {p.inclusions.map((i) => (
+                  <li>{i}</li>
+                ))}
+              </ul>
+              <p class="figures">
+                <span class="from">
+                  From <b data-price={`package:${p.id}:base`}>{formatINR(p.basePrice)}</b>
+                </span>
+                <span>{hours(p.includedHours)} included</span>
+                {p.extraDayPrice > 0 && (
+                  <span>
+                    Each more day <b data-price={`package:${p.id}:day`}>{formatINR(p.extraDayPrice)}</b>
+                  </span>
+                )}
+                {p.extraHourPrice > 0 && (
+                  <span>
+                    Each extra hour <b data-price={`package:${p.id}:hour`}>{formatINR(p.extraHourPrice)}</b>
+                  </span>
+                )}
+              </p>
+              <a class="pill line" href={`/estimate/?package=${p.id}`}>
+                Estimate this package
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+
+    {addons.length > 0 && (
+      <section class="group" aria-labelledby="addons-title">
+        <h2 id="addons-title" class="label">
+          Add to any day
+        </h2>
+        <ul class="table">
+          {addons.map((a) => (
+            <li>
+              <span class="what">
+                <b>{a.name}</b>
+                {a.description && <span class="muted">{a.description}</span>}
+              </span>
+              <span class="figures">
+                <b data-price={`addon:${a.id}`}>{formatINR(a.unitPrice)}</b>{' '}
+                <small>{unitText[a.pricingType]}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {travelZones.length > 0 && (
+      <section class="group" aria-labelledby="travel-title">
+        <h2 id="travel-title" class="label">
+          Travel
+        </h2>
+        <ul class="table">
+          {travelZones.map((z) => (
+            <li>
+              <span class="what">
+                <b>{z.name}</b>
+              </span>
+              <span class="figures">{z.price === null ? 'Quoted by the studio' : formatINR(z.price)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <p class="note">
+      Dates can be booked from {data.minLeadDays} days ahead, up to {data.maxHorizonMonths} months ahead. To
+      hold your dates we ask for an advance of {advanceText}. Prices are shown in rupees and may change; the
+      estimate always shows the current price.
+    </p>
+  </div>
+  <script>
+    import { livePrices } from '../scripts/live-prices';
+    import { motion } from '../motion';
+    void livePrices();
+    motion.bind();
+  </script>
+</Base>
+
+<style>
+  .pk {
+    padding: clamp(120px, 14vw, 200px) var(--pad) var(--section);
+  }
+  .head {
+    max-width: 62rem;
+    margin-bottom: clamp(56px, 8vw, 120px);
+  }
+  .head h1 {
+    margin: 12px 0 24px;
+  }
+  .lead {
+    max-width: 38rem;
+    margin-bottom: 28px;
+    color: var(--muted);
+    font-size: var(--t-lead);
+  }
+  .group {
+    margin-top: clamp(48px, 7vw, 96px);
+  }
+  .group > .label {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  ol[data-draw] {
+    list-style: none;
+    margin: 24px 0 0;
+    padding: 0;
+  }
+  ol[data-draw] > li {
+    position: relative;
+    display: grid;
+    gap: 10px 24px;
+    padding: 32px 0;
+  }
+  ol[data-draw] > li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    background: var(--champagne-d);
+    transform: scaleX(var(--draw, 1));
+    transform-origin: left;
+  }
+  ol[data-draw] > li > .num {
+    color: var(--champagne-d);
+  }
+  .inc {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    color: var(--muted);
+  }
+  .inc li + li::before {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    margin-right: 18px;
+    vertical-align: middle;
+    border-radius: 50%;
+    background: var(--champagne);
+  }
+  .figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 0;
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .figures b {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .from {
+    color: var(--ink);
+  }
+  .from b {
+    font-size: 1.25rem;
+  }
+  .table {
+    list-style: none;
+    margin: 20px 0 0;
+    padding: 0;
+  }
+  .table > li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 24px;
+    padding: 16px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .what {
+    display: grid;
+    gap: 2px;
+  }
+  .note {
+    max-width: 44rem;
+    margin-top: clamp(56px, 8vw, 112px);
+    color: var(--muted);
+  }
+  .empty {
+    margin-top: 48px;
+  }
+  @media (min-width: 900px) {
+    ol[data-draw] > li {
+      grid-template-columns: 70px 4fr 5fr;
+      align-items: start;
+    }
+    ol[data-draw] > li > .num {
+      grid-row: 1 / span 3;
+      padding-top: 0.9rem;
+    }
+    ol[data-draw] > li > .pill {
+      grid-column: 3;
+      justify-self: start;
+    }
+    ol[data-draw] > li > .inc {
+      grid-column: 3;
+      grid-row: 1;
+      align-self: center;
+    }
+    ol[data-draw] > li > h3 {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+    ol[data-draw] > li > .figures {
+      grid-column: 3;
+    }
+  }
+</style>

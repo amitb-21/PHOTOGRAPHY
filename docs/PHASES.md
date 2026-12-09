@@ -39,16 +39,16 @@ Motion
 ## Phase 2 — Packages and availability
 
 Backend
-- [ ] Migrations: tiers, teams, packages, addons, date_blocks
-- [ ] CRUD endpoints; `GET /api/availability`; `POST /api/estimate`
-- [ ] `packages/shared/pricing.ts` + `capacity.ts` with tests
+- [x] Migrations: tiers, teams, packages, addons, date_blocks (0004, 0005)
+- [x] CRUD endpoints; `GET /api/availability`; `POST /api/estimate`; `GET /api/prices`
+- [x] `packages/shared/pricing.ts` + `capacity.ts` + `window.ts` with tests
 
 Front end
-- [ ] Packages pages; estimator; availability calendar
-- [ ] Admin: tiers, teams, packages, add-ons, date blocks
+- [x] `/packages` (E8 line-draw list, live prices); `/estimate` (reusable estimator, availability calendar)
+- [x] Admin: tiers, teams, packages, add-ons, date blocks, rules (window, advance, travel zones)
 
 Motion
-- [ ] Arc carousel on home (CSS 3D default), price count-up, card tilt
+- [x] Arc carousel on home (built earlier), price count-up on the estimate total. Card tilt not built (the packages are rows, not cards)
 
 **Done when:** a customer sees correct free dates and a correct live price for any package/add-on combination (tests pass).
 
@@ -63,6 +63,7 @@ Backend
 - [ ] Turnstile on public POSTs; WAF rate rule; Workers Rate Limiting binding per endpoint; max active holds per phone/IP
 - [ ] Cancellation requests (customer), admin approve/decline/direct cancel, slot release, refund records + refund note PDF; refund policy tiers in settings (pure `refund.ts` with tests)
 - [ ] Advance: percent or fixed, per-package override
+- [ ] **Billing adjustments (owner request 2026-12-09):** at billing the owner can change the price of a booking by hand: add a discount and make custom changes (extra charges, a different total). Each adjustment is stored on the booking with who made it, when and a reason; the customer's quote and the adjusted total are both kept; receipts show the discount. Pure function in `booking-core` with tests. Open points in DECISIONS.md #13
 
 Front end
 - [ ] `/book` flow: package → days → add-ons → details → payment method → instructions (UPI link/QR, bank details with copy)
@@ -93,6 +94,7 @@ Front end
 - [ ] SEO: meta, OG, sitemap, LocalBusiness JSON-LD, alt text audit
 - [ ] Shutter intro, prints table, shutter-wipe page transitions, viewfinder cursor
 - [ ] Lighthouse mobile pass (targets in DESIGN.md); accessibility pass; real-device testing (Android + iPhone)
+- [ ] Lint clean-up: remove the unused `eslint-disable no-empty` in `apps/web/src/components/IntroCover.astro` (warning only)
 - [ ] Privacy policy + terms pages, consent checkbox
 - [ ] Production domain, R2 custom domain, secrets; `docs/RUNBOOK.md` with backup (weekly D1 export + Time Travel) and restore steps, admin break-glass reset
 

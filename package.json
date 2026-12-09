@@ -9,12 +9,16 @@
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
     "test": "pnpm -r --if-present test",
-    "lint": "eslint . && prettier --check .",
+    "lint": "eslint . && prettier --check . && pnpm deps:check",
+    "deps:check": "depcruise apps/api/src apps/web/src packages --config .dependency-cruiser.cjs",
+    "deps:graph": "node scripts/deps-graph.mjs",
+    "map:check": "node scripts/map-check.mjs",
     "format": "prettier --write .",
     "typecheck": "pnpm -r --if-present typecheck"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "dependency-cruiser": "^18.9.1",
     "eslint": "^10.16.0",
     "eslint-plugin-astro": "^3.2.3",
     "eslint-plugin-jsx-a11y": "^6.10.2",

@@ -1,10 +1,8 @@
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { initScroll } from './scroll';
-import { initTheme } from './theme';
+import { motion } from './index';
 
-/** Every page: iris theme toggle + Lenis smooth scroll (both skip motion under prefers-reduced-motion). */
-initTheme();
-initScroll();
+/** Every page: smooth scroll and the iris theme toggle (both named in the layout's markup with data-effect). */
+motion.bind({ only: ['smooth-scroll', 'theme-toggle'] });
 
 // Cover-to-story: name only the clicked card's picture, so the browser morphs it into the story's cover
 // (cross-document view transition; browsers without it simply open the page).

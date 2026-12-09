@@ -2,7 +2,7 @@
 // E14: the words grow until one heavy stroke fills the screen with navy, then the invitation appears.
 // Without the script (or with reduced motion) only the invitation shows.
 import type { PublicPhoto } from '@studio/shared';
-import Pic from './Pic.astro';
+import Pic from '@studio/ui/Pic.astro';
 
 interface Props {
   photos: PublicPhoto[];
@@ -12,7 +12,7 @@ interface Props {
 const { photos, href, external } = Astro.props;
 ---
 
-<div class="zoom" data-zoom>
+<div class="zoom" data-zoom data-effect="zoom-through">
   <p class="giant" data-zoom-text aria-hidden="true">
     Your story
     <br />

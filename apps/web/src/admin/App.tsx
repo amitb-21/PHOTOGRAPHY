@@ -1,22 +1,32 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from './queries';
 import { flushSync } from 'react-dom';
 import { Link, Redirect, Route, Router, Switch, useLocation } from 'wouter';
-import { api, onSignedOut } from './api';
+import { useStore } from '@nanostores/react';
+import { api } from './api';
+import { $session } from './session';
 import { FeedbackProvider } from './ui';
 import { Login, ResetPassword, type Brand } from './screens/Auth';
+import { Addons } from './screens/Addons';
 import { Categories } from './screens/Categories';
+import { Dates } from './screens/Dates';
 import { Films } from './screens/Films';
 import { Account, More } from './screens/More';
+import { Packages } from './screens/Packages';
+import { Rules } from './screens/Rules';
 import { Settings } from './screens/Settings';
 import { NewStory, Stories, Story } from './screens/Stories';
+import { Teams } from './screens/Teams';
 import { Testimonials } from './screens/Testimonials';
 import { uploads } from './upload/browser';
-import { isActive, overallProgress } from './upload/queue';
+import { isActive, overallProgress } from '@studio/media';
 
 const TABS = [
   { href: '/', label: 'Stories', match: /^\/($|stories)/ },
   { href: '/categories', label: 'Categories', match: /^\/categories/ },
   { href: '/films', label: 'Films', match: /^\/films/ },
+  { href: '/packages', label: 'Packages', match: /^\/(packages|addons|teams|dates|pricing)/ },
   { href: '/more', label: 'More', match: /^\/(more|settings|testimonials|account)/ },
 ];
 
@@ -66,6 +76,11 @@ function Screens({
           <Route path="/stories/:id">{({ id }) => <Story key={id} id={id!} />}</Route>
           <Route path="/categories" component={Categories} />
           <Route path="/films" component={Films} />
+          <Route path="/packages" component={Packages} />
+          <Route path="/addons" component={Addons} />
+          <Route path="/teams" component={Teams} />
+          <Route path="/dates" component={Dates} />
+          <Route path="/pricing" component={Rules} />
           <Route path="/testimonials" component={Testimonials} />
           <Route path="/settings" component={Settings} />
           <Route path="/account">
@@ -86,16 +101,13 @@ function Screens({
 
 function Gate(brand: Brand) {
   const [location, navigate] = useLocation();
-  // undefined: still asking the server
-  const [email, setEmail] = useState<string | null | undefined>(undefined);
-  const check = () =>
-    api<{ email: string }>('GET', '/auth/me')
-      .then((me) => setEmail(me.email))
-      .catch(() => setEmail(null));
+  const session = useStore($session); // undefined: still asking the server
+  const email = session === undefined ? undefined : (session?.email ?? null);
 
   useEffect(() => {
-    void check();
-    return onSignedOut(() => setEmail(null));
+    api<{ email: string }>('GET', '/auth/me')
+      .then((me) => $session.set({ email: me.email }))
+      .catch(() => $session.set(null));
   }, []);
 
   // Closing the tab would lose queued photos.
@@ -110,7 +122,7 @@ function Gate(brand: Brand) {
   /** After the form: the dashboard opens like an iris, where the browser can do it. */
   const enter = async () => {
     const me = await api<{ email: string }>('GET', '/auth/me').catch(() => null);
-    const show = () => setEmail(me?.email ?? null);
+    const show = () => $session.set(me ? { email: me.email } : null);
     if (!me || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches)
       return show();
     const root = document.documentElement;
@@ -137,7 +149,8 @@ function Gate(brand: Brand) {
         await api('POST', '/auth/logout').catch(() => {});
         uploads.cancelAll();
         sessionStorage.clear();
-        setEmail(null);
+        queryClient.clear(); // nothing of the last session stays in memory
+        $session.set(null);
         navigate('/', { replace: true });
       }}
     />
@@ -146,10 +159,12 @@ function Gate(brand: Brand) {
 
 export default function App(brand: Brand) {
   return (
-    <Router base="/admin">
-      <FeedbackProvider>
-        <Gate {...brand} />
-      </FeedbackProvider>
-    </Router>
+    <QueryClientProvider client={queryClient}>
+      <Router base="/admin">
+        <FeedbackProvider>
+          <Gate {...brand} />
+        </FeedbackProvider>
+      </Router>
+    </QueryClientProvider>
   );
 }

@@ -1,6 +1,8 @@
 name = "studio-api"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
+# Stack traces in the Workers dashboard and `wrangler tail` point at real files and lines.
+upload_source_maps = true
 
 # Local development defaults. Production values live in [env.production] and in `wrangler secret put`.
 [vars]

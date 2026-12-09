@@ -26,8 +26,11 @@ A website + admin dashboard for one photography studio in India that shoots wedd
 - **Files:** Cloudflare R2 (photos, payment screenshots); uploads streamed through the API Worker into R2 (no signed URLs)
 - **Email:** Resend (free plan: 100/day, 3,000/month)
 - **Motion:** GSAP + ScrollTrigger (+ Flip, Draggable, SplitText; all free incl. commercial use), Lenis smooth scroll; Matter.js only for the petals and Three.js only for the desktop Exhibit view, both loaded on demand
+- **Admin server data:** TanStack Query (admin bundle only; added 2026-12-09). Public pages use no state library.
+- **Small shared client state:** nanostores, kept inside the module that owns it (media, auth, ui). No Redux, no global store.
 - **Validation:** Zod schemas shared between web and api
 - **Tests:** Vitest
+- **Module boundaries:** dependency-cruiser (`.dependency-cruiser.cjs`): modules are imported only through their `index.ts`, no circular imports
 - **Package manager:** pnpm workspaces
 
 ## Hard rules
@@ -50,8 +53,10 @@ A website + admin dashboard for one photography studio in India that shoots wedd
 - **Ask before ambiguous decisions.** If a choice is not covered in `docs/DECISIONS.md`, stop and ask. Do not pick silently.
 - **Plan before multi-file changes.** For any task touching 3+ files or a new phase: write a short plan, get approval, then build.
 - **One phase at a time.** Follow `docs/PHASES.md`. Do not start the next phase's features early.
+- **Every new file goes in `docs/PROJECT_MAP.md` in the same commit** (one line: path and purpose). `pnpm map:check` fails otherwise. Moving or deleting a file updates the map too.
 - **Keep docs true.** When a decision changes or a schema/endpoint is added, update the matching `docs/*.md` in the same change.
 - **Tests required** for: pricing/estimate calculation, capacity/availability, slot holds and expiry, receipt numbering, payment status derivation, GST calculation, `price_changed` handling, refund suggestion, reschedule swap, rate-limit responses.
+- **Pull requests (rule from 2026-12-09):** Claude may open AND merge PRs into `main` itself with `gh`, using a **merge commit (not squash)** and keeping the branch, but only when lint, unit tests and the desktop Chromium e2e are all green, and only after showing the owner the PR link and getting the reply "merge". Never push directly to `main`; always go through a PR. (`gh` lives in `C:\Program Files\GitHub CLI\gh.exe`; it may be missing from the shell PATH.)
 - **Be concise in reports.** Say what changed and what's left. No overclaiming: if something wasn't tested, say so.
 - **Migrations:** every schema change is a new migration file; never edit an applied migration.
 
@@ -72,6 +77,9 @@ pnpm --filter web laptop                  # the same stack, only for this comput
 pnpm --filter web test:quick              # site suite on desktop Chromium, reduced motion and JS off (2 workers)
 pnpm test                                 # vitest across packages
 pnpm lint && pnpm typecheck
+pnpm deps:check                           # module boundaries + circular imports (dependency-cruiser)
+pnpm deps:graph                           # rewrite docs/deps/*.md and the module table in docs/PROJECT_MAP.md
+pnpm map:check                            # every source file is in docs/PROJECT_MAP.md, graphs are current
 pnpm --filter web test:e2e                # local Worker + build + Playwright: site, admin, done-when (about 25 min)
 pnpm --filter web test:e2e admin -g upload # one suite (site | admin | done-when) with Playwright arguments
 pnpm --filter web test:e2e:report <dir>   # open apps/web/test-results/runs/<time>/<suite>/report
@@ -82,10 +90,15 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 ## Repo layout (target)
 
 ```
-/apps/web        Astro site: public pages, customer booking pages, admin (React islands)
-/apps/api        Hono Worker: routes, Drizzle schema, migrations, cron
-/packages/shared Zod schemas, types, pricing + capacity + GST logic (pure functions, tested)
-/docs            Project docs (this folder)
+/apps/web           Astro site: public pages, customer booking pages, admin (React islands)
+/apps/api           Hono Worker: src/app.ts composition root, src/modules/<feature>/ (routes, service, repository), migrations, cron
+/packages/booking-core  pure booking rules (money, dates, capacity, pricing, status machine)
+/packages/payments  PaymentMethod strategy + registry
+/packages/shared    Zod schemas shared by web and api
+/packages/media     browser photo pipeline, upload queue, focal points
+/packages/motion    effect registry bound by data-effect
+/packages/ui        design tokens, base styles, Pic, Icons
+/docs               Project docs (this folder); docs/PROJECT_MAP.md is the map
 ```
 
 ## Skills to use
@@ -100,12 +113,15 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 
 ## Current status
 
+- Refactor into a modular monolith (9 steps) done on branch `phase-2` (2026-12-09): tooling, booking-core, estimator state, payments + state machine + events, API modules, media, motion, ui, admin state, docs. Intended behaviour is unchanged; known differences: API error codes are renamed with a module prefix, `pages/design-options/*` no longer animate, and the start order of unpinned effects can differ slightly (DECISIONS.md → Refactor decisions). See docs/ARCHITECTURE.md and docs/PROJECT_MAP.md. Still to check by hand: the visual look on a laptop, phones, Firefox, Safari.
+
 - Phase 0 done (on `main`, tag `phase-0-demo`).
 - Design V2 finished and merged to `main` (tag `design-v2`, 2026-12-09). Chromium desktop suite passed (site 30, admin 19, done-when 1). Lighthouse mobile: a11y 100, best practices 100, CLS 0, LCP 2.8–3.4 s (target 2.5 s, open). Not built: Exhibit 3D view. Not tested: phone, Firefox, Safari.
 - Phase 1 built and tested **locally** on branch `phase-1`, not merged, awaiting owner review (2026-12-07). Playwright (last full run): passing apart from the known issue below, on Chrome, Firefox, WebKit, emulated Pixel 7 and iPhone 14, reduced motion and JS off, with axe on every page and admin screen. Published story appears on the locally rebuilt site in about 12 s. Lighthouse mobile (local, fonts self-hosted): performance 100, accessibility 100, best practices 100, LCP ≤ 1.2 s.
 - Not tested: real phones, live site, deployed CPU, real email. See `docs/NEEDS_OWNER_ACCOUNT.md`.
-- Phase 2 starts on branch `phase-2` after the owner approves its plan; do not build before that.
+- Phase 2 (packages, add-ons, tiers/teams, date limits, estimator, availability calendar) built on branch `phase-2`, awaiting owner review (2026-12-09). Unit tests: shared, API and web pass. Chromium desktop e2e passes for the new public pages (reduced motion and JS-off included for `/packages`) and the five new admin screens. Placeholder prices and travel zones only. Not merged; do not start Phase 3 until approved.
 
 ## Known issues
 
+- **`apps/web/src/components/IntroCover.astro` lint warning** (unused `eslint-disable no-empty` directive). Harmless; left as is, to be fixed in Phase 5 (launch polish).
 - **Desktop Firefox, test browser only so far:** "Page crashed" when a test switches to dark mode on public pages or the story editor. Not caused by parallel workers or the self-hosted fonts (same with one worker and on the commit before). The page checks and the story editor scan are `test.fixme` on Firefox. **Manual check in real Firefox before launch.**

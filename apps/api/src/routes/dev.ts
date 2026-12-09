@@ -1,6 +1,6 @@
 import { Hono, type MiddlewareHandler } from 'hono';
 import { type Env, isDev } from '../env';
-import { MAX_ITERATIONS, hashPassword } from '../lib/crypto';
+import { MAX_ITERATIONS, hashPassword } from '../modules/auth';
 import { outbox } from '../lib/email';
 
 /** Mounted only when ENV === 'development'. In any other config these paths 404 (tested). */

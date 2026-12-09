@@ -18,7 +18,7 @@ const ask = wa || (site.email ? `mailto:${site.email}` : telUrl(site.phone));
 ---
 
 <Base site={site} title="Contact" current="contact" quietFoot>
-  <div class="table" data-envelope>
+  <div class="table" data-envelope data-effect="envelope">
     <div class="invite" data-invite>
       <h1 class="giant">Contact</h1>
       <p class="hello">
@@ -67,10 +67,8 @@ const ask = wa || (site.email ? `mailto:${site.email}` : telUrl(site.phone));
   </div>
   {ask && <Ending photos={covers} href={ask} external={Boolean(wa)} />}
   <script>
-    import { pageEffects } from '../motion/v2';
-    import { wowEffects } from '../motion/pages';
-    wowEffects();
-    void pageEffects();
+    import { motion } from '../motion';
+    motion.bind();
   </script>
 </Base>
 

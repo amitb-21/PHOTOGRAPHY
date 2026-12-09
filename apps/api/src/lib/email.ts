@@ -23,3 +23,9 @@ export async function sendMail(env: Env, mail: Mail): Promise<void> {
   outbox.push(mail);
   console.log(`[mail:stub] to=${mail.to} subject=${mail.subject}\n${mail.text}`);
 }
+
+/** The port for sending email, so services can be tested without a mail server. */
+export interface Mailer {
+  send(mail: Mail): Promise<void>;
+}
+export const mailerFor = (env: Env): Mailer => ({ send: (mail) => sendMail(env, mail) });

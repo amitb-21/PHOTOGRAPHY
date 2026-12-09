@@ -96,7 +96,7 @@ describe('categories', () => {
     const s = await j(await post('/stories', { categoryId: c.id, title: 'A story' }));
     const blocked = await api('DELETE', '/categories/' + c.id);
     expect(blocked.status).toBe(409);
-    expect((await j(blocked)).error.code).toBe('category_not_empty');
+    expect((await j(blocked)).error.code).toBe('PORTFOLIO_CATEGORY_NOT_EMPTY');
     await api('DELETE', '/stories/' + s.id);
     expect((await api('DELETE', '/categories/' + c.id)).status).toBe(200);
   });

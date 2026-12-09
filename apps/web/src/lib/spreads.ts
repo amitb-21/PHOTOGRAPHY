@@ -1,4 +1,4 @@
-import { orientation } from './focal';
+import { orientation } from '@studio/media';
 
 /**
  * Story page layout. Photos keep the owner's order and are never cropped:

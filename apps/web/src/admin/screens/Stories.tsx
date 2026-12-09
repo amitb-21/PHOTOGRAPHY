@@ -4,38 +4,22 @@ import { storyInput } from '@studio/shared';
 import { api } from '../api';
 import { thumb, useSite } from '../media';
 import { MoveButtons } from '../reorder';
-import { Check, Field, Loading, Submit, Title, useDraft, useFeedback, useFocusError, useLoad } from '../ui';
+import { Check, Field, Loading, Submit, Title, useDraft, useFeedback, useFocusError } from '../ui';
+import { useResource } from '../queries';
 import { uploads } from '../upload/browser';
-import { Photos, type Photo } from './Photos';
-
-export type Category = { id: string; name: string; visible: boolean; storyCount: number };
-export type StoryRow = {
-  id: string;
-  categoryId: string;
-  title: string;
-  slug: string;
-  venue: string | null;
-  eventDate: string | null;
-  description: string | null;
-  coverPhotoId: string | null;
-  published: boolean;
-  featured: boolean;
-};
-export type StoryDetail = StoryRow & { photos: Photo[] };
-
-export const getCategories = () =>
-  api<{ categories: Category[] }>('GET', '/categories').then((r) => r.categories);
+import { Photos } from './Photos';
+import { getCategories, type Category, type Photo, type StoryDetail, type StoryRow } from './portfolio';
 
 // ---------------------------------------------------------------- list
 export function Stories() {
   const site = useSite();
-  const { data, error, reload, setData } = useLoad(async () => {
+  const { data, error, reload, setData } = useResource(['stories-screen'], async () => {
     const [categories, { stories }] = await Promise.all([
       getCategories(),
       api<{ stories: (StoryRow & { photoCount: number; thumbId: string | null })[] }>('GET', '/stories'),
     ]);
     return { categories, stories };
-  }, []);
+  });
 
   return (
     <>
@@ -158,7 +142,7 @@ function StoryFields({
     if (!name.trim()) return;
     try {
       const { id } = await api<{ id: string }>('POST', '/categories', { name: name.trim() });
-      onCategoryAdded({ id, name: name.trim(), visible: true, storyCount: 0 });
+      onCategoryAdded({ id, name: name.trim(), visible: true, storyCount: 0, coverPhotoId: null });
       set({ categoryId: id });
       setName('');
     } catch (err) {
@@ -285,7 +269,7 @@ export function NewStory() {
   const [values, set, clear] = useDraft<Values>('story:new', blank);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const { data: categories, error, reload, setData } = useLoad(getCategories, []);
+  const { data: categories, error, reload, setData } = useResource(['categories'], getCategories);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -329,13 +313,13 @@ export function NewStory() {
 }
 
 export function Story({ id }: { id: string }) {
-  const { data, error, reload, setData } = useLoad(async () => {
+  const { data, error, reload, setData } = useResource(['story', id], async () => {
     const [story, categories] = await Promise.all([
       api<StoryDetail>('GET', `/stories/${id}`),
       getCategories(),
     ]);
     return { story, categories };
-  }, [id]);
+  });
   const changePhotos = useCallback(
     (change: (photos: Photo[]) => Photo[]) =>
       setData((d) => d && { ...d, story: { ...d.story, photos: change(d.story.photos) } }),

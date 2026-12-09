@@ -147,7 +147,7 @@ describe('failures fail the build (never publish an empty site)', () => {
       createApiClient({ baseUrl: BASE, fetchFn: f429 as unknown as typeof fetch, ...fast }).site(),
     ).rejects.toThrow(/429/);
     expect(f429).toHaveBeenCalledTimes(3);
-    const f404 = vi.fn(async () => json({ error: { code: 'not_found', message: 'nope' } }, 404));
+    const f404 = vi.fn(async () => json({ error: { code: 'PORTFOLIO_NOT_FOUND', message: 'nope' } }, 404));
     await expect(
       createApiClient({ baseUrl: BASE, fetchFn: f404 as unknown as typeof fetch, ...fast }).story('gone'),
     ).rejects.toThrow(/404/);

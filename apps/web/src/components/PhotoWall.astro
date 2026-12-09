@@ -3,19 +3,27 @@
 // every story is listed properly below.
 import type { PublicPhoto } from '@studio/shared';
 import { rowsOf } from '../lib/wall';
-import Pic from './Pic.astro';
+import Pic from '@studio/ui/Pic.astro';
 
 const { photos, title } = Astro.props as { photos: PublicPhoto[]; title: string };
 // a dozen pictures are enough to fill the wall, and each one is a download
 const columns = rowsOf(photos.slice(0, 12), 5, 4);
 ---
 
-<div class:list={['wall', { bare: columns.length === 0 }]} data-wall>
+<div class:list={['wall', { bare: columns.length === 0 }]} data-wall data-effect="wall">
   <div class="plane" aria-hidden="true">
     {columns.map((column, c) => (
       <div class="column" data-wall-column>
         {column.map((p, i) => (
-          <Pic photo={p} alt="" cover ratio="3 / 4" sizes="22vw" eager={(c === 1 || c === 2) && i === 1} />
+          <Pic
+            photo={p}
+            alt=""
+            cover
+            ratio="3 / 4"
+            sizes="(max-width: 599px) 34vw, 22vw"
+            priority={(c === 1 || c === 2) && i === 1}
+            eager={c < 4 && i < 3}
+          />
         ))}
       </div>
     ))}

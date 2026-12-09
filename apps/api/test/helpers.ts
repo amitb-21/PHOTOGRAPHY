@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:test';
 import { createApp } from '../src/app';
-import { hashPassword } from '../src/lib/crypto';
+import { hashPassword } from '../src/modules/auth';
 
 export const ORIGIN = 'http://localhost:8787';
 export const app = createApp();

@@ -46,6 +46,7 @@ const desc = description || site.tagline;
         href={preload.src}
         imagesrcset={preload.srcset}
         imagesizes={preload.sizes}
+        fetchpriority="high"
       />
     )}
     <!-- Theme before first paint. Only sets an attribute, never hides content. -->
@@ -58,7 +59,7 @@ const desc = description || site.tagline;
     </script>
     <slot name="head" />
   </head>
-  <body>
+  <body data-effect="smooth-scroll">
     {intro && <IntroCover />}
     <a class="skip" href="#main">
       Skip to content

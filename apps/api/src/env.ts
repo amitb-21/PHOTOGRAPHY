@@ -1,3 +1,5 @@
+import type { DomainEvents, EventBus } from './modules/events';
+
 export interface Env {
   DB: D1Database;
   BUCKET: R2Bucket;
@@ -18,3 +20,9 @@ export interface Env {
 }
 
 export const isDev = (env: Env) => env.ENV === 'development';
+
+/** The Hono environment every route uses: bindings, plus what middleware puts on the request. */
+export type AppEnv = {
+  Bindings: Env;
+  Variables: { adminId: string; events: EventBus<DomainEvents> };
+};

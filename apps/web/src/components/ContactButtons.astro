@@ -1,6 +1,6 @@
 ---
 import { telUrl, whatsappUrl, type PublicSite } from '@studio/shared';
-import Icons from './Icons.astro';
+import Icons from '@studio/ui/Icons.astro';
 
 const { site } = Astro.props as { site: PublicSite };
 const wa = whatsappUrl(site.whatsapp, `Hi ${site.studioName}, I'd like to know more about your photography.`);

@@ -863,3 +863,132 @@ p {
     clip-path: circle(150% at 72% 62%);
   }
 }
+
+/* ---------- Packages, add-ons, teams, dates, rules (Phase 2) ---------- */
+.a-subnav {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 20px;
+  padding: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+}
+.a-subnav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--muted);
+  font: 500 0.75rem/1 var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+.a-subnav a[aria-current='page'] {
+  color: var(--ink);
+  border-bottom-color: var(--champagne-d);
+}
+.a-price {
+  font-family: var(--font-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.a-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.a-fieldset {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+.a-fieldset legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.a-preview {
+  margin: 20px 0 12px;
+  padding: 16px 18px;
+  border-top: 2px solid var(--champagne-d);
+  background: var(--surface);
+}
+.a-preview__name {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+}
+.a-preview ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.a-tier {
+  margin-top: 28px;
+}
+.a-tier__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.a-team .btn {
+  min-height: 44px;
+  margin-right: 8px;
+}
+.a-dates {
+  margin: 12px 0;
+  padding-left: 20px;
+  font-family: var(--font-label);
+}
+.a-zones {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.a-zone {
+  margin-bottom: 14px;
+  padding: 14px 14px 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.a-zone input:disabled {
+  opacity: 0.5;
+}
+
+/* ---------- Photos of a category ---------- */
+.a-cp {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.a-cp__tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+.a-cp__tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.a-cp__open {
+  min-height: 44px;
+  margin-right: 4px;
+}

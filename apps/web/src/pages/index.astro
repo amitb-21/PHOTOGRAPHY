@@ -2,10 +2,10 @@
 import { telUrl, videoEmbedUrl, whatsappUrl } from '@studio/shared';
 import Base from '../layouts/Base.astro';
 import Ending from '../components/Ending.astro';
-import Pic from '../components/Pic.astro';
+import Pic from '@studio/ui/Pic.astro';
 import StoryCard from '../components/StoryCard.astro';
 import { api, getSite } from '../lib/site';
-import { objectPosition } from '../lib/focal';
+import { objectPosition } from '@studio/media';
 import { bySlot, dateStamp, rituals } from '../lib/story';
 import { printsFrom, storyCount } from '../lib/view';
 
@@ -25,7 +25,10 @@ const lead = details.find((d) => d.cover);
 const hero = lead?.cover ? bySlot([lead.cover, ...lead.photos]) : null;
 const heroSizes = '100vw';
 
-const coverOf = (slug: string) => stories.find((s) => s.category.slug === slug && s.cover)?.cover;
+// the photo the owner chose for a category, else the cover of its first story
+const coverOf = (slug: string) =>
+  categories.find((c) => c.slug === slug)?.cover ??
+  stories.find((s) => s.category.slug === slug && s.cover)?.cover;
 const marquee = categories.flatMap((c) => {
   const cover = coverOf(c.slug);
   return cover ? [{ name: c.name, cover }] : [];
@@ -61,11 +64,16 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
 >
   <section class:list={['opening', { bare: !hero }]}>
     <p class="label kicker">Weddings and celebrations</p>
-    <h1 class="hero-type" data-shrink>
+    <h1
+      class="hero-type"
+      data-shrink
+      data-effect="rise-lines hero-shrink"
+      data-effect-options='{"rise-lines":{"delay":500}}'
+    >
       {words.join(' ')} <em>{emotional}</em>
     </h1>
     {hero && (
-      <div class="frame" data-fly>
+      <div class="frame" data-fly data-effect="fly-in" data-effect-options='{"fly-in":{"tilt":-3}}'>
         <picture>
           <source
             media="(max-width: 899px)"
@@ -101,7 +109,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
 
   {marquee.length >= 2 && (
     <div class="marquee">
-      <ul data-marquee>
+      <ul data-marquee data-effect="marquee">
         {marquee.map((m) => (
           <li>
             <span class="h2">
@@ -115,8 +123,8 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   )}
 
   {shown.length > 0 ? (
-    <section class="featured" aria-labelledby="featured-title" data-hour="gold">
-      <div class="heading" data-tilt>
+    <section class="featured" aria-labelledby="featured-title" data-hour="gold" data-effect="colour-journey">
+      <div class="heading" data-tilt data-effect="tilted">
         <p class="label num">{next()} — Featured weddings</p>
         <h2 id="featured-title" class="h1">
           The ones we still think about
@@ -125,6 +133,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
       <div
         class="carousel"
         data-carousel
+        data-effect="carousel"
         data-noun="story"
         data-cursor="Drag"
         role="region"
@@ -148,7 +157,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   )}
 
   {film && poster && (
-    <section class="film-band" aria-label="Highlight film" data-film>
+    <section class="film-band" aria-label="Highlight film" data-film data-effect="film-grow">
       <div class="screen" data-film-screen data-cursor="Play">
         <Pic photo={poster} alt="" cover />
         <a
@@ -177,10 +186,10 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   {categories.length > 0 && (
     <section class="band services" aria-labelledby="services-title" data-hour="dusk">
       <p class="label num">{next()} — What we do</p>
-      <h2 id="services-title" class="h1" data-tilt>
+      <h2 id="services-title" class="h1" data-tilt data-effect="tilted">
         One studio, every day of it
       </h2>
-      <ol data-draw>
+      <ol data-draw data-effect="line-draw">
         {categories.map((c, i) => {
           const cover = coverOf(c.slug);
           return (
@@ -201,7 +210,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   {arches.length > 0 && (
     <section class="rituals" aria-labelledby="rituals-title" data-hour="dusk">
       <p class="label num">{next()} — Every ritual</p>
-      <h2 id="rituals-title" class="h1" data-tilt>
+      <h2 id="rituals-title" class="h1" data-tilt data-effect="tilted">
         In the order it happens
       </h2>
       <ul>
@@ -210,6 +219,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
             <a href={`/stories/${a.slug}/`}>
               <Pic
                 data-arch
+                data-effect="arch-fill"
                 photo={a.photo}
                 alt=""
                 cover
@@ -231,7 +241,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
   {prints.length >= 3 && (
     <section class="moments" aria-labelledby="moments-title" data-hour="dusk">
       <p class="label num">{next()} — Moments</p>
-      <h2 id="moments-title" class="h1" data-tilt>
+      <h2 id="moments-title" class="h1" data-tilt data-effect="tilted">
         Kept as prints
       </h2>
       <button type="button" class="pill line small spread" data-prints-button hidden>
@@ -240,7 +250,7 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
       <p class="label drag-hint" data-prints-hint hidden>
         Drag any print to move it
       </p>
-      <ul class="rail" data-prints data-cursor="Drag">
+      <ul class="rail" data-prints data-effect="prints" data-cursor="Drag">
         {prints.map((p, i) => (
           <li class:list={[`p${i + 1}`, p.width > p.height ? 'wide' : 'tall']}>
             <div class="print" data-stamp={dateStamp(p.date) || undefined}>
@@ -288,8 +298,8 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
     </section>
   )}
 
-  <section class="band words" data-petals aria-label="Plan, shoot, relive">
-    <p class="giant" data-words>
+  <section class="band words" data-petals data-effect="petals" aria-label="Plan, shoot, relive">
+    <p class="giant" data-words data-effect="words">
       <span>Plan.</span>
       <span class="lit">Shoot.</span>
       <span>Relive.</span>

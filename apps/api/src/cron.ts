@@ -1,6 +1,6 @@
 import type { Env } from './env';
-import { photoKeys } from './lib/db';
-import { runPendingRebuild } from './lib/rebuild';
+import { photoKeys } from './modules/media';
+import { rebuildFromEnv } from './modules/rebuild';
 
 export const PENDING_PHOTO_TTL_MS = 24 * 3_600_000;
 export const LOGIN_FAILURE_TTL_MS = 3_600_000;
@@ -25,5 +25,5 @@ export async function housekeeping(env: Env, now = new Date()) {
 
 export async function runScheduled(cron: string, env: Env) {
   if (cron === '0 * * * *') await housekeeping(env);
-  if (cron === '*/5 * * * *') await runPendingRebuild(env);
+  if (cron === '*/5 * * * *') await rebuildFromEnv(env).runPending();
 }

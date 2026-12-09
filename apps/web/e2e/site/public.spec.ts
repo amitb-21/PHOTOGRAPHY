@@ -9,6 +9,8 @@ const PAGES = [
   { path: '/portfolio/maternity/', h1: 'Maternity' },
   { path: '/stories/anaya-and-rohan/', h1: 'Anaya and Rohan' },
   { path: '/films/', h1: 'Films' },
+  { path: '/packages/', h1: 'Choose how much of the day we are there for' },
+  { path: '/estimate/', h1: 'Work out the price of your day' },
   { path: '/about/', h1: 'About the studio' },
   { path: '/contact/', h1: 'Contact' },
   { path: '/no-such-page/', h1: "This page isn't here", status: 404 },

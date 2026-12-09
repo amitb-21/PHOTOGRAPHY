@@ -217,7 +217,9 @@ await call('POST', '/videos', {
 const aboutPick = own.findIndex((file) => file.includes('vidit'));
 const aboutPhotoId = await addPhoto(null, aboutPick < 0 ? 9 : aboutPick + 1, 'Placeholder studio photograph');
 if (aboutPick >= 0) {
-  await call('PUT', `/photos/${aboutPhotoId}`, { json: { alt: 'Placeholder studio photograph', focalX: 0.5, focalY: 0.45 } });
+  await call('PUT', `/photos/${aboutPhotoId}`, {
+    json: { alt: 'Placeholder studio photograph', focalX: 0.5, focalY: 0.45 },
+  });
 }
 await call('PUT', '/settings', {
   json: {
@@ -233,6 +235,128 @@ await call('PUT', '/settings', {
     aboutPhotoId,
     mapsUrl: 'https://maps.google.com/?q=Bhubaneswar',
   },
+});
+// Placeholder packages, teams and travel zones. Every price is a made-up figure (rupees x 100 = paise).
+const rs = (n) => n * 100;
+const premium = (await call('POST', '/tiers', { json: { name: 'Premium' } })).id;
+const standard = (await call('POST', '/tiers', { json: { name: 'Standard' } })).id;
+await call('POST', '/teams', { json: { tierId: premium, name: 'Team A' } });
+await call('POST', '/teams', { json: { tierId: standard, name: 'Team B' } });
+await call('POST', '/teams', { json: { tierId: standard, name: 'Team C' } });
+await call('PUT', '/pricing-settings', {
+  json: {
+    minLeadDays: 7,
+    maxHorizonMonths: 18,
+    travelZones: [
+      { name: 'Within the city', price: 0 },
+      { name: 'Up to 50 km', price: rs(2000) },
+      { name: 'Outstation', price: null },
+    ],
+    advanceMode: 'percent',
+    advanceValue: 25,
+  },
+});
+const pkg = {};
+for (const [cat, tier, name, base, day, hour, hours, inclusions] of [
+  [
+    'Weddings',
+    standard,
+    'Essential',
+    95000,
+    45000,
+    4000,
+    6,
+    ['One photographer', 'Edited gallery', 'Online delivery'],
+  ],
+  [
+    'Weddings',
+    premium,
+    'Signature',
+    185000,
+    90000,
+    6000,
+    8,
+    ['Two photographers', 'Edited gallery', 'Album design'],
+  ],
+  [
+    'Weddings',
+    premium,
+    'Heirloom',
+    320000,
+    150000,
+    8000,
+    10,
+    ['Two photographers', 'Cinematic film', 'Printed album'],
+  ],
+  ['Pre-wedding', standard, 'Half day', 35000, 20000, 3000, 4, ['One photographer', '30 edited photographs']],
+  ['Pre-wedding', premium, 'Full day', 60000, 35000, 4000, 8, ['Two locations', '60 edited photographs']],
+  ['Haldi and mehendi', standard, 'Ceremony', 40000, 25000, 3000, 4, ['One photographer', 'Edited gallery']],
+  ['Sangeet', standard, 'Evening', 55000, 30000, 3500, 5, ['Two photographers', 'Edited gallery']],
+  [
+    'Maternity',
+    standard,
+    'Studio session',
+    18000,
+    10000,
+    2000,
+    2,
+    ['Studio or home', '20 edited photographs'],
+  ],
+]) {
+  pkg[name] = (
+    await call('POST', '/packages', {
+      json: {
+        categoryId: category[cat],
+        tierId: tier,
+        name,
+        basePrice: rs(base),
+        extraDayPrice: rs(day),
+        extraHourPrice: rs(hour),
+        includedHours: hours,
+        inclusions,
+      },
+    })
+  ).id;
+}
+await call('POST', '/addons', {
+  json: {
+    name: 'Drone',
+    description: 'Aerial photographs of the venue',
+    pricingType: 'flat',
+    unitPrice: rs(12000),
+  },
+});
+await call('POST', '/addons', {
+  json: {
+    name: 'Second photographer',
+    description: 'For the hours you choose',
+    pricingType: 'per_hour',
+    unitPrice: rs(1200),
+  },
+});
+await call('POST', '/addons', {
+  json: {
+    name: 'Film crew',
+    description: 'A cinematographer on each event day',
+    pricingType: 'per_day',
+    unitPrice: rs(35000),
+  },
+});
+await call('POST', '/addons', {
+  json: {
+    name: 'Album pages',
+    description: 'Extra pages in the printed album',
+    pricingType: 'per_unit',
+    unitPrice: rs(1500),
+    packageIds: [pkg.Essential, pkg.Signature, pkg.Heirloom],
+  },
+});
+// Premium is closed on one date and takes one booking on another (for tests and for the calendar to show)
+await call('POST', '/date-blocks', {
+  json: { tierId: premium, date: '2027-03-05', reason: 'Studio holiday', maxBookings: null },
+});
+await call('POST', '/date-blocks', {
+  json: { tierId: standard, date: '2027-03-06', reason: 'One team away', maxBookings: 1 },
 });
 console.log(
   own.length

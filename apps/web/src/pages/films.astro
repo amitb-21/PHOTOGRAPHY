@@ -23,7 +23,7 @@ const posterFor = (slug: string | null | undefined, i: number) =>
       <ol class="reel">
         {videos.map((v, i) => (
           <li>
-            <div data-grow>
+            <div data-grow data-effect="grow-card">
               <Film film={v} poster={posterFor(v.storySlug, i)} />
             </div>
             {v.storySlug && (
@@ -49,10 +49,8 @@ const posterFor = (slug: string | null | undefined, i: number) =>
   </div>
   <script>
     import '../lib/embed';
-    import { pageEffects } from '../motion/v2';
-    import { wowEffects } from '../motion/pages';
-    wowEffects();
-    void pageEffects();
+    import { motion } from '../motion';
+    motion.bind();
   </script>
 </Base>
 

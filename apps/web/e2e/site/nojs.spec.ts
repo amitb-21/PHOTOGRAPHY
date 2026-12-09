@@ -26,6 +26,7 @@ test.describe('public pages without JavaScript', () => {
     '/portfolio/weddings/',
     '/stories/anaya-and-rohan/',
     '/films/',
+    '/packages/',
     '/about/',
     '/contact/',
   ];
@@ -40,6 +41,24 @@ test.describe('public pages without JavaScript', () => {
       }
     });
   }
+
+  test('the packages page shows every price and add-on without JavaScript', async ({ page }) => {
+    await page.goto('/packages/');
+    const essential = page.locator('ol[data-draw] > li', { hasText: 'Essential' });
+    await expect(essential).toBeVisible();
+    await expect(essential).toContainText('From ₹95,000');
+    await expect(essential).toContainText('Each more day ₹45,000');
+    await expect(page.locator('.table li', { hasText: 'Film crew' })).toContainText('₹35,000');
+    await expect(page.getByText('Quoted by the studio')).toBeVisible();
+    for (const li of await page.locator('ol[data-draw] > li').all()) await expect(li).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-prices-live', 'true');
+  });
+
+  test('the estimate page explains that it needs JavaScript and points to the prices', async ({ page }) => {
+    await page.goto('/estimate/');
+    await expect(page.locator('.nojs')).toContainText('The estimate needs JavaScript.');
+    await expect(page.locator('.nojs a').first()).toHaveAttribute('href', '/packages/');
+  });
 
   test('photos open as plain links and films link out', async ({ page }) => {
     await page.goto('/stories/anaya-and-rohan/');

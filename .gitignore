@@ -13,3 +13,7 @@ playwright-report
 dist-next
 # local test pictures for design checks, never committed
 test-photos
+
+# scratch files: never committed or linted; put them in tmp/
+*.tmp.*
+tmp/

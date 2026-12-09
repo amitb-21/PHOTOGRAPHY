@@ -1,8 +1,8 @@
 import { useState, type PointerEvent } from 'react';
-import { objectPosition } from '../../lib/focal';
+import { objectPosition } from '@studio/media';
 import { thumb, useSite } from '../media';
 import { Field } from '../ui';
-import type { Photo } from './Photos';
+import type { Photo } from './portfolio';
 
 // The shapes the public site cuts photos into (docs/DESIGN.md §9).
 const SLOTS = [

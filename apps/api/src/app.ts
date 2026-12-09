@@ -1,17 +1,50 @@
 import { Hono } from 'hono';
-import type { Env } from './env';
-import { auth } from './routes/auth';
+import type { AppEnv } from './env';
+import { ApiError, publicCache } from './lib/http';
+import { authRoutes, originCheck } from './modules/auth';
+import { createDomainBus } from './modules/events';
+import { requireAdmin } from './modules/auth';
+import { orderingRoutes } from './modules/ordering';
+import { packagesLiveRoutes, packagesPublicRoutes, packagesRoutes } from './modules/packages';
+import { portfolioPublicRoutes, portfolioRoutes } from './modules/portfolio';
+import { rebuildFromEnv, rebuildRoutes } from './modules/rebuild';
+import { studioFromEnv, studioPublicRoutes, studioRoutes } from './modules/studio';
 import { dev } from './routes/dev';
-import { adminApi } from './routes/admin';
-import { publicApi } from './routes/public';
-import { originCheck } from './lib/session';
 
+/**
+ * The composition root: the one place that knows every module. It wires what happens in a request to what
+ * should react to it (docs/ARCHITECTURE.md → Modules and events), then mounts each module's routes.
+ */
 export function createApp() {
-  const app = new Hono<{ Bindings: Env }>();
+  const app = new Hono<AppEnv>();
+
+  // What happened in a request is announced on a bus; modules listen without knowing each other.
+  app.use('*', async (c, next) => {
+    const events = createDomainBus();
+    const ctx = (() => {
+      try {
+        return c.executionCtx;
+      } catch {
+        return undefined; // no ExecutionContext (tests, scripts)
+      }
+    })();
+    events.on('site.changed', async () => {
+      await rebuildFromEnv(c.env).request(ctx ? (p) => ctx.waitUntil(p) : undefined);
+    });
+    events.on('photo.deleted', ({ photoId }) => studioFromEnv(c.env, events).forgetPhoto(photoId));
+    c.set('events', events);
+    await next();
+  });
 
   app.get('/api/health', (c) => c.json({ ok: true }));
 
-  app.route('/api/public', publicApi);
+  const pub = new Hono<AppEnv>();
+  pub.use('*', publicCache);
+  pub.route('/', studioPublicRoutes);
+  pub.route('/', portfolioPublicRoutes);
+  pub.route('/', packagesPublicRoutes);
+  app.route('/api/public', pub);
+  app.route('/api', packagesLiveRoutes);
 
   // Admin responses are never cached anywhere (registered first so even early 401/403 answers get it).
   app.use('/api/admin/*', async (c, next) => {
@@ -21,16 +54,28 @@ export function createApp() {
 
   // Origin check applies to every mutating request under /api/admin (login and reset included).
   app.use('/api/admin/*', originCheck);
-  app.route('/api/admin/auth', auth);
-  app.route('/api/admin', adminApi);
+  app.route('/api/admin/auth', authRoutes);
+  // Everything else under /api/admin needs a signed-in admin.
+  const admin = new Hono<AppEnv>();
+  admin.use('*', requireAdmin);
+  admin.route('/', portfolioRoutes);
+  admin.route('/', studioRoutes);
+  admin.route('/', orderingRoutes);
+  admin.route('/', packagesRoutes);
+  admin.route('/', rebuildRoutes);
+  app.route('/api/admin', admin);
 
   // Dev-only routes (/media/*, /api/dev/*) check ENV themselves and 404 outside development.
   app.route('/', dev);
 
-  app.notFound((c) => c.json({ error: { code: 'not_found', message: 'Not found' } }, 404));
+  app.notFound((c) => c.json({ error: { code: 'COMMON_NOT_FOUND', message: 'Not found' } }, 404));
   app.onError((err, c) => {
+    if (err instanceof ApiError) {
+      for (const [k, v] of Object.entries(err.headers)) c.header(k, v);
+      return c.json({ error: { code: err.code, message: err.message }, ...err.extra }, err.status);
+    }
     console.error('unhandled', err);
-    return c.json({ error: { code: 'internal', message: 'Something went wrong' } }, 500);
+    return c.json({ error: { code: 'COMMON_INTERNAL', message: 'Something went wrong' } }, 500);
   });
   return app;
 }

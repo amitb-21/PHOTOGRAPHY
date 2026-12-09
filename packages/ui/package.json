@@ -1,0 +1,23 @@
+{
+  "name": "@studio/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.css": "./src/tokens.css",
+    "./base.css": "./src/base.css",
+    "./Pic.astro": "./src/components/Pic.astro",
+    "./Icons.astro": "./src/components/Icons.astro"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@studio/media": "workspace:*",
+    "@studio/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
