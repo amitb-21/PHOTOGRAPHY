@@ -4,11 +4,16 @@ import { Link, Redirect, Route, Router, Switch, useLocation } from 'wouter';
 import { api, onSignedOut } from './api';
 import { FeedbackProvider } from './ui';
 import { Login, ResetPassword, type Brand } from './screens/Auth';
+import { Addons } from './screens/Addons';
 import { Categories } from './screens/Categories';
+import { Dates } from './screens/Dates';
 import { Films } from './screens/Films';
 import { Account, More } from './screens/More';
+import { Packages } from './screens/Packages';
+import { Rules } from './screens/Rules';
 import { Settings } from './screens/Settings';
 import { NewStory, Stories, Story } from './screens/Stories';
+import { Teams } from './screens/Teams';
 import { Testimonials } from './screens/Testimonials';
 import { uploads } from './upload/browser';
 import { isActive, overallProgress } from './upload/queue';
@@ -17,6 +22,7 @@ const TABS = [
   { href: '/', label: 'Stories', match: /^\/($|stories)/ },
   { href: '/categories', label: 'Categories', match: /^\/categories/ },
   { href: '/films', label: 'Films', match: /^\/films/ },
+  { href: '/packages', label: 'Packages', match: /^\/(packages|addons|teams|dates|pricing)/ },
   { href: '/more', label: 'More', match: /^\/(more|settings|testimonials|account)/ },
 ];
 
@@ -66,6 +72,11 @@ function Screens({
           <Route path="/stories/:id">{({ id }) => <Story key={id} id={id!} />}</Route>
           <Route path="/categories" component={Categories} />
           <Route path="/films" component={Films} />
+          <Route path="/packages" component={Packages} />
+          <Route path="/addons" component={Addons} />
+          <Route path="/teams" component={Teams} />
+          <Route path="/dates" component={Dates} />
+          <Route path="/pricing" component={Rules} />
           <Route path="/testimonials" component={Testimonials} />
           <Route path="/settings" component={Settings} />
           <Route path="/account">

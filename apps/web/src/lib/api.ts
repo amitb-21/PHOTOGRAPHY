@@ -1,11 +1,13 @@
 import {
   categoriesResponse,
   publicSiteSchema,
+  publicPackagesResponse,
   publicStoryDetailSchema,
   storiesResponse,
   testimonialsResponse,
   videosResponse,
   type PublicCategory,
+  type PublicPackages,
   type PublicSite,
   type PublicStory,
   type PublicStoryDetail,
@@ -106,6 +108,7 @@ export function createApiClient(opts: ApiClientOptions) {
     testimonials: async (): Promise<PublicTestimonial[]> =>
       (await get('/testimonials', testimonialsResponse)).testimonials,
     videos: async (): Promise<PublicVideo[]> => (await get('/videos', videosResponse)).videos,
+    packages: (): Promise<PublicPackages> => get('/packages', publicPackagesResponse),
   };
 }
 

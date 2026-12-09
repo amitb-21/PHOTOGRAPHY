@@ -3,6 +3,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** The whole error response, for details such as the dates in a capacity warning. */
+    readonly data?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -28,11 +30,17 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   } catch {
     throw new ApiError(0, 'offline', 'No connection. Check your internet and try again.');
   }
-  const data = (await res.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
+  const data = (await res.json().catch(() => null)) as
+    ({ error?: { code: string; message: string } } & Record<string, unknown>) | null;
   if (res.ok) return data as T;
   const code = data?.error?.code ?? 'error';
   if (res.status === 401 && code === 'unauthorized') signedOut();
-  throw new ApiError(res.status, code, data?.error?.message ?? 'Something went wrong. Try again.');
+  throw new ApiError(
+    res.status,
+    code,
+    data?.error?.message ?? 'Something went wrong. Try again.',
+    data ?? undefined,
+  );
 }
 
 export const errorText = (err: unknown) =>

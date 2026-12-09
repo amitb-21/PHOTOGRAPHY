@@ -660,6 +660,7 @@ export async function pageEffects() {
   if (reducedMotion) return;
   tilted();
   filmCards();
+  lineDraw(); // E8 on the packages list
   zoomThrough();
   if (qs('[data-develop]')) {
     const { initDarkroom } = await import('./darkroom');
