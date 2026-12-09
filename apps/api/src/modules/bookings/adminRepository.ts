@@ -343,6 +343,8 @@ export function createAdminRepository(db: D1Database) {
       after: unknown;
       reason: string;
       advance?: { mode: string; value: number };
+      /** A second log row written in the same batch (the advance that followed a price change). */
+      alsoLog?: { id: string; kind: 'advance'; before: unknown; after: unknown; reason: string };
       id: string;
       now: Date;
     }) {
@@ -370,6 +372,23 @@ export function createAdminRepository(db: D1Database) {
             JSON.stringify(c.after),
             c.reason,
           ),
+        ...(c.alsoLog
+          ? [
+              db
+                .prepare(
+                  'INSERT INTO booking_changes (id, booking_id, kind, admin_id, before, after, reason) VALUES (?,?,?,?,?,?,?)',
+                )
+                .bind(
+                  c.alsoLog.id,
+                  c.bookingId,
+                  c.alsoLog.kind,
+                  c.adminId,
+                  JSON.stringify(c.alsoLog.before),
+                  JSON.stringify(c.alsoLog.after),
+                  c.alsoLog.reason,
+                ),
+            ]
+          : []),
       ]);
     },
 

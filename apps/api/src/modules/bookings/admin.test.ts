@@ -324,7 +324,7 @@ describe('billing adjustments', () => {
       103_000_00,
     );
     expect((await j(await adj(s.bookingId, { kind: 'set_total', amount: 99_000_00 }))).total).toBe(99_000_00);
-    expect(await changes(s.bookingId)).toHaveLength(3);
+    expect((await changes(s.bookingId)).filter((c) => c.kind === 'price')).toHaveLength(3);
   });
 
   it('needs a reason, and never goes below what is paid or discounts more than the total', async () => {
@@ -564,5 +564,118 @@ describe('quote requests and bookings made by the owner', () => {
     const v = await j(await api('POST', `/payments/${sub.paymentId}/verify`));
     expect(v.bookingStatus).toBe('confirmed');
     expect(v.receiptNumber).toMatch(/^AS\//);
+  });
+});
+
+describe('receipt numbers across the financial year (Clock port, isolated counter)', () => {
+  it('31 March and 1 April (IST): the second receipt starts the new year at 0001', async () => {
+    const saved = (await rowOf('SELECT receipt_fy AS fy, next_receipt_no AS n FROM settings WHERE id = 1'))!;
+    await env.DB.prepare('UPDATE settings SET receipt_fy = NULL, next_receipt_no = 1 WHERE id = 1').run();
+    try {
+      const { pkg } = await shop(cookie, 3);
+      const a = await submitted(pkg, nextDay());
+      const b = await submitted(pkg, nextDay());
+      const c = await submitted(pkg, nextDay());
+      const adminId = (await rowOf<{ id: string }>('SELECT id FROM admin_users LIMIT 1'))!.id;
+      const { bookingsAdminFromEnv } = await import('./compose');
+      const { createDomainBus } = await import('../events');
+      const { fixedClock } = await import('../../lib/clock');
+      const at = (iso: string) =>
+        bookingsAdminFromEnv(env as never, createDomainBus(), fixedClock(new Date(iso)));
+      // 31 March 2031, 10:00 IST: the last day of FY 30-31
+      const first = await at('2031-03-31T04:30:00Z').verifyPayment(a.paymentId, adminId);
+      const second = await at('2031-03-31T10:00:00Z').verifyPayment(b.paymentId, adminId); // 15:30 IST, still 31 March
+      // 1 April 2031, 00:01 IST is still 31 March in UTC: the year is decided in IST
+      const third = await at('2031-03-31T18:31:00Z').verifyPayment(c.paymentId, adminId);
+      expect(first.receiptNumber).toBe('AS/30-31/0001');
+      expect(second.receiptNumber).toBe('AS/30-31/0002');
+      expect(third.receiptNumber).toBe('AS/31-32/0001');
+      expect(await rowOf('SELECT receipt_fy AS fy, next_receipt_no AS n FROM settings WHERE id = 1')).toEqual(
+        { fy: '31-32', n: 2 },
+      );
+    } finally {
+      await env.DB.prepare('UPDATE settings SET receipt_fy = ?, next_receipt_no = ? WHERE id = 1')
+        .bind(saved.fy, saved.n)
+        .run();
+    }
+  });
+});
+
+describe('the advance after a price change', () => {
+  const adj = (id: string, adjustment: unknown, reason = 'Price change') =>
+    api('POST', `/bookings/${id}/adjustments`, { adjustment, reason });
+  const detail = async (id: string) => j(await api('GET', `/bookings/${id}`));
+
+  it('a percent advance is worked out again on the new total, and both changes are logged', async () => {
+    const { pkg } = await shop(cookie);
+    const s = await submitted(pkg, nextDay());
+    const res = await j(await adj(s.bookingId, { kind: 'discount_percent', value: 20 }, 'Loyal client'));
+    expect(res).toMatchObject({ total: 80_000_00, advanceDue: 20_000_00 });
+    const d = await detail(s.bookingId);
+    expect(d.advanceDue).toBe(20_000_00);
+    expect(d.changes.map((c: any) => c.kind).sort()).toEqual(['advance', 'price']);
+    const log = d.changes.find((c: any) => c.kind === 'advance');
+    expect(log).toMatchObject({
+      before: { advanceDue: 25_000_00 },
+      after: { advanceDue: 20_000_00 },
+      adminEmail: expect.stringContaining('@'),
+    });
+    expect(log.reason).toMatch(/25% of the new total.*Loyal client/);
+    expect((await publicView(s.code)).advanceDue).toBe(20_000_00);
+  });
+
+  it('a custom fixed advance stays fixed: capped at a lower total, back to the set amount when the total rises', async () => {
+    const { pkg } = await shop(cookie);
+    const s = await submitted(pkg, nextDay());
+    expect(
+      (
+        await api('PUT', `/bookings/${s.bookingId}/advance`, {
+          mode: 'fixed',
+          value: 40_000_00,
+          reason: 'Big job',
+        })
+      ).status,
+    ).toBe(200);
+    expect(await j(await adj(s.bookingId, { kind: 'set_total', amount: 30_000_00 }))).toMatchObject({
+      advanceDue: 30_000_00,
+    });
+    let d = await detail(s.bookingId);
+    expect(d.advance).toEqual({ mode: 'fixed', value: 40_000_00 }); // the owner's choice is kept
+    expect(
+      d.changes.find((c: any) => c.kind === 'advance' && /capped at the new total/.test(c.reason)),
+    ).toBeTruthy();
+    expect(await j(await adj(s.bookingId, { kind: 'set_total', amount: 120_000_00 }))).toMatchObject({
+      advanceDue: 40_000_00,
+    });
+    d = await detail(s.bookingId);
+    expect(d.advanceDue).toBe(40_000_00);
+  });
+
+  it('never below what is already paid, and no advance row when the advance did not change', async () => {
+    const { pkg } = await shop(cookie);
+    const s = await submitted(pkg, nextDay());
+    await api('POST', `/payments/${s.paymentId}/verify`); // paid 25 000, advance 25%
+    const res = await j(await adj(s.bookingId, { kind: 'discount_fixed', amount: 10_000_00 })); // total 90 000: 25% = 22 500 < paid
+    expect(res).toMatchObject({ total: 90_000_00, advanceDue: 25_000_00 });
+    const kinds = (await detail(s.bookingId)).changes.map((c: any) => c.kind);
+    expect(kinds).toEqual(['price']); // the advance did not change, so only the price is logged
+    // and the total itself cannot drop below what is paid
+    expect((await adj(s.bookingId, { kind: 'set_total', amount: 20_000_00 })).status).toBe(400);
+  });
+
+  it('a percent advance with money paid: capped below at what is paid, and the lowering is logged', async () => {
+    const { pkg } = await shop(cookie);
+    const s = await submitted(pkg, nextDay());
+    await api('POST', `/payments/${s.paymentId}/verify`); // paid 25 000 (default 25%)
+    await api('PUT', `/bookings/${s.bookingId}/advance`, {
+      mode: 'percent',
+      value: 60,
+      reason: 'Ask for more',
+    }); // 60 000
+    const res = await j(await adj(s.bookingId, { kind: 'set_total', amount: 40_000_00 })); // 60% = 24 000 < paid 25 000
+    expect(res.advanceDue).toBe(25_000_00);
+    const log = (await detail(s.bookingId)).changes.filter((c: any) => c.kind === 'advance');
+    expect(log).toHaveLength(2);
+    expect(log[1].after.advanceDue).toBe(25_000_00);
   });
 });

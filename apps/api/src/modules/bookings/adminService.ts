@@ -393,7 +393,8 @@ export function createAdminService(deps: AdminServiceDeps) {
         reason: body.reason,
       });
       if (!res.ok) throw new ApiError(400, 'BOOKINGS_ADJUSTMENT_INVALID', ADJUST_MESSAGES[res.reason]);
-      // The advance follows the new total (same rule), but never below what is paid or above the total.
+      // The advance follows the new total, by how it was set: a percent is worked out again; a fixed amount stays
+      // fixed but is capped at the new total (and comes back up if the total rises). Never below what is paid.
       const advanceDue = Math.min(
         res.total,
         Math.max(paid, advanceAmount({ mode: b.advanceMode, value: b.advanceValue }, res.total)),
@@ -408,9 +409,20 @@ export function createAdminService(deps: AdminServiceDeps) {
         before: { total: f.total, advanceDue: b.advanceDue },
         after: { total: res.total, advanceDue, adjustment: body.adjustment },
         reason: body.reason,
+        alsoLog:
+          advanceDue === b.advanceDue
+            ? undefined
+            : {
+                id: nanoid(),
+                kind: 'advance',
+                before: { advanceDue: b.advanceDue, mode: b.advanceMode, value: b.advanceValue },
+                after: { advanceDue, mode: b.advanceMode, value: b.advanceValue },
+                reason: `Follows the price change (${b.advanceMode === 'percent' ? `${b.advanceValue}% of the new total` : 'fixed amount, capped at the new total'}): ${body.reason}`,
+              },
         now: clock.now(),
       });
       await events.emit('booking.adjusted', { bookingId });
+      if (advanceDue !== b.advanceDue) await events.emit('booking.advance_changed', { bookingId });
       return { total: res.total, advanceDue };
     },
 
