@@ -4,6 +4,7 @@ import { ApiError, publicCache } from './lib/http';
 import { authRoutes, originCheck } from './modules/auth';
 import { createDomainBus } from './modules/events';
 import { requireAdmin } from './modules/auth';
+import { bookingsLiveRoutes } from './modules/bookings';
 import { orderingRoutes } from './modules/ordering';
 import { paymentsLiveRoutes, paymentsRoutes } from './modules/payments';
 import { packagesLiveRoutes, packagesPublicRoutes, packagesRoutes } from './modules/packages';
@@ -47,6 +48,7 @@ export function createApp() {
   app.route('/api/public', pub);
   app.route('/api', packagesLiveRoutes);
   app.route('/api', paymentsLiveRoutes);
+  app.route('/api', bookingsLiveRoutes);
 
   // Admin responses are never cached anywhere (registered first so even early 401/403 answers get it).
   app.use('/api/admin/*', async (c, next) => {

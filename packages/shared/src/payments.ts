@@ -12,12 +12,12 @@ export const paymentSettingsInput = z
   .object({
     enabledMethods: z.array(z.enum(PAYMENT_METHODS)).min(1, 'Keep at least one payment method on'),
     upiId: text(80).refine(
-      (v) => v === '' || /^[\w.-]{2,64}@[A-Za-z][\w.-]{1,40}$/.test(v),
+      (v) => v === '' || /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z][a-zA-Z0-9]{1,63}$/.test(v),
       'UPI ID looks like name@bank',
     ),
     upiName: text(60),
     bankAccountName: text(80),
-    bankAccountNo: text(18).refine((v) => v === '' || /^\d{6,18}$/.test(v), 'Account number: 6 to 18 digits'),
+    bankAccountNo: text(18).refine((v) => v === '' || /^\d{9,18}$/.test(v), 'Account number: 9 to 18 digits'),
     ifsc: text(11)
       .transform((v) => v.toUpperCase())
       .refine((v) => v === '' || /^[A-Z]{4}0[A-Z0-9]{6}$/.test(v), 'IFSC looks like ABCD0123456'),

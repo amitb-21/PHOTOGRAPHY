@@ -15,7 +15,7 @@ Phase 1 is built and tested locally. Everything below needs a real account (the 
 | 9 | R2 bucket + custom domain `img.<domain>` | Cloudflare, domain | `/media/*` dev route reads the local R2 binding | `PUBLIC_MEDIA_URL` set to the custom domain; photos load from it |
 | 10 | D1 database, secrets, cron triggers, first admin | Cloudflare account | Local D1, `pnpm --filter api admin:create` | `wrangler d1 create studio`, real `database_id` in the production env, `db:migrate:remote`, `admin:create -- <email> --remote` |
 | 11 | `nosniff` on the R2 custom domain | Cloudflare zone | The dev `/media/*` route already sends it | A Transform Rule (response header) sets `X-Content-Type-Options: nosniff` on `img.<domain>`; checked with `curl -I` |
-| 12 | Turnstile site + secret keys | Cloudflare account | Cloudflare's published always-pass test keys (Phase 3) | Real keys created; secret via `wrangler secret put TURNSTILE_SECRET` |
+| 12 | Turnstile site + secret keys | Cloudflare account | Cloudflare's published always-pass test keys, or `TURNSTILE_STUB=1` offline (local and tests only; ignored in production) | Real keys created; secret via `wrangler secret put TURNSTILE_SECRET` |
 | 13 | `IP_HASH_SECRET` (key for the HMAC of client IPs, used by the "2 unpaid bookings per IP" limit) | Cloudflare account | `apps/api/.dev.vars` (git-ignored); the e2e stack passes a throwaway one | `wrangler secret put IP_HASH_SECRET` with 32+ random characters (for example `openssl rand -base64 32`). Never in git or `wrangler.toml`. Changing it later only resets the per-IP counts |
 
 ## Needs a real phone

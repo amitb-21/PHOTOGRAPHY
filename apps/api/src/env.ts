@@ -17,6 +17,10 @@ export interface Env {
   MAIL_FROM?: string;
   /** SECRET (16+ characters). Key for HMAC-SHA256 of client IPs (lib/iphash.ts). Local: .dev.vars; production: `wrangler secret put IP_HASH_SECRET`. */
   IP_HASH_SECRET?: string;
+  /** SECRET. Turnstile secret key (Cloudflare's test key locally; the studio's real key in production). */
+  TURNSTILE_SECRET?: string;
+  /** '1' = offline stand-in for Turnstile (local stack and tests only; ignored in production). */
+  TURNSTILE_STUB?: string;
   /** Workers Rate Limiting binding (5/min). Absent locally: an in-memory stub is used. */
   LOGIN_LIMITER?: RateLimit;
 }

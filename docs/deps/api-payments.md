@@ -14,46 +14,49 @@ subgraph 2["src"]
 4["env.ts"]
 5["lib"]
 subgraph 6["modules"]
-subgraph 7["payments"]
-8["compose.ts"]
-9["errors.ts"]
-A["index.ts"]
-B["repository.ts"]
-C["routes.ts"]
-D["service.ts"]
+7["bookings"]
+subgraph 8["payments"]
+9["compose.ts"]
+A["errors.ts"]
+B["index.ts"]
+C["repository.ts"]
+D["routes.ts"]
+E["service.ts"]
 end
 end
 end
 end
 end
-subgraph E["packages"]
-F["booking-core"]
-G["shared"]
+subgraph F["packages"]
+G["booking-core"]
+H["shared"]
 end
 3-->4
 3-->5
-3-->A
-8-->4
-8-->B
-8-->D
-A-->8
-A-->B
-A-->C
-A-->D
-B-->F
-B-->G
-C-->4
-C-->5
-C-->8
+3-->B
+7-->4
+7-->B
+9-->4
+9-->C
+9-->E
+B-->9
+B-->C
+B-->D
+B-->E
 C-->G
-D-->B
-D-->F
-D-->G
+C-->H
+D-->4
+D-->5
+D-->9
+D-->H
+E-->C
+E-->G
+E-->H
 
-style 8 fill:lime,color:black
 style 9 fill:lime,color:black
 style A fill:lime,color:black
 style B fill:lime,color:black
 style C fill:lime,color:black
 style D fill:lime,color:black
+style E fill:lime,color:black
 ```

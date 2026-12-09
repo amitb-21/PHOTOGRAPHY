@@ -2,4 +2,4 @@
 export { packagesRoutes, packagesLiveRoutes, packagesPublicRoutes } from './routes';
 export { packagesFromEnv } from './compose';
 export { createPackagesService } from './service';
-export type { PackagesService } from './service';
+export type { BookingQuote, PackagesService } from './service';

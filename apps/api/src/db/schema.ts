@@ -307,13 +307,18 @@ export const dateBlocks = sqliteTable(
 
 // ---------------------------------------------------------------- Phase 2: tables that capacity reads (Phase 3 writes them)
 
-export const customers = sqliteTable('customers', {
-  id: text('id').primaryKey(),
-  name: text('name').notNull(),
-  phone: text('phone').notNull(),
-  email: text('email').notNull(),
-  createdAt: createdAt(),
-});
+export const customers = sqliteTable(
+  'customers',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    /** Normalised (see normalizePhone in booking-core): 10 digits, or + and digits from abroad. */
+    phone: text('phone').notNull(),
+    email: text('email').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('customers_phone_idx').on(t.phone)],
+);
 
 export const bookings = sqliteTable(
   'bookings',

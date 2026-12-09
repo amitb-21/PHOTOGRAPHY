@@ -313,6 +313,11 @@ export function createPackagesRepository(db: D1Database) {
         )
       ).map(toPackage);
     },
+    /** Any package, hidden or not: the owner may book one that is not on the site (a custom package). */
+    async anyPackage(id: string): Promise<PackageRow | null> {
+      const r = await one<RawPackage>(`${PACKAGE_SELECT} WHERE p.id = ?`, id);
+      return r ? toPackage(r) : null;
+    },
     async visiblePackage(id: string): Promise<PackageRow | null> {
       const r = await one<RawPackage>(
         `${PACKAGE_SELECT} WHERE p.id = ? AND p.visible = 1 AND c.visible = 1`,

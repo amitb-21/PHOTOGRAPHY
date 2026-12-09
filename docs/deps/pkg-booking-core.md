@@ -11,75 +11,78 @@ subgraph 0["apps"]
 subgraph 1["api"]
 subgraph 2["src"]
 subgraph 3["modules"]
-4["packages"]
-5["payments"]
+4["bookings"]
+5["packages"]
+6["payments"]
 end
 end
 end
-subgraph 6["web"]
-subgraph 7["src"]
-8["admin"]
-9["estimator"]
-A["lib"]
-B["scripts"]
+subgraph 7["web"]
+subgraph 8["src"]
+9["admin"]
+A["estimator"]
+B["lib"]
+C["scripts"]
 end
 end
 end
-subgraph C["packages"]
-subgraph D["booking-core"]
-subgraph E["src"]
-F["adjustments.ts"]
-G["advance.ts"]
-H["bookingCode.ts"]
-I["bookingStatus.ts"]
-J["capacity.ts"]
-K["dates.ts"]
-L["gst.ts"]
-M["index.ts"]
-N["money.ts"]
-O["paymentStatus.ts"]
-P["priceVersion.ts"]
-Q["pricing.ts"]
-R["receiptNumber.ts"]
-S["refund.ts"]
-T["window.ts"]
+subgraph D["packages"]
+subgraph E["booking-core"]
+subgraph F["src"]
+G["adjustments.ts"]
+H["advance.ts"]
+I["bookingCode.ts"]
+J["bookingStatus.ts"]
+K["capacity.ts"]
+L["dates.ts"]
+M["gst.ts"]
+N["index.ts"]
+O["money.ts"]
+P["paymentStatus.ts"]
+Q["phone.ts"]
+R["priceVersion.ts"]
+S["pricing.ts"]
+T["receiptNumber.ts"]
+U["refund.ts"]
+V["window.ts"]
 end
 end
-U["shared"]
+W["shared"]
 end
-4-->M
-5-->M
-8-->M
-9-->M
-A-->M
-B-->M
-F-->N
-G-->N
-G-->Q
-L-->N
-M-->F
-M-->G
-M-->H
-M-->I
-M-->J
-M-->K
-M-->L
-M-->N
+4-->N
+5-->N
+6-->N
+9-->N
+A-->N
+B-->N
+C-->N
+G-->O
+H-->O
+H-->S
 M-->O
-M-->P
-M-->Q
-M-->R
-M-->S
-M-->T
-O-->N
-Q-->N
-R-->K
-S-->K
-S-->N
-T-->K
-U-->M
+N-->G
+N-->H
+N-->I
+N-->J
+N-->K
+N-->L
+N-->M
+N-->O
+N-->P
+N-->Q
+N-->R
+N-->S
+N-->T
+N-->U
+N-->V
+P-->O
+S-->O
+T-->L
+U-->L
+U-->O
+V-->L
+W-->N
 
-style F fill:lime,color:black
 style G fill:lime,color:black
 style H fill:lime,color:black
 style I fill:lime,color:black
@@ -94,4 +97,6 @@ style Q fill:lime,color:black
 style R fill:lime,color:black
 style S fill:lime,color:black
 style T fill:lime,color:black
+style U fill:lime,color:black
+style V fill:lime,color:black
 ```

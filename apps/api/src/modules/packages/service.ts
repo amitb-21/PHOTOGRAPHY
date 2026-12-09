@@ -1,4 +1,6 @@
 import {
+  type Advance,
+  type Estimate,
   availability,
   bookingWindow,
   dayCapacity,
@@ -38,6 +40,18 @@ const notFound = (what: string) => new ApiError(404, PACKAGES_NOT_FOUND, `${what
 const advancePair = (mode?: string | null, value?: number | null) =>
   mode && value != null ? ([mode, value] as const) : ([null, null] as const);
 
+/** A priced selection, with everything a booking freezes: the package, the add-on lines, the advance, the totals. */
+export interface BookingQuote {
+  priceVersion: number;
+  package: { id: string; name: string; tierId: string; basePrice: number };
+  estimate: Estimate;
+  /** The advance that applies: the package's own, or the studio's. */
+  advance: Advance;
+  addons: { id: string; name: string; qty: number; unitPrice: number; lineTotal: number }[];
+  travelZone: string | null;
+  dates: string[];
+}
+
 export interface PackagesServiceDeps {
   repo: PackagesRepository;
   events: EventBus<DomainEvents>;
@@ -55,6 +69,63 @@ export function createPackagesService({ repo, events, clock }: PackagesServiceDe
   async function shortfallFor(tierId: string, teams: number, now: Date) {
     const load = await repo.tierLoad(tierId, { from: todayIST(now) }, now, teams);
     return shortfallDates([...load.taken.keys()].sort(), load);
+  }
+
+  type EstimateSelection = {
+    packageId: string;
+    days: { date: string }[];
+    hours: number;
+    addons: { id: string; qty: number }[];
+    travelZone?: string | null;
+  };
+
+  async function price(body: EstimateSelection, admin: boolean) {
+    const pkg = admin ? await repo.anyPackage(body.packageId) : await repo.visiblePackage(body.packageId);
+    if (!pkg) throw notFound('Package');
+    const settings = await repo.pricingSettings();
+    const dates = [...new Set(body.days.map((d) => d.date))];
+    if (!admin) {
+      const window = bookingWindow(todayIST(clock.now()), settings.minLeadDays, settings.maxHorizonMonths);
+      const outside = dates.find((d) => !inWindow(d, window));
+      if (outside)
+        throw new ApiError(
+          400,
+          PACKAGES_DATE_OUT_OF_WINDOW,
+          `Dates can be booked from ${window.first} to ${window.last}. ${outside} is outside that.`,
+        );
+    }
+    const addonRows = await repo.addonsFor(pkg.id);
+    try {
+      const e = estimate(pkg, addonRows, settings.travelZones, settings.advance, {
+        dates,
+        hours: body.hours,
+        addons: body.addons,
+        travelZone: body.travelZone ?? null,
+      });
+      const advance: Advance =
+        pkg.advanceMode && pkg.advanceValue != null
+          ? { mode: pkg.advanceMode, value: pkg.advanceValue }
+          : settings.advance;
+      return {
+        settings,
+        priced: {
+          priceVersion: settings.priceVersion,
+          package: { id: pkg.id, name: pkg.name, tierId: pkg.tierId, basePrice: pkg.basePrice },
+          estimate: e,
+          advance,
+          addons: body.addons.map((pick) => {
+            const a = addonRows.find((x) => x.id === pick.id)!;
+            const line = e.lines.find((l) => l.key === `addon:${a.id}`)!;
+            return { id: a.id, name: a.name, qty: pick.qty, unitPrice: a.unitPrice, lineTotal: line.amount };
+          }),
+          travelZone: body.travelZone ?? null,
+          dates,
+        },
+      };
+    } catch (err) {
+      if (err instanceof EstimateError) throw new ApiError(400, pricingCode(err.code), err.message);
+      throw err;
+    }
   }
 
   return {
@@ -266,37 +337,17 @@ export function createPackagesService({ repo, events, clock }: PackagesServiceDe
       const rows = availability(dates, load).map((r) => (inWindow(r.date, window) ? r : { ...r, free: 0 }));
       return { dates: rows, window };
     },
-    async estimate(body: {
-      packageId: string;
-      days: { date: string }[];
-      hours: number;
-      addons: { id: string; qty: number }[];
-      travelZone?: string | null;
-    }) {
-      const pkg = await repo.visiblePackage(body.packageId);
-      if (!pkg) throw notFound('Package');
-      const settings = await repo.pricingSettings();
-      const window = bookingWindow(todayIST(clock.now()), settings.minLeadDays, settings.maxHorizonMonths);
-      const dates = [...new Set(body.days.map((d) => d.date))];
-      const outside = dates.find((d) => !inWindow(d, window));
-      if (outside)
-        throw new ApiError(
-          400,
-          PACKAGES_DATE_OUT_OF_WINDOW,
-          `Dates can be booked from ${window.first} to ${window.last}. ${outside} is outside that.`,
-        );
-      try {
-        const e = estimate(pkg, await repo.addonsFor(pkg.id), settings.travelZones, settings.advance, {
-          dates,
-          hours: body.hours,
-          addons: body.addons,
-          travelZone: body.travelZone ?? null,
-        });
-        return { ...e, priceVersion: settings.priceVersion };
-      } catch (err) {
-        if (err instanceof EstimateError) throw new ApiError(400, pricingCode(err.code), err.message);
-        throw err;
-      }
+    async estimate(body: EstimateSelection) {
+      const { priced, settings } = await price(body, false);
+      return { ...priced.estimate, priceVersion: settings.priceVersion };
+    },
+    /**
+     * The same price as `estimate`, with what a booking freezes. `admin` lets the owner book any package (even a
+     * hidden one) on any date: the booking window protects customers, not the owner.
+     */
+    async quote(body: EstimateSelection, options: { admin?: boolean } = {}): Promise<BookingQuote> {
+      const { priced, settings } = await price(body, options.admin === true);
+      return { ...priced, priceVersion: settings.priceVersion };
     },
 
     // ---------------------------------------------------------------- public (for the static build)

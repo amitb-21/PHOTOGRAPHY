@@ -14,3 +14,4 @@ export * from './gst';
 export * from './paymentStatus';
 export * from './adjustments';
 export * from './bookingCode';
+export * from './phone';

@@ -1,0 +1,32 @@
+import type { Env } from '../../env';
+import { systemClock, type Clock } from '../../lib/clock';
+import { hashIp } from '../../lib/iphash';
+import { bookingLimiter, quoteLimiter } from '../../lib/ratelimit';
+import { turnstileFor, type Turnstile } from '../../lib/turnstile';
+import type { DomainEvents, EventBus } from '../events';
+import { packagesFromEnv } from '../packages';
+import { paymentsFromEnv } from '../payments';
+import { createBookingsRepository } from './repository';
+import { createBookingsService } from './service';
+
+/** The service wired to this Worker's database, prices and settings (tests may replace the clock or the human check). */
+export const bookingsFromEnv = (
+  env: Env,
+  events: EventBus<DomainEvents>,
+  parts: { clock?: Clock; turnstile?: Turnstile } = {},
+) => {
+  const clock = parts.clock ?? systemClock;
+  const packages = packagesFromEnv(env, events, clock);
+  const payments = paymentsFromEnv(env);
+  return createBookingsService({
+    repo: createBookingsRepository(env.DB),
+    clock,
+    events,
+    turnstile: parts.turnstile ?? turnstileFor(env),
+    bookingLimiter: bookingLimiter(),
+    quoteLimiter: quoteLimiter(),
+    hashIp: (ip) => hashIp(env.IP_HASH_SECRET ?? '', ip),
+    priceSelection: (body) => packages.quote(body),
+    terms: () => payments.bookingTerms(),
+  });
+};

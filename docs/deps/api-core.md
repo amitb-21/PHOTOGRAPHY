@@ -19,38 +19,42 @@ subgraph 5["lib"]
 9["http.ts"]
 A["iphash.ts"]
 B["ratelimit.ts"]
+C["turnstile.ts"]
 end
-subgraph C["modules"]
-D["auth"]
-E["media"]
-F["ordering"]
-G["packages"]
-H["payments"]
-I["portfolio"]
-J["rebuild"]
-K["studio"]
+subgraph D["modules"]
+E["auth"]
+F["bookings"]
+G["media"]
+H["ordering"]
+I["packages"]
+J["payments"]
+K["portfolio"]
+L["rebuild"]
+M["studio"]
 end
-L["routes"]
+N["routes"]
 end
 end
 end
 3-->4
 3-->9
-3-->L
+3-->N
 8-->4
 A-->9
 B-->4
-D-->4
-D-->6
-D-->8
-D-->B
-D-->9
+C-->4
+C-->9
+E-->4
+E-->6
+E-->8
+E-->B
 E-->9
 F-->4
+F-->6
+F-->A
+F-->B
+F-->C
 F-->9
-G-->4
-G-->6
-G-->7
 G-->9
 H-->4
 H-->9
@@ -59,14 +63,20 @@ I-->6
 I-->7
 I-->9
 J-->4
-J-->6
 J-->9
-J-->B
+K-->4
+K-->6
 K-->7
 K-->9
-K-->4
 L-->4
-L-->8
+L-->6
+L-->9
+L-->B
+M-->7
+M-->9
+M-->4
+N-->4
+N-->8
 
 style 6 fill:lime,color:black
 style 7 fill:lime,color:black
@@ -74,4 +84,5 @@ style 8 fill:lime,color:black
 style 9 fill:lime,color:black
 style A fill:lime,color:black
 style B fill:lime,color:black
+style C fill:lime,color:black
 ```

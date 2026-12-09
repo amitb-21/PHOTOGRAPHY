@@ -73,6 +73,9 @@ const api = spawn(
     // a throwaway key for this local stack only (production uses a Worker secret)
     '--var',
     `IP_HASH_SECRET:${randomBytes(24).toString('base64url')}`,
+    // offline stand-in for the Turnstile check (local only; the real one needs the studio's Cloudflare account)
+    '--var',
+    'TURNSTILE_STUB:1',
     // the address a phone uses must pass the Origin check
     ...(process.env.STACK_ORIGIN
       ? ['--var', `ALLOWED_ORIGINS:http://127.0.0.1:${port},${process.env.STACK_ORIGIN}`]

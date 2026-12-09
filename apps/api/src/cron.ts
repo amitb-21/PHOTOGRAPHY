@@ -1,5 +1,7 @@
 import type { Env } from './env';
 import { photoKeys } from './modules/media';
+import { bookingsFromEnv } from './modules/bookings';
+import { createDomainBus } from './modules/events';
 import { rebuildFromEnv } from './modules/rebuild';
 
 export const PENDING_PHOTO_TTL_MS = 24 * 3_600_000;
@@ -24,6 +26,9 @@ export async function housekeeping(env: Env, now = new Date()) {
 }
 
 export async function runScheduled(cron: string, env: Env) {
-  if (cron === '0 * * * *') await housekeeping(env);
+  if (cron === '0 * * * *') {
+    await housekeeping(env);
+    await bookingsFromEnv(env, createDomainBus()).expireHolds();
+  }
   if (cron === '*/5 * * * *') await rebuildFromEnv(env).runPending();
 }

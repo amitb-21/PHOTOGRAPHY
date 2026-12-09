@@ -2,6 +2,10 @@ import { createEventBus } from './bus';
 
 /** What the app announces. Phase 3 wires the listeners (email, receipt, site rebuild). */
 export interface DomainEvents {
+  /** A customer or the owner made a booking (the dates are held). */
+  'booking.created': { bookingId: string };
+  /** A customer asked for a custom quote (nothing is held). */
+  'quote.requested': { quoteRequestId: string };
   'booking.confirmed': { bookingId: string };
   'booking.cancelled': { bookingId: string };
   'payment.verified': { bookingId: string; paymentId: string };

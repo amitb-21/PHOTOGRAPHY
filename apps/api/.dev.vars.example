@@ -4,3 +4,5 @@ REBUILD_HOOK_URL=http://127.0.0.1:8788/rebuild
 RESEND_API_KEY=
 # Key for HMAC-SHA256 of client IPs (16+ random characters). Production: wrangler secret put IP_HASH_SECRET
 IP_HASH_SECRET=change-me-to-16-or-more-random-characters
+# Offline stand-in for the Turnstile check, or set TURNSTILE_SECRET (Cloudflare test key 1x0000000000000000000000000000000AA).
+TURNSTILE_STUB=1

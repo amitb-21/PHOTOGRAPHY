@@ -41,6 +41,18 @@ export function createPaymentsService({ repo, now = () => new Date() }: Payments
       await repo.save(input);
     },
 
+    /** What creating a booking needs: the methods that work, how long each holds, the refund tiers frozen into the booking, the code prefix. */
+    async bookingTerms() {
+      const s = await repo.settings();
+      const methods = (['upi', 'bank', 'cash'] as const).filter((m) => usable(s, m));
+      return {
+        methods,
+        holdHours: s.holdHours,
+        refundPolicy: s.refundPolicy,
+        bookingPrefix: s.bookingPrefix,
+      };
+    },
+
     /** What the public booking page may know: the methods that work, the refund policy and the hold lengths. No account numbers. */
     async publicOptions() {
       const s = await repo.settings();

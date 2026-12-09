@@ -22,7 +22,7 @@ Conventions: `id` = text (ULID/nanoid) unless noted. Money = integer **paise**. 
 | `addons` | name, description, pricing_type (`flat`/`per_hour`/`per_unit`/`per_day` (travel is via settings.travel_zones)), unit_price, visible, sort_order | `flat` once; `per_unit` price × qty; `per_hour` price × hours × days; `per_day` price × days |
 | `package_addons` | package_id, addon_id | Which packages offer an add-on. An add-on with no rows is offered with every package |
 | `date_blocks` | tier_id, date, reason, max_bookings (nullable) | Owner closes a tier on a date (`max_bookings` null) or lowers that day's limit. UNIQUE(tier_id, date). Capacity = `min(active teams, max_bookings)`, or the active teams when no row exists |
-| `customers` | name, phone, email | |
+| `customers` | name, phone (normalised; indexed), email | |
 | `quote_requests` | name, phone, email, event_type, dates (JSON), location, notes, status (`new`/`booked`/`declined`), booking_id, ip_hash, handled_at | A custom-quote request from /book. **Holds no capacity, takes no payment.** The owner turns it into a booking (Phase 3 step 3.5). Never deleted once a booking points to it |
 | `booking_changes` | booking_id, kind (`advance`/`price`), admin_id, before (JSON), after (JSON), reason, created_at | Who changed a booking's advance or price, when and why. Custom advance (per booking) and billing adjustments are logged here |
 | `bookings` | code (unique), customer_id, package_id, package_price (frozen), price_version (at booking), status, estimate_total, final_total (nullable = override), advance_due, payment_method, hold_expires_at, refund_policy_snapshot (JSON), status_before_cancel_request, cancel_reason, cancel_requested_at, cancelled_at, notes, created_at, updated_at | |
