@@ -10,21 +10,37 @@ flowchart LR
 subgraph 0["apps"]
 subgraph 1["api"]
 subgraph 2["src"]
-subgraph 3["modules"]
-subgraph 4["events"]
-5["bus.ts"]
-6["events.ts"]
-7["index.ts"]
+3["app.ts"]
+4["env.ts"]
+subgraph 5["modules"]
+subgraph 6["events"]
+7["bus.ts"]
+8["events.ts"]
+9["index.ts"]
+end
+A["ordering"]
+B["packages"]
+C["portfolio"]
+D["studio"]
 end
 end
 end
 end
-end
-6-->5
-7-->5
-7-->6
+3-->4
+3-->9
+4-->9
+8-->7
+9-->7
+9-->8
+A-->9
+B-->4
+B-->9
+C-->4
+C-->9
+D-->4
+D-->9
 
-style 5 fill:lime,color:black
-style 6 fill:lime,color:black
 style 7 fill:lime,color:black
+style 8 fill:lime,color:black
+style 9 fill:lime,color:black
 ```

@@ -191,7 +191,7 @@ describe('GET /api/public/stories/:slug', () => {
     for (const slug of ['draft', 'in-hidden', 'nope']) {
       const { res, body } = await get(`/api/public/stories/${slug}`);
       expect(res.status, slug).toBe(404);
-      expect(body.error.code).toBe('not_found');
+      expect(body.error.code).toBe('PORTFOLIO_NOT_FOUND');
     }
   });
 });

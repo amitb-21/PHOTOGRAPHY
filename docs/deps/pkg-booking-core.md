@@ -10,8 +10,9 @@ flowchart LR
 subgraph 0["apps"]
 subgraph 1["api"]
 subgraph 2["src"]
-3["lib"]
-4["routes"]
+subgraph 3["modules"]
+4["packages"]
+end
 end
 end
 subgraph 5["web"]
@@ -38,8 +39,6 @@ end
 end
 M["shared"]
 end
-3-->H
-4-->3
 4-->H
 7-->H
 8-->H

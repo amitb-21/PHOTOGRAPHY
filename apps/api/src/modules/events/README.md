@@ -5,11 +5,11 @@ receipt, site rebuild). The announcing module does not know who listens, so modu
 
 ## Public API (`index.ts`)
 
-| Export | What it is |
-|---|---|
+| Export                        | What it is                                                                                                                                                        |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `createEventBus<E>(options?)` | A bus for any map of event names to payloads: `on(type, handler)` returns an unsubscribe function, `emit(type, payload)` resolves when every handler has finished |
-| `createDomainBus(onError?)` | The bus for this app's `DomainEvents` |
-| `DomainEvents` | `booking.confirmed`, `booking.cancelled`, `payment.verified`, `site.changed` (Phase 3 connects the listeners) |
+| `createDomainBus(onError?)`   | The bus for this app's `DomainEvents`                                                                                                                             |
+| `DomainEvents`                | `booking.confirmed`, `booking.cancelled`, `payment.verified`, `site.changed` (Phase 3 connects the listeners)                                                     |
 
 ## Behaviour
 

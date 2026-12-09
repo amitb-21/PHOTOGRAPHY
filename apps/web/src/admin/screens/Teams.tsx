@@ -41,7 +41,7 @@ export function Teams() {
       await reload();
       say(patch.active === false ? `${team.name} is off. It is not counted for free dates.` : 'Saved.');
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'capacity_below_booked') {
+      if (err instanceof ApiError && err.code === 'PACKAGES_CAPACITY_BELOW_BOOKED') {
         setWarn({ team, body, dates: (err.data?.dates as string[]) ?? [] });
       } else fail(err);
     }

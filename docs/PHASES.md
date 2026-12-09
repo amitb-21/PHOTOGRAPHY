@@ -94,6 +94,7 @@ Front end
 - [ ] SEO: meta, OG, sitemap, LocalBusiness JSON-LD, alt text audit
 - [ ] Shutter intro, prints table, shutter-wipe page transitions, viewfinder cursor
 - [ ] Lighthouse mobile pass (targets in DESIGN.md); accessibility pass; real-device testing (Android + iPhone)
+- [ ] Lint clean-up: remove the unused `eslint-disable no-empty` in `apps/web/src/components/IntroCover.astro` (warning only)
 - [ ] Privacy policy + terms pages, consent checkbox
 - [ ] Production domain, R2 custom domain, secrets; `docs/RUNBOOK.md` with backup (weekly D1 export + Time Travel) and restore steps, admin break-glass reset
 

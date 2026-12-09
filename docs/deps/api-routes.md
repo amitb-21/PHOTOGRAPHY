@@ -13,80 +13,22 @@ subgraph 2["src"]
 3["app.ts"]
 4["env.ts"]
 5["lib"]
-subgraph 6["routes"]
-subgraph 7["admin"]
-8["catalog.ts"]
-9["content.ts"]
-A["index.ts"]
-B["photos.ts"]
-C["rebuild.ts"]
-D["stories.ts"]
+subgraph 6["modules"]
+7["auth"]
 end
-E["auth.ts"]
-F["dev.ts"]
-G["live.ts"]
-H["public.ts"]
+subgraph 8["routes"]
+9["dev.ts"]
 end
 end
 end
-end
-subgraph I["packages"]
-J["booking-core"]
-K["shared"]
 end
 3-->4
-3-->5
-3-->A
-3-->E
-3-->F
-3-->G
-3-->H
+3-->7
+3-->9
 5-->4
-5-->J
-5-->K
-8-->4
-8-->5
-8-->J
-8-->K
 9-->4
 9-->5
-9-->K
-A-->4
-A-->5
-A-->8
-A-->9
-A-->B
-A-->C
-A-->D
-B-->4
-B-->5
-B-->K
-C-->4
-C-->5
-D-->4
-D-->5
-D-->9
-D-->K
-E-->4
-E-->5
-E-->K
-F-->4
-F-->5
-G-->4
-G-->5
-G-->J
-G-->K
-H-->4
-H-->5
+9-->7
 
-style 8 fill:lime,color:black
 style 9 fill:lime,color:black
-style A fill:lime,color:black
-style B fill:lime,color:black
-style C fill:lime,color:black
-style D fill:lime,color:black
-style E fill:lime,color:black
-style F fill:lime,color:black
-style G fill:lime,color:black
-style H fill:lime,color:black
 ```

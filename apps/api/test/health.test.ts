@@ -11,6 +11,6 @@ describe('health', () => {
   it('unknown routes return the standard error body', async () => {
     const res = await createApp().fetch(new Request('http://localhost/api/nope'), env);
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: { code: 'not_found', message: 'Not found' } });
+    expect(await res.json()).toEqual({ error: { code: 'COMMON_NOT_FOUND', message: 'Not found' } });
   });
 });

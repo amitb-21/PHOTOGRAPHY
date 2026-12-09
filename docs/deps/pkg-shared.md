@@ -10,56 +10,66 @@ flowchart LR
 subgraph 0["apps"]
 subgraph 1["api"]
 subgraph 2["src"]
-3["lib"]
-4["routes"]
-end
-end
-subgraph 5["web"]
-subgraph 6["src"]
-7["admin"]
-8["estimator"]
-9["lib"]
-end
-end
-end
-subgraph A["packages"]
-B["booking-core"]
-subgraph C["shared"]
-subgraph D["src"]
-E["catalog.ts"]
-F["contact.ts"]
-G["index.ts"]
-H["public.ts"]
-I["schemas.ts"]
-J["slug.ts"]
-K["video.ts"]
+subgraph 3["modules"]
+4["auth"]
+5["media"]
+6["ordering"]
+7["packages"]
+8["portfolio"]
+9["studio"]
 end
 end
 end
-3-->G
-4-->B
-4-->G
+subgraph A["web"]
+subgraph B["src"]
+C["admin"]
+D["estimator"]
+E["lib"]
+end
+end
+end
+subgraph F["packages"]
+G["booking-core"]
+subgraph H["shared"]
+subgraph I["src"]
+J["catalog.ts"]
+K["contact.ts"]
+L["index.ts"]
+M["public.ts"]
+N["schemas.ts"]
+O["slug.ts"]
+P["video.ts"]
+end
+end
+end
+4-->L
+5-->L
+6-->L
 7-->G
-8-->B
-8-->G
-9-->G
-9-->B
-E-->I
-E-->B
-G-->E
-G-->F
-G-->H
-G-->I
-G-->J
-G-->K
-H-->I
-I-->B
+7-->L
+8-->L
+9-->L
+C-->L
+D-->G
+D-->L
+E-->L
+E-->G
+J-->N
+J-->G
+L-->J
+L-->K
+L-->M
+L-->N
+L-->O
+L-->P
+M-->N
+N-->G
 
-style E fill:lime,color:black
-style F fill:lime,color:black
-style G fill:lime,color:black
-style H fill:lime,color:black
-style I fill:lime,color:black
 style J fill:lime,color:black
 style K fill:lime,color:black
+style L fill:lime,color:black
+style M fill:lime,color:black
+style N fill:lime,color:black
+style O fill:lime,color:black
+style P fill:lime,color:black
 ```

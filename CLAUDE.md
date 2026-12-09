@@ -115,4 +115,5 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 
 ## Known issues
 
+- **`apps/web/src/components/IntroCover.astro` lint warning** (unused `eslint-disable no-empty` directive). Harmless; left as is, to be fixed in Phase 5 (launch polish).
 - **Desktop Firefox, test browser only so far:** "Page crashed" when a test switches to dark mode on public pages or the story editor. Not caused by parallel workers or the self-hosted fonts (same with one worker and on the commit before). The page checks and the story editor scan are `test.fixme` on Firefox. **Manual check in real Firefox before launch.**

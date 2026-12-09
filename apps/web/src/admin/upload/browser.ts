@@ -143,7 +143,7 @@ export const uploads = createUploadQueue({
       await api('POST', `/photos/${base}/complete`, { width, height, alt: '' });
     } catch (err) {
       // The first answer was lost but the photo is registered: that is success.
-      if (!(err instanceof ApiError && err.code === 'already_registered')) throw err;
+      if (!(err instanceof ApiError && err.code === 'PORTFOLIO_ALREADY_REGISTERED')) throw err;
     }
   },
 });

@@ -16,12 +16,19 @@ Modules hold no studio-specific names, colours or copy; those live in one site c
 <!-- deps:begin -->
 | Module | Folder | Imports | Imported by |
 |---|---|---|---|
-| `pkg-booking-core` | `packages/booking-core/` | none | `api-core`, `api-routes`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
+| `pkg-booking-core` | `packages/booking-core/` | none | `api-packages`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
 | `pkg-payments` | `packages/payments/` | none | none |
-| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-core`, `api-routes`, `web-admin`, `web-estimator`, `web-lib` |
-| `api-events` | `apps/api/src/modules/events/` | none | none |
-| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
-| `api-routes` | `apps/api/src/routes/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `apps/api/src/app.ts` |
+| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-media`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `web-admin`, `web-estimator`, `web-lib` |
+| `api-auth` | `apps/api/src/modules/auth/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts` |
+| `api-events` | `apps/api/src/modules/events/` | none | `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/env.ts` |
+| `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
+| `api-ordering` | `apps/api/src/modules/ordering/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
+| `api-packages` | `apps/api/src/modules/packages/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `apps/api/src/app.ts` |
+| `api-portfolio` | `apps/api/src/modules/portfolio/` | `api-core`, `api-events`, `api-media`, `apps/api/src/env.ts`, `pkg-shared` | `api-studio`, `apps/api/src/app.ts` |
+| `api-rebuild` | `apps/api/src/modules/rebuild/` | `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
+| `api-studio` | `apps/api/src/modules/studio/` | `api-core`, `api-events`, `api-media`, `api-portfolio`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
+| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-media`, `api-ordering`, `api-packages`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
+| `api-routes` | `apps/api/src/routes/` | `api-auth`, `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts` |
 | `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-shared`, `web-lib` | none |
 | `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | none |
 | `web-motion` | `apps/web/src/motion/` | `web-lib`, `web-scripts` | `web-scripts` |
@@ -37,22 +44,22 @@ Graphs: [all modules](deps/overall.md), and one per module in `docs/deps/`.
 at build time) → page script (`apps/web/src/scripts/main.ts`) adds motion. No server work per visit.
 
 **Live data on a public page** (`/packages`, `/estimate`): browser → `apps/web/src/scripts/live-prices.ts` or the
-`Estimator` island → `GET /api/prices`, `GET /api/availability`, `POST /api/estimate` → `apps/api/src/routes/live.ts` →
-`apps/api/src/lib/catalog.ts` (reads D1) → `packages/booking-core` pricing and capacity functions → JSON (`Cache-Control: no-store`).
+`Estimator` island → `GET /api/prices`, `GET /api/availability`, `POST /api/estimate` → `modules/packages/routes.ts` → `service.ts` →
+`repository.ts` (reads D1) → `packages/booking-core` pricing and capacity functions → JSON (`Cache-Control: no-store`).
 
 **Admin change** (e.g. save a package): browser → `apps/web/src/admin/screens/Packages.tsx` → `admin/api.ts` →
-`PUT /api/admin/packages/:id` → `apps/api/src/routes/admin/index.ts` (session check) → `routes/admin/catalog.ts`
-(validates with a Zod schema from `packages/shared`) → D1 (`packages`, `package_addons`) → `lib/catalog.ts`
-`bumpPriceVersion` → `lib/rebuild.ts` (asks for a site rebuild).
+`PUT /api/admin/packages/:id` → `app.ts` (`requireAdmin` from `modules/auth`) → `modules/packages/routes.ts` (validates with a
+Zod schema from `packages/shared`) → `service.ts` → `repository.ts` → D1 (`packages`) → `bumpPriceVersion` → event
+`site.changed` → `modules/rebuild` (asks for a site rebuild).
 
 **Photo upload:** browser → `admin/upload/Uploader.tsx` → `admin/upload/queue.ts` → image worker
 (`upload/worker.ts`, `render.ts`: resize and WebP in the browser) → `PUT /api/admin/uploads/:photoBase/:size` →
-`routes/admin/photos.ts` → R2 (`photos/<id>-<size>.webp`) and D1 (`photos`).
+`modules/portfolio/routes.ts` → `service.ts` → `modules/media/storage.ts` → R2 (`photos/<id>-<size>.webp`) and D1 (`photos`).
 
-**Sign-in:** browser → `admin/screens/Auth.tsx` → `POST /api/admin/auth/login` → `routes/auth.ts` → `lib/crypto.ts`
-(PBKDF2) and `lib/ratelimit.ts` → D1 (`admin_users`, `sessions`, `login_failures`) → `lib/session.ts` (cookie).
+**Sign-in:** browser → `admin/screens/Auth.tsx` → `POST /api/admin/auth/login` → `modules/auth/routes.ts` → `service.ts` →
+`crypto.ts` (PBKDF2) and `lib/ratelimit.ts` → `repository.ts` → D1 (`admin_users`, `sessions`, `login_failures`) → `session.ts` (cookie).
 
-**Site rebuild:** any public-facing admin save → `lib/rebuild.ts` flags it → cron (`cron.ts`, every 5 min) or an
+**Site rebuild:** any public-facing admin save → event `site.changed` → `modules/rebuild/service.ts` flags it → cron (`cron.ts`, every 5 min) or an
 immediate call posts to the Pages deploy hook (secret `REBUILD_HOOK_URL`). Locally the hook is
 `apps/api/scripts/rebuild-watcher.mjs`.
 
@@ -60,15 +67,15 @@ immediate call posts to the Pages deploy hook (secret `REBUILD_HOOK_URL`). Local
 
 | Problem | Look at |
 |---|---|
-| A price on the site is wrong | `packages/booking-core/src/pricing.ts` (the rules), `apps/api/src/lib/catalog.ts` (what is read), then `routes/live.ts` |
-| "This date is full" but it should not be | `packages/booking-core/src/capacity.ts`, `apps/api/src/lib/catalog.ts` `tierLoad` (holds, blocks), table `date_blocks` |
+| A price on the site is wrong | `packages/booking-core/src/pricing.ts` (the rules), `apps/api/src/modules/packages/repository.ts` (what is read), then `service.ts` |
+| "This date is full" but it should not be | `packages/booking-core/src/capacity.ts`, `modules/packages/repository.ts` `tierLoad` (holds, blocks), table `date_blocks` |
 | A date outside 7 days to 18 months | `packages/booking-core/src/window.ts`, settings `min_lead_days` / `max_horizon_months` |
-| A price changed but the old one still shows | `price_version` bump in `lib/catalog.ts`; static pages never decide prices (`apps/web/src/scripts/live-prices.ts`) |
-| Admin save does nothing / 4xx | browser network tab, then the route in `apps/api/src/routes/admin/*.ts`, Zod schema in `packages/shared/src/schemas.ts` or `catalog.ts` |
-| Signed out unexpectedly / locked out | `routes/auth.ts`, `lib/session.ts`, `lib/ratelimit.ts` |
-| Photo upload fails | `admin/upload/*` (browser side), `routes/admin/photos.ts` (server), `lib/webp.ts` (file check) |
+| A price changed but the old one still shows | `price_version` bump in `modules/packages/service.ts` (`priceChanged`); static pages never decide prices (`apps/web/src/scripts/live-prices.ts`) |
+| Admin save does nothing / 4xx | browser network tab, then the module's `routes.ts` and `service.ts` in `apps/api/src/modules/*/`, Zod schema in `packages/shared/src/schemas.ts` or `catalog.ts` |
+| Signed out unexpectedly / locked out | `modules/auth/service.ts`, `session.ts`, `lib/ratelimit.ts` |
+| Photo upload fails | `admin/upload/*` (browser side), `modules/portfolio/service.ts` and `modules/media/storage.ts` (server), `media/webp.ts` (file check) |
 | Photo is cropped badly | focus point: `admin/screens/Focus.tsx`, `lib/focal.ts` |
-| Site did not update after a save | `lib/rebuild.ts`, `cron.ts`, secret `REBUILD_HOOK_URL`, `rebuild_requests` in settings |
+| Site did not update after a save | `modules/rebuild/service.ts`, `cron.ts`, secret `REBUILD_HOOK_URL`, `rebuild_requests` in settings |
 | Page looks wrong without JavaScript | the `.astro` page, then `styles/*.css`; motion hides nothing until JS runs (`motion/v2.ts`) |
 | An animation is janky or missing | the effect in `apps/web/src/motion/`, reduced motion check in `motion/lib.ts` |
 | Migration problem | `apps/api/migrations/`, `apps/api/src/db/schema.ts` (never edit an applied migration) |
@@ -80,7 +87,18 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 
 | Code | Raised in |
 |---|---|
-| _filled in when the API is split into feature modules (refactor step 4)_ | |
+| `COMMON_INVALID_REQUEST` | `lib/http.ts (`parseBody`, `ApiError`)` |
+| `COMMON_NOT_FOUND` | `app.ts (unknown route)` |
+| `COMMON_INTERNAL` | `app.ts (unhandled error)` |
+| `AUTH_UNAUTHORIZED / AUTH_BAD_ORIGIN / AUTH_RATE_LIMITED / AUTH_LOCKED / AUTH_INVALID_CREDENTIALS / AUTH_INVALID_TOKEN` | `modules/auth/service.ts, session.ts` |
+| `REBUILD_HOOK_FAILED / REBUILD_RATE_LIMITED` | `modules/rebuild/service.ts` |
+| `MEDIA_UNSUPPORTED_TYPE / MEDIA_TOO_LARGE / MEDIA_LENGTH_REQUIRED (411) / MEDIA_UPLOADS_INCOMPLETE` | `modules/media/storage.ts` |
+| `PORTFOLIO_NOT_FOUND / PORTFOLIO_SLUG_TAKEN / PORTFOLIO_CATEGORY_NOT_EMPTY / PORTFOLIO_ALREADY_REGISTERED` | `modules/portfolio/service.ts` |
+| `STUDIO_NOT_FOUND` | `modules/studio/service.ts` |
+| `ORDERING_NOT_FOUND` | `modules/ordering/service.ts` |
+| `PACKAGES_NOT_FOUND / PACKAGES_TIER_IN_USE / PACKAGES_PACKAGE_IN_USE / PACKAGES_CAPACITY_BELOW_BOOKED / PACKAGES_DATE_OUT_OF_WINDOW / PACKAGES_RANGE_TOO_LONG` | `modules/packages/service.ts` |
+| `PACKAGES_NO_DAYS / _UNKNOWN_ADDON / _BAD_QTY / _UNKNOWN_ZONE / _BAD_HOURS (pricing rules)` | `packages/booking-core pricing.ts, mapped in modules/packages/service.ts` |
+| `PAYMENTS_UNKNOWN_METHOD / _DUPLICATE_METHOD / _BAD_CONFIG / _BAD_AMOUNT / _BAD_REFERENCE` | `packages/payments (not wired to the API until Phase 3)` |
 
 ## 5. Files
 
@@ -160,30 +178,73 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/env.ts` | Worker bindings and config types |
 | `apps/api/src/cron.ts` | Hourly clean-up and the 5-minute rebuild trigger |
 | `apps/api/src/db/schema.ts` | Drizzle table definitions (source for migrations) |
-| `apps/api/src/lib/catalog.ts` | Reads packages, add-ons, tier load, price version |
-| `apps/api/src/lib/crypto.ts` | Password hashing and token helpers (WebCrypto) |
+| `apps/api/src/lib/clock.ts` | Clock port: `systemClock`, `fixedClock` for tests |
 | `apps/api/src/lib/db.ts` | Small D1 helpers (next sort order) |
-| `apps/api/src/lib/email.ts` | Email sender (local log, Resend later) |
-| `apps/api/src/lib/http.ts` | JSON body parsing and error responses |
-| `apps/api/src/lib/media.ts` | Public photo shapes and media URLs |
+| `apps/api/src/lib/email.ts` | Mailer port and email sender (local log, Resend later) |
+| `apps/api/src/lib/http.ts` | `ApiError`, `parseBody`, public cache middleware |
 | `apps/api/src/lib/ratelimit.ts` | Rate limits |
-| `apps/api/src/lib/rebuild.ts` | Asks for a site rebuild |
-| `apps/api/src/lib/session.ts` | Session cookie |
-| `apps/api/src/lib/webp.ts` | Checks that an upload is a real WebP |
 | `apps/api/src/modules/events/index.ts` | Public entry point of the event bus module (see its README.md) |
 | `apps/api/src/modules/events/bus.ts` | In-process event bus: `on`, `emit`, failing handlers never break the emitter |
 | `apps/api/src/modules/events/events.ts` | The app's event names and payloads |
 | `apps/api/src/modules/events/bus.test.ts` | Unit tests |
-| `apps/api/src/routes/auth.ts` | Sign-in, sign-out, password reset |
-| `apps/api/src/routes/public.ts` | Read-only content for the build |
-| `apps/api/src/routes/live.ts` | Live prices, availability and estimate |
+| `apps/api/src/modules/auth/index.ts` | Public entry point of the auth module (see its README.md) |
+| `apps/api/src/modules/auth/errors.ts` | Error codes this module raises |
+| `apps/api/src/modules/auth/repository.ts` | All SQL for the module |
+| `apps/api/src/modules/auth/service.ts` | The module's rules (factory function; takes repository, clock, events) |
+| `apps/api/src/modules/auth/routes.ts` | Hono routes (thin: parse, call the service, answer) |
+| `apps/api/src/modules/auth/compose.ts` | Wires the service to this Worker's bindings |
+| `apps/api/src/modules/auth/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `apps/api/src/modules/auth/session.ts` | Session cookie, `requireAdmin`, origin check |
+| `apps/api/src/modules/auth/crypto.ts` | Password hashing and token helpers (WebCrypto) |
+| `apps/api/src/modules/auth/crypto.test.ts` | Unit tests |
+| `apps/api/src/modules/auth/auth.test.ts` | Sign-in, lockout, reset, session tests |
+| `apps/api/src/modules/rebuild/index.ts` | Public entry point of the rebuild module (see its README.md) |
+| `apps/api/src/modules/rebuild/errors.ts` | Error codes this module raises |
+| `apps/api/src/modules/rebuild/repository.ts` | All SQL for the module |
+| `apps/api/src/modules/rebuild/service.ts` | The module's rules (factory function; takes repository, clock, events) |
+| `apps/api/src/modules/rebuild/routes.ts` | Hono routes (thin: parse, call the service, answer) |
+| `apps/api/src/modules/rebuild/compose.ts` | Wires the service to this Worker's bindings |
+| `apps/api/src/modules/rebuild/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `apps/api/src/modules/rebuild/rebuild.test.ts` | Unit and route tests |
+| `apps/api/src/modules/media/index.ts` | Public entry point of the media module (see its README.md) |
+| `apps/api/src/modules/media/errors.ts` | Error codes this module raises |
+| `apps/api/src/modules/media/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `apps/api/src/modules/media/photos.ts` | Public photo shapes and media URLs |
+| `apps/api/src/modules/media/photos.test.ts` | Unit tests |
+| `apps/api/src/modules/media/webp.ts` | Checks that an upload is a real WebP |
+| `apps/api/src/modules/media/storage.ts` | Streams uploads into R2, checks all sizes, deletes |
+| `apps/api/src/modules/portfolio/index.ts` | Public entry point of the portfolio module (see its README.md) |
+| `apps/api/src/modules/portfolio/errors.ts` | Error codes this module raises |
+| `apps/api/src/modules/portfolio/repository.ts` | All SQL for the module |
+| `apps/api/src/modules/portfolio/service.ts` | The module's rules (factory function; takes repository, clock, events) |
+| `apps/api/src/modules/portfolio/routes.ts` | Hono routes (thin: parse, call the service, answer) |
+| `apps/api/src/modules/portfolio/compose.ts` | Wires the service to this Worker's bindings |
+| `apps/api/src/modules/portfolio/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `apps/api/src/modules/portfolio/publicRoutes.ts` | Read-only categories, stories, films for the build |
+| `apps/api/src/modules/portfolio/uploads.test.ts` | Upload slot and housekeeping tests |
+| `apps/api/src/modules/portfolio/category-photos.test.ts` | Category photos and cover tests |
+| `apps/api/src/modules/studio/index.ts` | Public entry point of the studio module (see its README.md) |
+| `apps/api/src/modules/studio/errors.ts` | Error codes this module raises |
+| `apps/api/src/modules/studio/repository.ts` | All SQL for the module |
+| `apps/api/src/modules/studio/service.ts` | The module's rules (factory function; takes repository, clock, events) |
+| `apps/api/src/modules/studio/routes.ts` | Hono routes (thin: parse, call the service, answer) |
+| `apps/api/src/modules/studio/compose.ts` | Wires the service to this Worker's bindings |
+| `apps/api/src/modules/studio/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `apps/api/src/modules/ordering/index.ts` | Public entry point of the ordering module (see its README.md) |
+| `apps/api/src/modules/ordering/errors.ts` | Error codes this module raises |
+| `apps/api/src/modules/ordering/repository.ts` | All SQL for the module |
+| `apps/api/src/modules/ordering/service.ts` | The module's rules (factory function; takes repository, clock, events) |
+| `apps/api/src/modules/ordering/routes.ts` | Hono routes (thin: parse, call the service, answer) |
+| `apps/api/src/modules/ordering/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `apps/api/src/modules/packages/index.ts` | Public entry point of the packages module (see its README.md) |
+| `apps/api/src/modules/packages/errors.ts` | Error codes this module raises |
+| `apps/api/src/modules/packages/repository.ts` | All SQL for the module |
+| `apps/api/src/modules/packages/service.ts` | The module's rules (factory function; takes repository, clock, events) |
+| `apps/api/src/modules/packages/routes.ts` | Hono routes (thin: parse, call the service, answer) |
+| `apps/api/src/modules/packages/compose.ts` | Wires the service to this Worker's bindings |
+| `apps/api/src/modules/packages/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `apps/api/src/modules/packages/catalog.test.ts` | Catalog, availability, estimate tests |
 | `apps/api/src/routes/dev.ts` | Dev-only routes (media, benchmarks) |
-| `apps/api/src/routes/admin/index.ts` | Admin router and session check |
-| `apps/api/src/routes/admin/content.ts` | Categories, films, testimonials, reorder |
-| `apps/api/src/routes/admin/stories.ts` | Stories |
-| `apps/api/src/routes/admin/photos.ts` | Photo upload slots and photo edits |
-| `apps/api/src/routes/admin/catalog.ts` | Tiers, teams, packages, add-ons, date limits, pricing rules |
-| `apps/api/src/routes/admin/rebuild.ts` | "Rebuild site" button |
 | `apps/api/migrations/*.sql` | Database migrations, applied in order |
 | `apps/api/test/*.ts` | API tests (Vitest, local D1/R2) |
 | `apps/api/scripts/admin.mjs` | Creates the first admin user |

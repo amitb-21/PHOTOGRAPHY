@@ -11,66 +11,61 @@ subgraph 0["apps"]
 subgraph 1["api"]
 subgraph 2["src"]
 3["app.ts"]
-4["cron.ts"]
-5["env.ts"]
-subgraph 6["lib"]
-7["catalog.ts"]
-8["crypto.ts"]
-9["db.ts"]
-A["email.ts"]
-B["http.ts"]
-C["media.ts"]
-D["ratelimit.ts"]
-E["rebuild.ts"]
-F["session.ts"]
-G["webp.ts"]
+4["env.ts"]
+subgraph 5["lib"]
+6["clock.ts"]
+7["db.ts"]
+8["email.ts"]
+9["http.ts"]
+A["ratelimit.ts"]
 end
-H["routes"]
+subgraph B["modules"]
+C["auth"]
+D["media"]
+E["ordering"]
+F["packages"]
+G["portfolio"]
+H["rebuild"]
+I["studio"]
+end
+J["routes"]
 end
 end
 end
-subgraph I["packages"]
-J["booking-core"]
-K["shared"]
-end
-3-->5
-3-->F
-3-->H
-4-->5
-4-->9
-4-->E
-7-->5
-7-->J
-9-->5
-A-->5
-C-->5
-C-->K
-D-->5
-E-->5
-F-->5
-F-->8
-H-->5
-H-->F
-H-->7
+3-->4
+3-->9
+3-->J
+8-->4
+A-->4
+C-->4
+C-->6
+C-->8
+C-->A
+C-->9
+D-->9
+E-->4
+E-->9
+F-->4
+F-->6
+F-->7
+F-->9
+G-->4
+G-->6
+G-->7
+G-->9
+H-->4
+H-->6
 H-->9
-H-->B
-H-->E
-H-->J
-H-->K
-H-->G
-H-->D
-H-->8
 H-->A
-H-->C
+I-->7
+I-->9
+I-->4
+J-->4
+J-->8
 
+style 6 fill:lime,color:black
 style 7 fill:lime,color:black
 style 8 fill:lime,color:black
 style 9 fill:lime,color:black
 style A fill:lime,color:black
-style B fill:lime,color:black
-style C fill:lime,color:black
-style D fill:lime,color:black
-style E fill:lime,color:black
-style F fill:lime,color:black
-style G fill:lime,color:black
 ```

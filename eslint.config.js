@@ -14,6 +14,8 @@ export default tseslint.config(
       '**/test-results/**',
       '**/playwright-report/**',
       'apps/web/public/**',
+      '**/*.tmp.*',
+      'tmp/**',
       'apps/api/worker-configuration.d.ts',
     ],
   },
@@ -41,7 +43,7 @@ export default tseslint.config(
   { files: ['**/*.tsx'], ...jsxA11y.flatConfigs.recommended },
   {
     // Playwright specs run page.evaluate with browser globals typed loosely
-    files: ['**/e2e/**/*.ts', '**/test/**/*.ts'],
+    files: ['**/e2e/**/*.ts', '**/test/**/*.ts', '**/src/**/*.test.ts'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
 );

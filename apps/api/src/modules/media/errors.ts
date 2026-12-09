@@ -1,0 +1,5 @@
+// Error codes raised by this module (listed in docs/PROJECT_MAP.md).
+export const MEDIA_UNSUPPORTED_TYPE = 'MEDIA_UNSUPPORTED_TYPE';
+export const MEDIA_TOO_LARGE = 'MEDIA_TOO_LARGE';
+export const MEDIA_LENGTH_REQUIRED = 'MEDIA_LENGTH_REQUIRED';
+export const MEDIA_UPLOADS_INCOMPLETE = 'MEDIA_UPLOADS_INCOMPLETE';

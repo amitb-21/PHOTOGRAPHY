@@ -30,7 +30,7 @@ export function Dates() {
       await reload();
       say('Saved.');
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'capacity_below_booked') {
+      if (err instanceof ApiError && err.code === 'PACKAGES_CAPACITY_BELOW_BOOKED') {
         setWarn({ dates: (err.data?.dates as string[]) ?? [], body });
       } else fail(err);
     }
