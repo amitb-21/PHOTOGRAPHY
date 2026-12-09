@@ -26,8 +26,11 @@ A website + admin dashboard for one photography studio in India that shoots wedd
 - **Files:** Cloudflare R2 (photos, payment screenshots); uploads streamed through the API Worker into R2 (no signed URLs)
 - **Email:** Resend (free plan: 100/day, 3,000/month)
 - **Motion:** GSAP + ScrollTrigger (+ Flip, Draggable, SplitText; all free incl. commercial use), Lenis smooth scroll; Matter.js only for the petals and Three.js only for the desktop Exhibit view, both loaded on demand
+- **Admin server data:** TanStack Query (admin bundle only; added 2026-12-09). Public pages use no state library.
+- **Small shared client state:** nanostores, kept inside the module that owns it (media, auth, ui). No Redux, no global store.
 - **Validation:** Zod schemas shared between web and api
 - **Tests:** Vitest
+- **Module boundaries:** dependency-cruiser (`.dependency-cruiser.cjs`): modules are imported only through their `index.ts`, no circular imports
 - **Package manager:** pnpm workspaces
 
 ## Hard rules
@@ -50,6 +53,7 @@ A website + admin dashboard for one photography studio in India that shoots wedd
 - **Ask before ambiguous decisions.** If a choice is not covered in `docs/DECISIONS.md`, stop and ask. Do not pick silently.
 - **Plan before multi-file changes.** For any task touching 3+ files or a new phase: write a short plan, get approval, then build.
 - **One phase at a time.** Follow `docs/PHASES.md`. Do not start the next phase's features early.
+- **Every new file goes in `docs/PROJECT_MAP.md` in the same commit** (one line: path and purpose). `pnpm map:check` fails otherwise. Moving or deleting a file updates the map too.
 - **Keep docs true.** When a decision changes or a schema/endpoint is added, update the matching `docs/*.md` in the same change.
 - **Tests required** for: pricing/estimate calculation, capacity/availability, slot holds and expiry, receipt numbering, payment status derivation, GST calculation, `price_changed` handling, refund suggestion, reschedule swap, rate-limit responses.
 - **Be concise in reports.** Say what changed and what's left. No overclaiming: if something wasn't tested, say so.
@@ -72,6 +76,9 @@ pnpm --filter web laptop                  # the same stack, only for this comput
 pnpm --filter web test:quick              # site suite on desktop Chromium, reduced motion and JS off (2 workers)
 pnpm test                                 # vitest across packages
 pnpm lint && pnpm typecheck
+pnpm deps:check                           # module boundaries + circular imports (dependency-cruiser)
+pnpm deps:graph                           # rewrite docs/deps/*.md and the module table in docs/PROJECT_MAP.md
+pnpm map:check                            # every source file is in docs/PROJECT_MAP.md, graphs are current
 pnpm --filter web test:e2e                # local Worker + build + Playwright: site, admin, done-when (about 25 min)
 pnpm --filter web test:e2e admin -g upload # one suite (site | admin | done-when) with Playwright arguments
 pnpm --filter web test:e2e:report <dir>   # open apps/web/test-results/runs/<time>/<suite>/report

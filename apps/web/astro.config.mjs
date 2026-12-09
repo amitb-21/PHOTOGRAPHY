@@ -26,6 +26,8 @@ export default defineConfig({
     plugins: [adminFallback],
     server: { proxy: { '/api': worker, '/media': worker } },
     worker: { format: 'es' },
+    // Browser stack traces point at real files and lines (served next to the bundles).
+    build: { sourcemap: true },
     optimizeDeps: { exclude: ['@jsquash/webp'] },
   },
 });

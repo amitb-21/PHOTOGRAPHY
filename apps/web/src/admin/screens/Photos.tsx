@@ -26,17 +26,8 @@ import { uploads } from '../upload/browser';
 import { isActive } from '../upload/queue';
 import { Uploader } from '../upload/Uploader';
 import { Focus } from './Focus';
-import type { StoryDetail } from './Stories';
+import type { Photo, StoryDetail } from './portfolio';
 
-export type Photo = {
-  id: string;
-  width: number;
-  height: number;
-  alt: string;
-  focalX: number;
-  focalY: number;
-  chapter: Chapter | null;
-};
 const SHAPE = { landscape: 'Wide', portrait: 'Tall', square: 'Square' };
 
 export function Photos({

@@ -1,5 +1,5 @@
 import { scan, unique } from '../app';
-import { button, expect, filePicker, galleryFiles, notice, ownStory, test } from './fixtures';
+import { expect, filePicker, galleryFiles, notice, ownStory, test } from './fixtures';
 
 test.describe('photos of a category', () => {
   test('open a category, edit a photo from there, make it the category cover', async ({
@@ -57,7 +57,10 @@ test.describe('photos of a category', () => {
     const story = await ownStory(api, name);
     try {
       await page.goto('/admin/categories');
-      await page.locator('.a-card', { hasText: name }).getByRole('button', { name: 'Photos', exact: true }).click();
+      await page
+        .locator('.a-card', { hasText: name })
+        .getByRole('button', { name: 'Photos', exact: true })
+        .click();
       await expect(page.getByText('No photos yet.')).toBeVisible();
     } finally {
       await story.remove();

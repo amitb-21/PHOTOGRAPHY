@@ -4,8 +4,7 @@ import { api } from '../api';
 import { thumb, useSite } from '../media';
 import { Dialog, Field, Loading, useFeedback, useLoad } from '../ui';
 import { Focus } from './Focus';
-import type { Photo } from './Photos';
-import type { Category } from './Stories';
+import type { Category, Photo } from './portfolio';
 
 type Row = Photo & { storyId: string; storyTitle: string };
 

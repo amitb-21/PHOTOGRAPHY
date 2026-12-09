@@ -13,7 +13,7 @@ import {
   type Rules,
   type Tier,
 } from './catalog';
-import { getCategories, type Category } from './Stories';
+import { getCategories, type Category } from './portfolio';
 
 type Values = {
   categoryId: string;

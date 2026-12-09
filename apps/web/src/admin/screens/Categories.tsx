@@ -3,7 +3,7 @@ import { api } from '../api';
 import { MoveButtons } from '../reorder';
 import { Check, Dialog, Field, Loading, Submit, Title, useFeedback, useLoad } from '../ui';
 import { CategoryPhotos } from './CategoryPhotos';
-import { getCategories, type Category } from './Stories';
+import { getCategories, type Category } from './portfolio';
 
 export function Categories() {
   const { saved, fail, confirm } = useFeedback();

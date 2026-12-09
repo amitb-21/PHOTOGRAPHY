@@ -4,3 +4,8 @@ packages:
 onlyBuiltDependencies:
   - esbuild
   - sharp
+# dependency-cruiser cannot read TypeScript 7 yet; give it the 5.9 compiler the root already uses.
+packageExtensions:
+  dependency-cruiser@*:
+    dependencies:
+      typescript: 5.9.3

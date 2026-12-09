@@ -6,31 +6,8 @@ import { thumb, useSite } from '../media';
 import { MoveButtons } from '../reorder';
 import { Check, Field, Loading, Submit, Title, useDraft, useFeedback, useFocusError, useLoad } from '../ui';
 import { uploads } from '../upload/browser';
-import { Photos, type Photo } from './Photos';
-
-export type Category = {
-  id: string;
-  name: string;
-  visible: boolean;
-  storyCount: number;
-  coverPhotoId: string | null;
-};
-export type StoryRow = {
-  id: string;
-  categoryId: string;
-  title: string;
-  slug: string;
-  venue: string | null;
-  eventDate: string | null;
-  description: string | null;
-  coverPhotoId: string | null;
-  published: boolean;
-  featured: boolean;
-};
-export type StoryDetail = StoryRow & { photos: Photo[] };
-
-export const getCategories = () =>
-  api<{ categories: Category[] }>('GET', '/categories').then((r) => r.categories);
+import { Photos } from './Photos';
+import { getCategories, type Category, type Photo, type StoryDetail, type StoryRow } from './portfolio';
 
 // ---------------------------------------------------------------- list
 export function Stories() {
