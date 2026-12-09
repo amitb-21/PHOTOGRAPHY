@@ -9,12 +9,19 @@ This is the "functional core": the API and the browser both call it, so they can
 | Area | Functions and types |
 |---|---|
 | Money (integer paise) | `assertPaise`, `rupeesToPaise`, `formatINR`, `percentOf` |
-| Dates (`YYYY-MM-DD` in IST, timestamps in UTC) | `todayIST`, `isDay`, `formatDay`, `nowISO` |
+| Dates (`YYYY-MM-DD` in IST, timestamps in UTC) | `todayIST`, `isDay`, `formatDay`, `nowISO`, `daysBetween` |
 | Booking window | `bookingWindow`, `inWindow`, `addDays`, `addMonths`, `dayRange`, `BookingWindow` |
 | Capacity | `dayCapacity`, `freeSlots`, `availability`, `shortfallDates`, `TierDay`, `TierLoad` |
 | Price | `estimate`, `advanceFor`, `EstimateError`, `PricePackage`, `PriceAddon`, `TravelZone`, `Estimate` |
 | Price version | `checkQuote`, `nextPriceVersion`, `Quote`, `LivePrice` |
 | Booking status machine | `transition`, `allowedEvents`, `isFinal`, `holdsDays`, `BOOKING_STATUSES`, `BOOKING_EVENTS` |
+| Refunds | `validateRefundTiers`, `suggestRefund`, `parseRefundTiers`, `RefundTier` |
+| Advance | `advanceAmount`, `validateCustomAdvance` (never below what is paid, never above the total) |
+| Receipt numbers | `financialYear`, `formatReceiptNumber`, `allocateNumber`, `isValidPrefix`, `Counter` |
+| GST | `documentType`, `isGstin`, `splitTax` (basis points) |
+| Payment status | `derivePaymentStatus`, `nextAmountDue`, `netPaid` |
+| Billing adjustments | `applyAdjustment`, `Adjustment` (reason required, never below what is paid) |
+| Booking codes | `generateBookingCode`, `normalizeBookingCode`, `looksLikeBookingCode`, `maskPhone` |
 
 ## Dependencies
 

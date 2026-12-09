@@ -28,3 +28,10 @@ export function formatDay(day: string): string {
 }
 
 export const nowISO = (now: Date = new Date()) => now.toISOString();
+
+/** Whole days from one calendar day to another (negative when `to` is earlier). */
+export function daysBetween(from: string, to: string): number {
+  if (!isDay(from) || !isDay(to)) throw new RangeError(`Not a day: "${from}" / "${to}"`);
+  const t = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)));
+  return Math.round((t(to) - t(from)) / 86_400_000);
+}

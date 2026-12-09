@@ -45,7 +45,7 @@ Entry point is the module's `index.ts` (packages: `src/index.ts`). Each module h
 
 | Module | Purpose | Request chain (page → route → service → repository → store) |
 |---|---|---|
-| `pkg-booking-core` | Money, dates, booking window, capacity, pricing, price-version check, booking status machine | Called by `api-packages` service and the estimator island; no I/O |
+| `pkg-booking-core` | Money, dates, booking window, capacity, pricing, price-version check, booking status machine, refunds, advance rules, receipt numbers, GST, payment status, billing adjustments, booking codes | Called by `api-packages` service and the estimator island; no I/O |
 | `pkg-payments` | PaymentMethod strategy and registry (UPI, bank, cash) | Not wired yet (Phase 3): booking service → registry → method |
 | `pkg-shared` | Zod schemas, slug and catalog helpers | Imported by web and api |
 | `pkg-media` | Browser photo pipeline and upload queue, focal points | `Uploader` → queue → image worker → `PUT /api/admin/uploads` |
@@ -253,7 +253,14 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `packages/booking-core/src/window.ts` | Booking window and day arithmetic (pure) |
 | `packages/booking-core/src/priceVersion.ts` | Price-version and quote check behind `price_changed` (pure) |
 | `packages/booking-core/src/bookingStatus.ts` | Booking statuses as a transition table and one pure `transition()` (used by Phase 3) |
-| `packages/booking-core/src/dates.ts` | IST dates and UTC timestamps |
+| `packages/booking-core/src/refund.ts` | Refund tiers: validation and the suggested refund from a booking's frozen tiers (pure) |
+| `packages/booking-core/src/advance.ts` | Advance amount (percent or fixed) and the rules for a custom advance on one booking (pure) |
+| `packages/booking-core/src/receiptNumber.ts` | Financial-year receipt and refund-note numbers `PREFIX/YY-YY/NNNN` (pure) |
+| `packages/booking-core/src/gst.ts` | Receipt or tax invoice, tax split inclusive/exclusive (pure) |
+| `packages/booking-core/src/paymentStatus.ts` | Derived payment status and the next amount due (pure) |
+| `packages/booking-core/src/adjustments.ts` | Billing adjustments: discount, extra charge, different total (pure) |
+| `packages/booking-core/src/bookingCode.ts` | Booking code from an unambiguous alphabet, phone mask (pure) |
+| `packages/booking-core/src/dates.ts` | IST dates, UTC timestamps, days between two dates |
 | `packages/booking-core/src/money.ts` | Integer paise and rupee formatting |
 | `packages/booking-core/src/*.test.ts` | Unit tests next to each file |
 

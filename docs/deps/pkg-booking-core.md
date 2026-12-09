@@ -27,33 +27,55 @@ end
 subgraph B["packages"]
 subgraph C["booking-core"]
 subgraph D["src"]
-E["bookingStatus.ts"]
-F["capacity.ts"]
-G["dates.ts"]
-H["index.ts"]
-I["money.ts"]
-J["priceVersion.ts"]
-K["pricing.ts"]
-L["window.ts"]
+E["adjustments.ts"]
+F["advance.ts"]
+G["bookingCode.ts"]
+H["bookingStatus.ts"]
+I["capacity.ts"]
+J["dates.ts"]
+K["gst.ts"]
+L["index.ts"]
+M["money.ts"]
+N["paymentStatus.ts"]
+O["priceVersion.ts"]
+P["pricing.ts"]
+Q["receiptNumber.ts"]
+R["refund.ts"]
+S["window.ts"]
 end
 end
-M["shared"]
+T["shared"]
 end
-4-->H
-7-->H
-8-->H
-9-->H
-A-->H
-H-->E
-H-->F
-H-->G
-H-->I
-H-->J
-H-->K
-H-->L
-K-->I
+4-->L
+7-->L
+8-->L
+9-->L
+A-->L
+E-->M
+F-->M
+F-->P
+K-->M
+L-->E
+L-->F
 L-->G
-M-->H
+L-->H
+L-->I
+L-->J
+L-->K
+L-->M
+L-->N
+L-->O
+L-->P
+L-->Q
+L-->R
+L-->S
+N-->M
+P-->M
+Q-->J
+R-->J
+R-->M
+S-->J
+T-->L
 
 style E fill:lime,color:black
 style F fill:lime,color:black
@@ -63,4 +85,11 @@ style I fill:lime,color:black
 style J fill:lime,color:black
 style K fill:lime,color:black
 style L fill:lime,color:black
+style M fill:lime,color:black
+style N fill:lime,color:black
+style O fill:lime,color:black
+style P fill:lime,color:black
+style Q fill:lime,color:black
+style R fill:lime,color:black
+style S fill:lime,color:black
 ```

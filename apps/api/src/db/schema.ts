@@ -43,6 +43,35 @@ export const settings = sqliteTable('settings', {
   /** 'percent' (advanceValue = whole percent) or 'fixed' (advanceValue = paise). Default 25 percent. */
   advanceMode: text('advance_mode').notNull().default('percent'),
   advanceValue: integer('advance_value').notNull().default(25),
+
+  // ---- Phase 3: payments and bookings (DATA_MODEL.md). Every value below is a placeholder until the owner sets it.
+  upiId: text('upi_id').notNull().default(''),
+  upiName: text('upi_name').notNull().default(''),
+  bankAccountName: text('bank_account_name').notNull().default(''),
+  bankAccountNo: text('bank_account_no').notNull().default(''),
+  ifsc: text('ifsc').notNull().default(''),
+  bankName: text('bank_name').notNull().default(''),
+  /** JSON array of 'upi' | 'bank' | 'cash'. Customers choose among these; cash is recorded by the owner. */
+  enabledMethods: text('enabled_methods').notNull().default('["upi","bank","cash"]'),
+  /** JSON { upi, bank, cash, admin } in hours. `admin` is the hold on a booking the owner creates. */
+  holdHours: text('hold_hours').notNull().default('{"upi":24,"bank":48,"cash":48,"admin":48}'),
+  /** JSON [{ minDays, pct }]; copied onto each booking when it is made. */
+  refundPolicy: text('refund_policy')
+    .notNull()
+    .default('[{"minDays":60,"pct":100},{"minDays":30,"pct":50},{"minDays":0,"pct":0}]'),
+  /** Prefix of booking codes (2 to 4 characters) and of receipt and refund-note numbers (1 to 3, keeps them within 16 characters). */
+  bookingPrefix: text('booking_prefix').notNull().default('AS'),
+  receiptPrefix: text('receipt_prefix').notNull().default('AS'),
+  refundPrefix: text('refund_prefix').notNull().default('RN'),
+  /** Counters of the two number series: the financial year they belong to and the next number. */
+  receiptFy: text('receipt_fy'),
+  nextReceiptNo: integer('next_receipt_no').notNull().default(1),
+  refundFy: text('refund_fy'),
+  nextRefundNo: integer('next_refund_no').notNull().default(1),
+  /** Empty = "Payment receipt". A valid GSTIN = "Tax invoice". Rate in basis points (1800 = 18%). */
+  gstin: text('gstin').notNull().default(''),
+  gstRateBp: integer('gst_rate_bp').notNull().default(1800),
+  gstInclusive: integer('gst_inclusive').notNull().default(1),
 });
 
 export const adminUsers = sqliteTable('admin_users', {
@@ -311,12 +340,162 @@ export const bookings = sqliteTable(
     cancelRequestedAt: text('cancel_requested_at'),
     cancelledAt: text('cancelled_at'),
     notes: text('notes'),
+    /** 'public' (the customer booked) or 'admin' (the owner made it, e.g. from a quote request or a phone call). */
+    source: text('source').notNull().default('public'),
+    /** Quote requests are never deleted (they are marked booked or declined), so deleting one a booking points to is refused. */
+    quoteRequestId: text('quote_request_id').references(() => quoteRequests.id),
+    /** How the advance was worked out (settings, package override or the owner's custom advance); advance_due follows it. */
+    advanceMode: text('advance_mode').notNull().default('percent'),
+    advanceValue: integer('advance_value').notNull().default(25),
+    /** JSON of the estimate lines shown to the customer, for receipts. */
+    linesSnapshot: text('lines_snapshot'),
+    /** SHA-256 of the booking IP, for the 2-unpaid limit; the address itself is never stored. */
+    ipHash: text('ip_hash'),
     createdAt: createdAt(),
     updatedAt: text('updated_at')
       .notNull()
       .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
   },
-  (t) => [index('bookings_status_hold_idx').on(t.status, t.holdExpiresAt)],
+  (t) => [
+    index('bookings_status_hold_idx').on(t.status, t.holdExpiresAt),
+    index('bookings_ip_status_idx').on(t.ipHash, t.status),
+  ],
+);
+
+/** Prices frozen at booking time (SPEC §3 rule 5). */
+export const bookingAddons = sqliteTable(
+  'booking_addons',
+  {
+    id: text('id').primaryKey(),
+    bookingId: text('booking_id')
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    addonId: text('addon_id').references(() => addons.id, { onDelete: 'set null' }),
+    name: text('name').notNull(),
+    qty: integer('qty').notNull(),
+    unitPrice: integer('unit_price').notNull(),
+    lineTotal: integer('line_total').notNull(),
+    travelZone: text('travel_zone'),
+  },
+  (t) => [index('booking_addons_booking_idx').on(t.bookingId)],
+);
+
+/** Who changed what on a booking, and why: custom advance, billing adjustments, hold changes. */
+export const bookingChanges = sqliteTable(
+  'booking_changes',
+  {
+    id: text('id').primaryKey(),
+    bookingId: text('booking_id')
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(), // advance | price
+    adminId: text('admin_id').references(() => adminUsers.id, { onDelete: 'set null' }),
+    before: text('before').notNull(), // JSON
+    after: text('after').notNull(), // JSON
+    reason: text('reason').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('booking_changes_booking_idx').on(t.bookingId, t.createdAt)],
+);
+
+/** A custom-quote request from /book. It holds no capacity and takes no payment. */
+export const quoteRequests = sqliteTable(
+  'quote_requests',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    phone: text('phone').notNull(),
+    email: text('email').notNull(),
+    eventType: text('event_type').notNull(),
+    dates: text('dates').notNull().default('[]'), // JSON array of YYYY-MM-DD
+    location: text('location').notNull().default(''),
+    notes: text('notes').notNull().default(''),
+    status: text('status').notNull().default('new'), // new | booked | declined
+    bookingId: text('booking_id'),
+    ipHash: text('ip_hash'),
+    createdAt: createdAt(),
+    handledAt: text('handled_at'),
+  },
+  (t) => [index('quote_requests_status_idx').on(t.status, t.createdAt)],
+);
+
+export const payments = sqliteTable(
+  'payments',
+  {
+    id: text('id').primaryKey(),
+    bookingId: text('booking_id')
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'restrict' }),
+    method: text('method').notNull(), // upi | bank | cash | razorpay
+    kind: text('kind').notNull(), // advance | balance
+    amount: integer('amount').notNull(),
+    utr: text('utr'),
+    screenshotR2Key: text('screenshot_r2_key'),
+    status: text('status').notNull().default('submitted'), // submitted | verified | rejected
+    paidOn: text('paid_on'), // YYYY-MM-DD, for cash entered by the owner
+    note: text('note'),
+    verifiedAt: text('verified_at'),
+    verifiedBy: text('verified_by').references(() => adminUsers.id, { onDelete: 'set null' }),
+    rejectedReason: text('rejected_reason'),
+    externalId: text('external_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('payments_status_idx').on(t.status, t.createdAt),
+    index('payments_booking_idx').on(t.bookingId),
+    index('payments_utr_idx').on(t.utr),
+  ],
+);
+
+export const receipts = sqliteTable('receipts', {
+  id: text('id').primaryKey(),
+  paymentId: text('payment_id')
+    .notNull()
+    .unique()
+    .references(() => payments.id, { onDelete: 'restrict' }),
+  number: text('number').notNull().unique(),
+  type: text('type').notNull(), // receipt | tax_invoice
+  taxableAmount: integer('taxable_amount').notNull(),
+  taxAmount: integer('tax_amount').notNull(),
+  /** JSON: studio details, totals, discount, paid, balance at the time of issue. A receipt never changes afterwards. */
+  snapshot: text('snapshot').notNull(),
+  issuedAt: createdAt(),
+});
+
+export const refunds = sqliteTable(
+  'refunds',
+  {
+    id: text('id').primaryKey(),
+    bookingId: text('booking_id')
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'restrict' }),
+    /** Allocated when the owner marks the refund as paid, so numbers never skip. */
+    number: text('number').unique(),
+    suggestedAmount: integer('suggested_amount').notNull(),
+    amount: integer('amount').notNull(),
+    method: text('method'), // upi | bank | cash | razorpay
+    utr: text('utr'),
+    status: text('status').notNull().default('pending'), // pending | refunded
+    refundedAt: text('refunded_at'),
+    note: text('note'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('refunds_booking_idx').on(t.bookingId)],
+);
+
+export const rescheduleRequests = sqliteTable(
+  'reschedule_requests',
+  {
+    id: text('id').primaryKey(),
+    bookingId: text('booking_id')
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    proposedDays: text('proposed_days').notNull(), // JSON [{ date, label }]
+    status: text('status').notNull().default('open'), // open | accepted | declined
+    createdAt: createdAt(),
+    decidedAt: text('decided_at'),
+  },
+  (t) => [index('reschedule_requests_status_idx').on(t.status, t.createdAt)],
 );
 
 /** One row per distinct date per booking = one team slot (DATA_MODEL.md). */
