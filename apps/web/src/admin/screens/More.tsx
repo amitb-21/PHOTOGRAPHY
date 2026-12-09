@@ -17,6 +17,11 @@ export function More({ onSignOut }: { onSignOut: () => void }) {
           </Link>
         </li>
         <li>
+          <Link className="a-item" href="/payments">
+            Payments and bookings
+          </Link>
+        </li>
+        <li>
           <Link className="a-item" href="/testimonials">
             Testimonials
           </Link>

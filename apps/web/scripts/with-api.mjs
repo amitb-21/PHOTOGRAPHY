@@ -70,6 +70,9 @@ const api = spawn(
     // the local rebuild watcher (not a secret; production uses a Pages deploy hook stored as one)
     '--var',
     'REBUILD_HOOK_URL:http://127.0.0.1:8788/rebuild',
+    // a throwaway key for this local stack only (production uses a Worker secret)
+    '--var',
+    `IP_HASH_SECRET:${randomBytes(24).toString('base64url')}`,
     // the address a phone uses must pass the Origin check
     ...(process.env.STACK_ORIGIN
       ? ['--var', `ALLOWED_ORIGINS:http://127.0.0.1:${port},${process.env.STACK_ORIGIN}`]

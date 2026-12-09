@@ -37,6 +37,7 @@ const SCREENS = [
   ['teams', '/admin/teams', 'Teams'],
   ['dates', '/admin/dates', 'Dates'],
   ['pricing-rules', '/admin/pricing', 'Rules'],
+  ['payments-settings', '/admin/payments', 'Payments and bookings'],
   ['more', '/admin/more', 'More'],
   ['testimonials', '/admin/testimonials', 'Testimonials'],
   ['settings', '/admin/settings', 'Studio details'],

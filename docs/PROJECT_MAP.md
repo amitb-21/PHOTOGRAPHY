@@ -16,21 +16,22 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 <!-- deps:begin -->
 | Module | Folder | Imports | Imported by |
 |---|---|---|---|
-| `pkg-booking-core` | `packages/booking-core/` | none | `api-packages`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
+| `pkg-booking-core` | `packages/booking-core/` | none | `api-packages`, `api-payments`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
 | `pkg-media` | `packages/media/` | `pkg-shared` | `pkg-ui`, `web-admin`, `web-lib` |
 | `pkg-motion` | `packages/motion/` | none | `web-motion`, `web-scripts` |
 | `pkg-payments` | `packages/payments/` | none | none |
-| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-media`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-estimator`, `web-lib` |
+| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-media`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-estimator`, `web-lib` |
 | `pkg-ui` | `packages/ui/` | `pkg-media` | none |
 | `api-auth` | `apps/api/src/modules/auth/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts` |
 | `api-events` | `apps/api/src/modules/events/` | none | `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/env.ts` |
 | `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
 | `api-ordering` | `apps/api/src/modules/ordering/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
 | `api-packages` | `apps/api/src/modules/packages/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `apps/api/src/app.ts` |
+| `api-payments` | `apps/api/src/modules/payments/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `apps/api/src/app.ts` |
 | `api-portfolio` | `apps/api/src/modules/portfolio/` | `api-core`, `api-events`, `api-media`, `apps/api/src/env.ts`, `pkg-shared` | `api-studio`, `apps/api/src/app.ts` |
 | `api-rebuild` | `apps/api/src/modules/rebuild/` | `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-studio` | `apps/api/src/modules/studio/` | `api-core`, `api-events`, `api-media`, `api-portfolio`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
-| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-media`, `api-ordering`, `api-packages`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
+| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-media`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
 | `api-routes` | `apps/api/src/routes/` | `api-auth`, `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts` |
 | `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-media`, `pkg-shared` | none |
 | `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | none |
@@ -56,6 +57,7 @@ Entry point is the module's `index.ts` (packages: `src/index.ts`). Each module h
 | `api-media` | R2 storage of photo sizes, public photo shape | portfolio service → `storage.ts` → R2 |
 | `api-portfolio` | Categories, stories, photos, films | `/api/admin/*` and `/api/public/*` → routes → service → repository → D1 `categories`, `stories`, `photos`, `videos` (+ R2) |
 | `api-studio` | Studio details, about page, testimonials | `/api/admin/settings`, `/api/public/site` → routes → service → repository → D1 `settings`, `testimonials` |
+| `api-payments` | Payment and booking settings (methods, UPI, bank, holds, refund tiers, numbering, GST); payments follow in 3.4+ | `/api/admin/payment-settings`, `/api/payment-options` → routes → service → repository → D1 `settings` |
 | `api-ordering` | Drag-and-drop order | `POST /api/admin/reorder` → service → repository → `sort_order` columns |
 | `api-packages` | Tiers, teams, packages, add-ons, date limits, pricing, live prices, availability, estimate | `/api/admin/*`, `/api/prices`, `/api/availability`, `/api/estimate` → routes → service → repository → D1 (+ booking-core) |
 | `api-events` | In-process event bus | `app.ts` connects listeners; services `emit` |
@@ -124,6 +126,8 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `PORTFOLIO_NOT_FOUND / PORTFOLIO_SLUG_TAKEN / PORTFOLIO_CATEGORY_NOT_EMPTY / PORTFOLIO_ALREADY_REGISTERED` | `modules/portfolio/service.ts` |
 | `STUDIO_NOT_FOUND` | `modules/studio/service.ts` |
 | `ORDERING_NOT_FOUND` | `modules/ordering/service.ts` |
+| `PAYMENTS_NOT_FOUND` | `modules/payments` (reserved) |
+| `COMMON_MISCONFIGURED` | `lib/iphash.ts` (IP_HASH_SECRET missing or too short) |
 | `PACKAGES_NOT_FOUND / PACKAGES_TIER_IN_USE / PACKAGES_PACKAGE_IN_USE / PACKAGES_CAPACITY_BELOW_BOOKED / PACKAGES_DATE_OUT_OF_WINDOW / PACKAGES_RANGE_TOO_LONG` | `modules/packages/service.ts` |
 | `PACKAGES_NO_DAYS / _UNKNOWN_ADDON / _BAD_QTY / _UNKNOWN_ZONE / _BAD_HOURS (pricing rules)` | `packages/booking-core pricing.ts, mapped in modules/packages/service.ts` |
 | `PAYMENTS_UNKNOWN_METHOD / _DUPLICATE_METHOD / _BAD_CONFIG / _BAD_AMOUNT / _BAD_REFERENCE` | `packages/payments (not wired to the API until Phase 3)` |
@@ -237,6 +241,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `packages/shared/src/index.ts` | Public entry point of `@studio/shared` |
 | `packages/shared/src/schemas.ts` | Zod schemas for portfolio and settings requests |
 | `packages/shared/src/catalog.ts` | Zod schemas for packages, add-ons, teams, dates, estimate requests |
+| `packages/shared/src/payments.ts` | Zod schema for the payment and booking settings (methods, UPI, bank, holds, refund tiers, prefixes, GST) |
 | `packages/shared/src/public.ts` | Shapes of `GET /api/public/*` responses |
 | `packages/shared/src/slug.ts` | URL slugs |
 | `packages/shared/src/contact.ts` | WhatsApp and phone link helpers |
@@ -331,6 +336,15 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/ordering/service.ts` | The module's rules (factory function; takes repository, clock, events) |
 | `apps/api/src/modules/ordering/routes.ts` | Hono routes (thin: parse, call the service, answer) |
 | `apps/api/src/modules/ordering/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `apps/api/src/modules/payments/index.ts` | Public entry point of the payments module (see its README.md) |
+| `apps/api/src/modules/payments/errors.ts` | Error codes this module raises |
+| `apps/api/src/modules/payments/repository.ts` | All SQL for the payment and booking settings |
+| `apps/api/src/modules/payments/service.ts` | Settings, next numbers, document type, public options (no account numbers) |
+| `apps/api/src/modules/payments/routes.ts` | `GET/PUT /payment-settings` (admin), `GET /payment-options` (public, live) |
+| `apps/api/src/modules/payments/compose.ts` | The service wired to the Worker's D1 |
+| `apps/api/src/modules/payments/payments.test.ts` | Tests: validation, defaults, public options, no leaks |
+| `apps/api/src/modules/payments/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `apps/api/src/lib/iphash.ts` | HMAC-SHA256 of a client IP with `IP_HASH_SECRET` (what is stored instead of an address) |
 | `apps/api/src/modules/packages/index.ts` | Public entry point of the packages module (see its README.md) |
 | `apps/api/src/modules/packages/errors.ts` | Error codes this module raises |
 | `apps/api/src/modules/packages/repository.ts` | All SQL for the module |
@@ -462,6 +476,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/admin/screens/Testimonials.tsx` | Testimonials |
 | `apps/web/src/admin/screens/Entries.tsx` | List with add, edit, order (films, testimonials) |
 | `apps/web/src/admin/screens/Settings.tsx` | Studio settings |
+| `apps/web/src/admin/screens/PaymentSettings.tsx` | Payments and bookings: methods, UPI and bank details, holds, refund tiers, prefixes, GST |
 | `apps/web/src/admin/screens/More.tsx` | More menu |
 | `apps/web/src/admin/screens/catalog.tsx` | Catalog types, getters, shared helpers |
 | `apps/web/src/admin/screens/Packages.tsx` | Packages |

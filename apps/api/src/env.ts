@@ -15,6 +15,8 @@ export interface Env {
   EMAIL_MODE?: string;
   RESEND_API_KEY?: string;
   MAIL_FROM?: string;
+  /** SECRET (16+ characters). Key for HMAC-SHA256 of client IPs (lib/iphash.ts). Local: .dev.vars; production: `wrangler secret put IP_HASH_SECRET`. */
+  IP_HASH_SECRET?: string;
   /** Workers Rate Limiting binding (5/min). Absent locally: an in-memory stub is used. */
   LOGIN_LIMITER?: RateLimit;
 }

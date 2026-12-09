@@ -182,6 +182,8 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | 9 | Custom advance per booking (owner, A) | The settings advance stays the default. The owner can override it on any one booking (percent or fixed), logged with who, when and why; never below what is already paid, never above the total; the customer's page shows it at once; an event emails the customer |
 | 10 | Custom / on-request bookings (owner, B) | "Request a custom quote" on /book makes a quote request: no hold, no payment, owner emailed. The owner creates a booking from it (or from scratch) with a custom total and advance, through the same capacity guard, with a hold of the hours set in settings (`hold_hours.admin`, default 48). The customer gets the booking link by email; the admin gets a WhatsApp share link. Admin-created bookings skip Turnstile and the 2-unpaid limit, but not the guard or the state machine |
 
+Added during 3.2: the advance and the booking window stay editable only in **Rules** (one place); the "Payments and bookings" screen shows them as a summary with a link. The IP hash is an **HMAC-SHA256 with `IP_HASH_SECRET`** (a plain hash of an IPv4 address can be brute-forced); a missing secret is an error, never an unkeyed fallback. Public booking options come from a live endpoint (`/api/payment-options`) so a payment-method change needs no site rebuild and the public site endpoint never carries payment details.
+
 ## Open (ask the user before building the affected part)
 
 | # | Question | Default if unanswered | Blocks |

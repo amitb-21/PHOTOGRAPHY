@@ -15,63 +15,70 @@ subgraph 3["modules"]
 5["media"]
 6["ordering"]
 7["packages"]
-8["portfolio"]
-9["studio"]
+8["payments"]
+9["portfolio"]
+A["studio"]
 end
 end
 end
-subgraph A["web"]
-subgraph B["src"]
-C["admin"]
-D["estimator"]
-E["lib"]
+subgraph B["web"]
+subgraph C["src"]
+D["admin"]
+E["estimator"]
+F["lib"]
 end
 end
 end
-subgraph F["packages"]
-G["booking-core"]
-H["media"]
-subgraph I["shared"]
-subgraph J["src"]
-K["catalog.ts"]
-L["contact.ts"]
-M["index.ts"]
-N["public.ts"]
-O["schemas.ts"]
-P["slug.ts"]
-Q["video.ts"]
+subgraph G["packages"]
+H["booking-core"]
+I["media"]
+subgraph J["shared"]
+subgraph K["src"]
+L["catalog.ts"]
+M["contact.ts"]
+N["index.ts"]
+O["payments.ts"]
+P["public.ts"]
+Q["schemas.ts"]
+R["slug.ts"]
+S["video.ts"]
 end
 end
 end
-4-->M
-5-->M
-6-->M
-7-->G
-7-->M
-8-->M
-9-->M
-C-->M
-D-->G
-D-->M
-E-->M
-E-->G
-H-->M
-K-->O
-K-->G
-M-->K
-M-->L
-M-->N
-M-->O
-M-->P
-M-->Q
+4-->N
+5-->N
+6-->N
+7-->H
+7-->N
+8-->H
+8-->N
+9-->N
+A-->N
+D-->N
+E-->H
+E-->N
+F-->N
+F-->H
+I-->N
+L-->Q
+L-->H
+N-->L
+N-->M
 N-->O
-O-->G
+N-->P
+N-->Q
+N-->R
+N-->S
+O-->H
+P-->Q
+Q-->H
 
-style K fill:lime,color:black
 style L fill:lime,color:black
 style M fill:lime,color:black
 style N fill:lime,color:black
 style O fill:lime,color:black
 style P fill:lime,color:black
 style Q fill:lime,color:black
+style R fill:lime,color:black
+style S fill:lime,color:black
 ```

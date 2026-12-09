@@ -17,55 +17,61 @@ subgraph 5["lib"]
 7["db.ts"]
 8["email.ts"]
 9["http.ts"]
-A["ratelimit.ts"]
+A["iphash.ts"]
+B["ratelimit.ts"]
 end
-subgraph B["modules"]
-C["auth"]
-D["media"]
-E["ordering"]
-F["packages"]
-G["portfolio"]
-H["rebuild"]
-I["studio"]
+subgraph C["modules"]
+D["auth"]
+E["media"]
+F["ordering"]
+G["packages"]
+H["payments"]
+I["portfolio"]
+J["rebuild"]
+K["studio"]
 end
-J["routes"]
+L["routes"]
 end
 end
 end
 3-->4
 3-->9
-3-->J
+3-->L
 8-->4
-A-->4
-C-->4
-C-->6
-C-->8
-C-->A
-C-->9
+A-->9
+B-->4
+D-->4
+D-->6
+D-->8
+D-->B
 D-->9
-E-->4
 E-->9
 F-->4
-F-->6
-F-->7
 F-->9
 G-->4
 G-->6
 G-->7
 G-->9
 H-->4
-H-->6
 H-->9
-H-->A
+I-->4
+I-->6
 I-->7
 I-->9
-I-->4
 J-->4
-J-->8
+J-->6
+J-->9
+J-->B
+K-->7
+K-->9
+K-->4
+L-->4
+L-->8
 
 style 6 fill:lime,color:black
 style 7 fill:lime,color:black
 style 8 fill:lime,color:black
 style 9 fill:lime,color:black
 style A fill:lime,color:black
+style B fill:lime,color:black
 ```
