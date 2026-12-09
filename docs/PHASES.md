@@ -63,6 +63,7 @@ Backend
 - [ ] Turnstile on public POSTs; WAF rate rule; Workers Rate Limiting binding per endpoint; max active holds per phone/IP
 - [ ] Cancellation requests (customer), admin approve/decline/direct cancel, slot release, refund records + refund note PDF; refund policy tiers in settings (pure `refund.ts` with tests)
 - [ ] Advance: percent or fixed, per-package override
+- [ ] **Billing adjustments (owner request 2026-12-09):** at billing the owner can change the price of a booking by hand: add a discount and make custom changes (extra charges, a different total). Each adjustment is stored on the booking with who made it, when and a reason; the customer's quote and the adjusted total are both kept; receipts show the discount. Pure function in `booking-core` with tests. Open points in DECISIONS.md #13
 
 Front end
 - [ ] `/book` flow: package → days → add-ons → details → payment method → instructions (UPI link/QR, bank details with copy)

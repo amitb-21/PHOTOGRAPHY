@@ -13,6 +13,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@studio/booking-core": "workspace:*",
     "zod": "^4.6.7"
   }
 }

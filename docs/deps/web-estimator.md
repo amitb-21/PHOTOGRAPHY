@@ -21,7 +21,8 @@ end
 end
 end
 subgraph 9["packages"]
-A["shared"]
+A["booking-core"]
+B["shared"]
 end
 4-->A
 5-->4
@@ -29,6 +30,7 @@ end
 5-->7
 5-->8
 5-->A
+5-->B
 7-->A
 
 style 4 fill:lime,color:black

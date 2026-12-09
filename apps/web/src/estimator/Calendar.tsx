@@ -1,4 +1,4 @@
-import { addDays, addMonths, formatDay, type BookingWindow } from '@studio/shared';
+import { addDays, addMonths, formatDay, type BookingWindow } from '@studio/booking-core';
 import { useEffect, useMemo, useState } from 'react';
 
 export type Free = Record<string, number>;

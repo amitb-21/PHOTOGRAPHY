@@ -1,4 +1,4 @@
-import { formatINR } from '@studio/shared';
+import { formatINR } from '@studio/booking-core';
 import { useState } from 'react';
 import { api } from '../api';
 import { Check, Dialog, Field, Loading, Title, useFeedback, useLoad } from '../ui';

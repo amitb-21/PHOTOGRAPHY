@@ -27,7 +27,7 @@ end
 end
 end
 subgraph F["packages"]
-G["shared"]
+G["booking-core"]
 end
 4-->8
 4-->7

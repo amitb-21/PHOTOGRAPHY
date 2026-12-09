@@ -19,52 +19,41 @@ subgraph 6["src"]
 7["admin"]
 8["estimator"]
 9["lib"]
-A["scripts"]
 end
 end
 end
-subgraph B["packages"]
+subgraph A["packages"]
+B["booking-core"]
 subgraph C["shared"]
 subgraph D["src"]
-E["capacity.ts"]
-F["catalog.ts"]
-G["contact.ts"]
-H["dates.ts"]
-I["index.ts"]
-J["money.ts"]
-K["pricing.ts"]
-L["public.ts"]
-M["schemas.ts"]
-N["slug.ts"]
-O["video.ts"]
-P["window.ts"]
+E["catalog.ts"]
+F["contact.ts"]
+G["index.ts"]
+H["public.ts"]
+I["schemas.ts"]
+J["slug.ts"]
+K["video.ts"]
 end
 end
 end
-3-->I
-4-->3
-4-->I
-7-->I
-8-->I
-9-->I
-A-->I
-F-->H
-F-->M
-I-->E
-I-->F
-I-->G
-I-->H
-I-->J
-I-->K
-I-->L
-I-->M
-I-->N
-I-->O
-I-->P
-K-->J
-L-->M
-M-->H
-P-->H
+3-->G
+4-->B
+4-->G
+7-->G
+8-->B
+8-->G
+9-->G
+9-->B
+E-->I
+E-->B
+G-->E
+G-->F
+G-->H
+G-->I
+G-->J
+G-->K
+H-->I
+I-->B
 
 style E fill:lime,color:black
 style F fill:lime,color:black
@@ -73,9 +62,4 @@ style H fill:lime,color:black
 style I fill:lime,color:black
 style J fill:lime,color:black
 style K fill:lime,color:black
-style L fill:lime,color:black
-style M fill:lime,color:black
-style N fill:lime,color:black
-style O fill:lime,color:black
-style P fill:lime,color:black
 ```

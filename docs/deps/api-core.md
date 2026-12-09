@@ -30,7 +30,8 @@ end
 end
 end
 subgraph I["packages"]
-J["shared"]
+J["booking-core"]
+K["shared"]
 end
 3-->5
 3-->F
@@ -43,7 +44,7 @@ end
 9-->5
 A-->5
 C-->5
-C-->J
+C-->K
 D-->5
 E-->5
 F-->5
@@ -55,6 +56,7 @@ H-->9
 H-->B
 H-->E
 H-->J
+H-->K
 H-->G
 H-->D
 H-->8

@@ -1,13 +1,12 @@
 import { Hono } from 'hono';
+import { dayCapacity, todayIST } from '@studio/booking-core';
 import {
   addonInput,
   dateLimitInput,
-  dayCapacity,
   packageInput,
   pricingSettingsInput,
   teamInput,
   tierInput,
-  todayIST,
 } from '@studio/shared';
 import { nanoid } from 'nanoid';
 import type { Env } from '../../env';

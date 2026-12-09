@@ -14,6 +14,7 @@
     "rebuild-watcher": "node scripts/rebuild-watcher.mjs"
   },
   "dependencies": {
+    "@studio/booking-core": "workspace:*",
     "@studio/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",

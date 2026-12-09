@@ -169,6 +169,7 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | 10 | Exact tax-invoice fields and number format (confirm with studio's accountant) | FY series `PREFIX/YY-YY/NNNN` | Phase 3 |
 | 11 | Travel zones and prices | Within city ₹0; up to 50 km; outstation quoted | Phase 2 |
 | 12 | Booking window | 7 days lead, 18 months ahead | Phase 2 |
+| 13 | Billing adjustments (owner asked 2026-12-09: change the price at billing, custom changes, discounts). Discount as percent, fixed amount or both? Reason required? Can the total go below the advance already paid? Does GST apply after the discount? | Percent or fixed, reason required, never below what is already paid, GST on the discounted total | Phase 3 |
 
 ## Risks
 

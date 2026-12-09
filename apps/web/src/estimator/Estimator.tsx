@@ -1,11 +1,5 @@
-import {
-  MAX_EVENT_DAYS,
-  bookingWindow,
-  formatDay,
-  formatINR,
-  todayIST,
-  type PublicPackages,
-} from '@studio/shared';
+import { bookingWindow, formatDay, formatINR, todayIST } from '@studio/booking-core';
+import { MAX_EVENT_DAYS, type PublicPackages } from '@studio/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, type Free } from './Calendar';
 import { EVENT_LABELS, type Selection } from './types';

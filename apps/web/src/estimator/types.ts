@@ -1,4 +1,4 @@
-import type { Estimate } from '@studio/shared';
+import type { Estimate } from '@studio/booking-core';
 
 /** What the estimator hands on when the customer chooses to continue (Phase 3's /book starts from this). */
 export interface Selection {

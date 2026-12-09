@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:test';
-import { addDays, todayIST } from '@studio/shared';
+import { addDays, todayIST } from '@studio/booking-core';
 import { nanoid } from 'nanoid';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { call, login } from './helpers';

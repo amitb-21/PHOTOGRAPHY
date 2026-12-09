@@ -16,14 +16,15 @@ Modules hold no studio-specific names, colours or copy; those live in one site c
 <!-- deps:begin -->
 | Module | Folder | Imports | Imported by |
 |---|---|---|---|
-| `pkg-shared` | `packages/shared/` | none | `api-core`, `api-routes`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
-| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
-| `api-routes` | `apps/api/src/routes/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
-| `web-admin` | `apps/web/src/admin/` | `pkg-shared`, `web-lib` | none |
-| `web-estimator` | `apps/web/src/estimator/` | `pkg-shared` | none |
+| `pkg-booking-core` | `packages/booking-core/` | none | `api-core`, `api-routes`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
+| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-core`, `api-routes`, `web-admin`, `web-estimator`, `web-lib` |
+| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
+| `api-routes` | `apps/api/src/routes/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `apps/api/src/app.ts` |
+| `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-shared`, `web-lib` | none |
+| `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | none |
 | `web-motion` | `apps/web/src/motion/` | `web-lib`, `web-scripts` | `web-scripts` |
-| `web-lib` | `apps/web/src/lib/` | `pkg-shared` | `web-admin`, `web-motion` |
-| `web-scripts` | `apps/web/src/scripts/` | `apps/web/src/data`, `pkg-shared`, `web-motion` | `web-motion` |
+| `web-lib` | `apps/web/src/lib/` | `pkg-booking-core`, `pkg-shared` | `web-admin`, `web-motion` |
+| `web-scripts` | `apps/web/src/scripts/` | `apps/web/src/data`, `pkg-booking-core`, `web-motion` | `web-motion` |
 <!-- deps:end -->
 
 Graphs: [all modules](deps/overall.md), and one per module in `docs/deps/`.
@@ -35,7 +36,7 @@ at build time) → page script (`apps/web/src/scripts/main.ts`) adds motion. No 
 
 **Live data on a public page** (`/packages`, `/estimate`): browser → `apps/web/src/scripts/live-prices.ts` or the
 `Estimator` island → `GET /api/prices`, `GET /api/availability`, `POST /api/estimate` → `apps/api/src/routes/live.ts` →
-`apps/api/src/lib/catalog.ts` (reads D1) → `packages/shared` pricing and capacity functions → JSON (`Cache-Control: no-store`).
+`apps/api/src/lib/catalog.ts` (reads D1) → `packages/booking-core` pricing and capacity functions → JSON (`Cache-Control: no-store`).
 
 **Admin change** (e.g. save a package): browser → `apps/web/src/admin/screens/Packages.tsx` → `admin/api.ts` →
 `PUT /api/admin/packages/:id` → `apps/api/src/routes/admin/index.ts` (session check) → `routes/admin/catalog.ts`
@@ -57,9 +58,9 @@ immediate call posts to the Pages deploy hook (secret `REBUILD_HOOK_URL`). Local
 
 | Problem | Look at |
 |---|---|
-| A price on the site is wrong | `packages/shared/src/pricing.ts` (the rules), `apps/api/src/lib/catalog.ts` (what is read), then `routes/live.ts` |
-| "This date is full" but it should not be | `packages/shared/src/capacity.ts`, `apps/api/src/lib/catalog.ts` `tierLoad` (holds, blocks), table `date_blocks` |
-| A date outside 7 days to 18 months | `packages/shared/src/window.ts`, settings `min_lead_days` / `max_horizon_months` |
+| A price on the site is wrong | `packages/booking-core/src/pricing.ts` (the rules), `apps/api/src/lib/catalog.ts` (what is read), then `routes/live.ts` |
+| "This date is full" but it should not be | `packages/booking-core/src/capacity.ts`, `apps/api/src/lib/catalog.ts` `tierLoad` (holds, blocks), table `date_blocks` |
+| A date outside 7 days to 18 months | `packages/booking-core/src/window.ts`, settings `min_lead_days` / `max_horizon_months` |
 | A price changed but the old one still shows | `price_version` bump in `lib/catalog.ts`; static pages never decide prices (`apps/web/src/scripts/live-prices.ts`) |
 | Admin save does nothing / 4xx | browser network tab, then the route in `apps/api/src/routes/admin/*.ts`, Zod schema in `packages/shared/src/schemas.ts` or `catalog.ts` |
 | Signed out unexpectedly / locked out | `routes/auth.ts`, `lib/session.ts`, `lib/ratelimit.ts` |
@@ -109,7 +110,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `docs/NEEDS_OWNER_ACCOUNT.md` | What needs the owner's accounts |
 | `docs/PROJECT_MAP.md` | This file |
 
-### Shared contract: `packages/shared/src`
+### Shared contract: `packages/shared/src` (Zod schemas and small helpers)
 
 | File | Purpose |
 |---|---|
@@ -117,15 +118,23 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `packages/shared/src/schemas.ts` | Zod schemas for portfolio and settings requests |
 | `packages/shared/src/catalog.ts` | Zod schemas for packages, add-ons, teams, dates, estimate requests |
 | `packages/shared/src/public.ts` | Shapes of `GET /api/public/*` responses |
-| `packages/shared/src/pricing.ts` | `estimate()`: the price rules (pure) |
-| `packages/shared/src/capacity.ts` | Free teams per date, shortfall dates (pure) |
-| `packages/shared/src/window.ts` | Booking window and day arithmetic (pure) |
-| `packages/shared/src/dates.ts` | IST dates and UTC timestamps |
-| `packages/shared/src/money.ts` | Integer paise and rupee formatting |
 | `packages/shared/src/slug.ts` | URL slugs |
 | `packages/shared/src/contact.ts` | WhatsApp and phone link helpers |
 | `packages/shared/src/video.ts` | Privacy-friendly video embed URLs |
 | `packages/shared/src/*.test.ts` | Unit tests next to each file |
+
+### Booking rules: `packages/booking-core/src` (module, see its README.md)
+
+| File | Purpose |
+|---|---|
+| `packages/booking-core/src/index.ts` | Public entry point of `@studio/booking-core` |
+| `packages/booking-core/src/pricing.ts` | `estimate()`: the price rules (pure) |
+| `packages/booking-core/src/capacity.ts` | Free teams per date, shortfall dates (pure) |
+| `packages/booking-core/src/window.ts` | Booking window and day arithmetic (pure) |
+| `packages/booking-core/src/priceVersion.ts` | Price-version and quote check behind `price_changed` (pure) |
+| `packages/booking-core/src/dates.ts` | IST dates and UTC timestamps |
+| `packages/booking-core/src/money.ts` | Integer paise and rupee formatting |
+| `packages/booking-core/src/*.test.ts` | Unit tests next to each file |
 
 ### API: `apps/api`
 

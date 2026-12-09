@@ -1,16 +1,14 @@
 import { Hono } from 'hono';
 import {
-  MAX_AVAILABILITY_DAYS,
   availability,
-  availabilityQuery,
   bookingWindow,
   dayRange,
   estimate,
-  estimateBody,
   EstimateError,
   inWindow,
   todayIST,
-} from '@studio/shared';
+} from '@studio/booking-core';
+import { MAX_AVAILABILITY_DAYS, availabilityQuery, estimateBody } from '@studio/shared';
 import type { Env } from '../env';
 import { addonsFor, loadPricingSettings, tierLoad, visiblePackage, visiblePackages } from '../lib/catalog';
 import { errorBody, readJson } from '../lib/http';

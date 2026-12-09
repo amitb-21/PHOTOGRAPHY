@@ -1,4 +1,4 @@
-import { formatINR } from '@studio/shared';
+import { formatINR } from '@studio/booking-core';
 
 /**
  * The page was built with the prices of that moment. A minute later the owner may have changed one, so after load

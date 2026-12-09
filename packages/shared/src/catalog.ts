@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isDay } from './dates';
+import { isDay } from '@studio/booking-core';
 import { id } from './schemas';
 
 /** Phase 2 request shapes (docs/API.md). Money is integer paise. */

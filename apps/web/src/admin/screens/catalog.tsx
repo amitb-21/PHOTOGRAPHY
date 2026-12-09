@@ -1,4 +1,4 @@
-import { rupeesToPaise } from '@studio/shared';
+import { rupeesToPaise } from '@studio/booking-core';
 import { Link, useLocation } from 'wouter';
 import { api } from '../api';
 

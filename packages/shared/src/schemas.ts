@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isDay } from './dates';
+import { isDay } from '@studio/booking-core';
 
 /** nanoid default alphabet and length. Used for ids and for upload "photoBase" names. */
 export const NANOID_RE = /^[A-Za-z0-9_-]{21}$/;

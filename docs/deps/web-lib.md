@@ -26,18 +26,20 @@ end
 end
 end
 subgraph E["packages"]
-F["shared"]
+F["booking-core"]
+G["shared"]
 end
 3-->7
-3-->F
-5-->F
+3-->G
+5-->G
 8-->5
 9-->7
 A-->7
-A-->F
+A-->G
 B-->F
+B-->G
 C-->8
-C-->F
+C-->G
 D-->6
 
 style 5 fill:lime,color:black

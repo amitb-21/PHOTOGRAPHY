@@ -1,4 +1,4 @@
-import { formatDay, todayIST } from '@studio/shared';
+import { formatDay, todayIST } from '@studio/booking-core';
 import { useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
 import { Dialog, Field, Loading, Title, useFeedback, useLoad } from '../ui';

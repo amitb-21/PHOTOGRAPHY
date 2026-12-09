@@ -8,7 +8,7 @@ import {
   type PricingType,
   type TierLoad,
   type TravelZone,
-} from '@studio/shared';
+} from '@studio/booking-core';
 import type { Env } from '../env';
 
 export interface PricingSettings {

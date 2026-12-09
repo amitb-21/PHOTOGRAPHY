@@ -1,4 +1,5 @@
-import { formatDay, type PublicStory } from '@studio/shared';
+import { formatDay } from '@studio/booking-core';
+import { type PublicStory } from '@studio/shared';
 
 /** Blank-line separated text → paragraphs. */
 export const paragraphs = (text: string) =>
