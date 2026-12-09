@@ -29,6 +29,11 @@ export default tseslint.config(
     },
   },
   {
+    // CommonJS config files (dependency-cruiser) use module/require
+    files: ['**/*.cjs'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
     // is:inline scripts are deliberately ES5-style so they run before any bundle
     files: ['**/*.astro/*.js'],
     rules: { 'no-var': 'off', 'no-empty': 'off', '@typescript-eslint/no-unused-vars': 'off' },
