@@ -51,5 +51,7 @@ const viewMemory = memoryLimiter(30, 60);
 const payMemory = memoryLimiter(10, 600);
 export const viewLimiter = (): Limiter => viewMemory;
 export const payLimiter = (): Limiter => payMemory;
+const shotMemory = memoryLimiter(5, 600);
+export const screenshotLimiter = (): Limiter => shotMemory;
 export const bookingLimiter = (): Limiter => bookingMemory;
 export const quoteLimiter = (): Limiter => quoteMemory;

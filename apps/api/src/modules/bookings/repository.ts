@@ -245,8 +245,28 @@ export function createBookingsRepository(db: D1Database) {
         .prepare('SELECT id, status, screenshot_r2_key AS key FROM payments WHERE id = ? AND booking_id = ?')
         .bind(paymentId, bookingId)
         .first<{ id: string; status: string; key: string | null }>(),
-    async setScreenshot(paymentId: string, key: string) {
-      await db.prepare('UPDATE payments SET screenshot_r2_key = ? WHERE id = ?').bind(key, paymentId).run();
+    /** Takes the one screenshot slot of a payment that is still waiting; false if it is taken or the payment was checked. */
+    async claimScreenshot(paymentId: string, key: string) {
+      const res = await db
+        .prepare(
+          "UPDATE payments SET screenshot_r2_key = ? WHERE id = ? AND status = 'submitted' AND screenshot_r2_key IS NULL",
+        )
+        .bind(key, paymentId)
+        .run();
+      return (res.meta.changes ?? 0) === 1;
+    },
+    async releaseScreenshot(paymentId: string) {
+      await db.prepare('UPDATE payments SET screenshot_r2_key = NULL WHERE id = ?').bind(paymentId).run();
+    },
+    async screenshotKey(paymentId: string) {
+      return (
+        (
+          await db
+            .prepare('SELECT screenshot_r2_key AS key FROM payments WHERE id = ?')
+            .bind(paymentId)
+            .first<{ key: string | null }>()
+        )?.key ?? null
+      );
     },
 
     /** The dates (of those asked) that cannot take another booking right now. */

@@ -3,6 +3,8 @@ import type { DomainEvents, EventBus } from './modules/events';
 export interface Env {
   DB: D1Database;
   BUCKET: R2Bucket;
+  /** Private bucket for payment screenshots; never public. Read only through the admin route. */
+  PROOFS: R2Bucket;
   ASSETS?: Fetcher;
   /** 'development' enables dev-only routes (/media/*, PBKDF2 bench). Anything else is treated as production. */
   ENV: string;

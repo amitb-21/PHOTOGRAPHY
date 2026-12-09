@@ -676,15 +676,6 @@ describe('the customer booking page and payments (3.4)', () => {
   it('screenshots: JPEG, PNG and WebP are stored with the right type; anything else is 415', async () => {
     const { code } = await mk();
     const { paymentId } = await j(await pay(code, { utr: '900000000001' }));
-    expect((await shot(code, paymentId, png())).status).toBe(200);
-    const row = (await env.DB.prepare('SELECT screenshot_r2_key AS k FROM payments WHERE id = ?')
-      .bind(paymentId)
-      .first<any>())!;
-    expect(row.k).toBe(`payment-proofs/${paymentId}.png`);
-    const obj = await env.BUCKET.get(row.k);
-    expect(obj?.httpMetadata?.contentType).toBe('image/png');
-    expect((await j(await view(code))).payments[0].hasScreenshot).toBe(true);
-
     const html = '<html><script>alert(1)</script></html>'.padEnd(100, ' ');
     for (const [body, type] of [
       [html, 'image/png'],
@@ -695,9 +686,22 @@ describe('the customer booking page and payments (3.4)', () => {
       expect(res.status).toBe(415); // the claimed type does not matter
       expect((await j(res)).error.code).toBe('BOOKINGS_SCREENSHOT_TYPE');
     }
+    expect((await shot(code, paymentId, png())).status).toBe(200);
+    const row = (await env.DB.prepare('SELECT screenshot_r2_key AS k FROM payments WHERE id = ?')
+      .bind(paymentId)
+      .first<any>())!;
+    expect(row.k).toBe(`payment-proofs/${paymentId}.png`);
+    const obj = await env.PROOFS.get(row.k);
+    expect(obj?.httpMetadata?.contentType).toBe('image/png');
+    expect((await j(await view(code))).payments[0].hasScreenshot).toBe(true);
+
+    // one picture per payment: a second upload is refused and the first stays untouched
     const jpg = new Uint8Array(50).fill(2);
     jpg.set([0xff, 0xd8, 0xff]);
-    expect((await shot(code, paymentId, jpg)).status).toBe(200);
+    const again = await shot(code, paymentId, jpg);
+    expect(again.status).toBe(409);
+    expect((await j(again)).error.code).toBe('BOOKINGS_SCREENSHOT_EXISTS');
+    expect((await env.PROOFS.get(row.k))?.httpMetadata?.contentType).toBe('image/png');
   });
 
   it("screenshots over 5 MB are 413, a missing length is 411, and a picture for someone else's payment is 404", async () => {
@@ -725,5 +729,110 @@ describe('the customer booking page and payments (3.4)', () => {
     const { paymentId } = await j(await pay(code, { utr: '920000000001' }));
     await env.DB.prepare("UPDATE payments SET status = 'verified' WHERE id = ?").bind(paymentId).run();
     expect((await shot(code, paymentId, png())).status).toBe(409);
+  });
+});
+
+describe('payment screenshots: who can upload and who can read', () => {
+  const png = () => {
+    const b = new Uint8Array(100).fill(1);
+    b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    return b;
+  };
+  const upload = (code: string, id: string, bytes: Uint8Array, from = ip()) =>
+    call(`/api/bookings/${code}/payments/${id}/screenshot`, {
+      method: 'PUT',
+      body: bytes as never,
+      ip: from,
+      headers: { 'Content-Length': String(bytes.length) },
+    });
+  const submitted = async () => {
+    const { pkg } = await shop(2);
+    const code = (await j(await book(pkg, [day(160 + Math.floor(Math.random() * 150))]))).code as string;
+    const utr = String(Math.floor(Math.random() * 1e12)).padStart(12, '1');
+    const p = await j(
+      await call(`/api/bookings/${code}/payments`, { method: 'POST', json: { utr }, ip: ip() }),
+    );
+    return { code, id: p.paymentId as string };
+  };
+
+  it('JPEG and WebP are accepted too, each stored with its own type', async () => {
+    const jpg = new Uint8Array(50).fill(2);
+    jpg.set([0xff, 0xd8, 0xff]);
+    const webp = new Uint8Array(50).fill(3);
+    webp.set([0x52, 0x49, 0x46, 0x46], 0);
+    webp.set([0x57, 0x45, 0x42, 0x50], 8);
+    for (const [bytes, type] of [
+      [jpg, 'image/jpeg'],
+      [webp, 'image/webp'],
+    ] as const) {
+      const { code, id } = await submitted();
+      expect((await upload(code, id, bytes)).status).toBe(200);
+      const key = (
+        await env.DB.prepare('SELECT screenshot_r2_key AS k FROM payments WHERE id = ?').bind(id).first<any>()
+      ).k;
+      expect((await env.PROOFS.get(key))?.httpMetadata?.contentType).toBe(type);
+    }
+  });
+
+  it('a payment of another booking is not reachable, and a rejected payment takes no picture', async () => {
+    const a = await submitted();
+    const b = await submitted();
+    expect((await upload(b.code, a.id, png())).status).toBe(404);
+    await env.DB.prepare("UPDATE payments SET status = 'rejected' WHERE id = ?").bind(a.id).run();
+    const res = await upload(a.code, a.id, png());
+    expect(res.status).toBe(409);
+    expect(
+      await count('SELECT COUNT(*) AS n FROM payments WHERE id = ? AND screenshot_r2_key IS NOT NULL', a.id),
+    ).toBe(0);
+  });
+
+  it('two uploads at the same moment: one wins, none overwrites', async () => {
+    const { code, id } = await submitted();
+    const res = await Promise.all([
+      upload(code, id, png()),
+      upload(code, id, png()),
+      upload(code, id, png()),
+    ]);
+    expect(res.map((r) => r.status).sort()).toEqual([200, 409, 409]);
+  });
+
+  it('has its own limit: 5 uploads per 10 minutes per address, answered 429', async () => {
+    const same = '61.1.1.1';
+    const made = [];
+    for (let i = 0; i < 6; i++) made.push(await submitted());
+    for (let i = 0; i < 5; i++)
+      expect((await upload(made[i]!.code, made[i]!.id, png(), same)).status).toBe(200);
+    const res = await upload(made[5]!.code, made[5]!.id, png(), same);
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Retry-After')).toBeTruthy();
+  });
+
+  it('is never publicly readable: not in the public bucket, not on /media, not in any customer answer', async () => {
+    const { code, id } = await submitted();
+    await upload(code, id, png());
+    const key = (
+      await env.DB.prepare('SELECT screenshot_r2_key AS k FROM payments WHERE id = ?').bind(id).first<any>()
+    ).k as string;
+    expect(await env.BUCKET.get(key)).toBeNull(); // the public bucket never held it
+    expect((await call(`/media/${key}`, { env: { ENV: 'development' } })).status).toBe(404);
+    expect(JSON.stringify(await j(await call(`/api/bookings/${code}`, { ip: ip() })))).not.toContain(
+      'payment-proofs',
+    );
+  });
+
+  it('the admin route needs a session; with one it serves the file as a download with nosniff', async () => {
+    const { code, id } = await submitted();
+    await upload(code, id, png());
+    const path = `/api/admin/payments/${id}/screenshot`;
+    expect((await call(path)).status).toBe(401);
+    const res = await call(path, { cookie });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(res.headers.get('Content-Disposition')).toMatch(/^attachment; filename="[\w-]+\.png"$/);
+    expect(res.headers.get('Content-Type')).toBe('image/png');
+    expect(res.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
+    expect(res.headers.get('Cache-Control')).toMatch(/no-store/);
+    expect(new Uint8Array(await res.arrayBuffer())[1]).toBe(0x50);
+    expect((await call(`/api/admin/payments/${'x'.repeat(21)}/screenshot`, { cookie })).status).toBe(404);
   });
 });

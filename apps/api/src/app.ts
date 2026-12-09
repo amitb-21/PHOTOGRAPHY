@@ -4,7 +4,7 @@ import { ApiError, publicCache } from './lib/http';
 import { authRoutes, originCheck } from './modules/auth';
 import { createDomainBus } from './modules/events';
 import { requireAdmin } from './modules/auth';
-import { bookingsLiveRoutes } from './modules/bookings';
+import { bookingsAdminRoutes, bookingsLiveRoutes } from './modules/bookings';
 import { orderingRoutes } from './modules/ordering';
 import { paymentsLiveRoutes, paymentsRoutes } from './modules/payments';
 import { packagesLiveRoutes, packagesPublicRoutes, packagesRoutes } from './modules/packages';
@@ -67,6 +67,7 @@ export function createApp() {
   admin.route('/', orderingRoutes);
   admin.route('/', packagesRoutes);
   admin.route('/', paymentsRoutes);
+  admin.route('/', bookingsAdminRoutes);
   admin.route('/', rebuildRoutes);
   app.route('/api/admin', admin);
 

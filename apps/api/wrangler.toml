@@ -27,6 +27,12 @@ migrations_dir = "migrations"
 binding = "BUCKET"
 bucket_name = "studio-media"
 
+# Payment screenshots. A separate bucket that is NEVER made public (no custom domain, no r2.dev), read only through
+# the admin route. Kept apart from studio-media because that bucket is served publicly.
+[[r2_buckets]]
+binding = "PROOFS"
+bucket_name = "studio-proofs"
+
 # Every 5 min: fire a pending site rebuild. Hourly: housekeeping (old login_failures, later: expired holds).
 [triggers]
 crons = ["*/5 * * * *", "0 * * * *"]

@@ -91,9 +91,10 @@ export interface BookingsServiceDeps {
   random?: (n: number) => Uint8Array;
   viewLimiter: Limiter;
   payLimiter: Limiter;
+  screenshotLimiter: Limiter;
   instructions: (methodId: string, amount: number, reference: string) => Promise<Instructions | null>;
   checkReference: (methodId: string, input: string | undefined) => Promise<ReferenceAnswer>;
-  bucket: Pick<R2Bucket, 'put'>;
+  bucket: Pick<R2Bucket, 'put' | 'get'>;
 }
 
 /** Most bookings still waiting for their first payment, for one phone number or one visitor. */
@@ -385,20 +386,46 @@ export function createBookingsService(deps: BookingsServiceDeps) {
 
     /** An optional picture of the payment. Stored in R2 by its first bytes' type; the owner still checks the money. */
     async addScreenshot(rawCode: string, paymentId: string, bytes: Uint8Array, ip: string) {
-      await limit(deps.payLimiter, ip);
+      await limit(deps.screenshotLimiter, ip);
       const b = await load(rawCode);
       const pay = await repo.paymentOf(b.id, paymentId);
       if (!pay) throw new ApiError(404, BOOKINGS_NOT_FOUND, 'Payment not found');
       if (pay.status !== 'submitted')
         throw new ApiError(409, BOOKINGS_NOT_PAYABLE, 'This payment has already been checked.');
+      if (pay.key)
+        throw new ApiError(409, 'BOOKINGS_SCREENSHOT_EXISTS', 'A picture was already added to this payment.');
       if (bytes.byteLength === 0 || bytes.byteLength > SCREENSHOT_MAX_BYTES)
         throw new ApiError(413, 'BOOKINGS_SCREENSHOT_TOO_LARGE', 'The picture must be 5 MB or smaller.');
       const kind = sniffImage(bytes);
       if (!kind) throw new ApiError(415, 'BOOKINGS_SCREENSHOT_TYPE', 'Send a JPEG, PNG or WebP picture.');
       const key = `payment-proofs/${paymentId}.${kind.ext}`;
-      await deps.bucket.put(key, bytes, { httpMetadata: { contentType: kind.type } });
-      await repo.setScreenshot(paymentId, key);
+      // Claim the slot first (only while pending and empty), so two uploads at once cannot both win and nothing is overwritten.
+      if (!(await repo.claimScreenshot(paymentId, key)))
+        throw new ApiError(
+          409,
+          'BOOKINGS_SCREENSHOT_EXISTS',
+          'A picture was already added to this payment, or it has been checked.',
+        );
+      try {
+        await deps.bucket.put(key, bytes, { httpMetadata: { contentType: kind.type } });
+      } catch (err) {
+        await repo.releaseScreenshot(paymentId);
+        throw err;
+      }
       return { ok: true as const };
+    },
+
+    /** Admin only (the route sits behind the sign-in check): the stored picture of a payment. */
+    async screenshotOf(paymentId: string) {
+      const key = await repo.screenshotKey(paymentId);
+      if (!key) throw new ApiError(404, BOOKINGS_NOT_FOUND, 'No screenshot');
+      const obj = await deps.bucket.get(key);
+      if (!obj) throw new ApiError(404, BOOKINGS_NOT_FOUND, 'No screenshot');
+      return {
+        body: obj.body,
+        type: obj.httpMetadata?.contentType ?? 'application/octet-stream',
+        name: key.split('/').pop()!,
+      };
     },
 
     /** Hourly: holds that ran out release their dates. */

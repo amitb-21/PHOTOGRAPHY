@@ -6,6 +6,25 @@ import { clientIp } from '../../lib/ratelimit';
 import { bookingsFromEnv } from './compose';
 import { SCREENSHOT_MAX_BYTES } from './service';
 
+/** Admin routes (the caller mounts them behind the sign-in check). */
+export const bookingsAdminRoutes = new Hono<AppEnv>();
+/**
+ * A payment screenshot. Only here, only with a session. Never inline: the type comes from what the server stored,
+ * the browser may not guess another (nosniff), and the file is a download, not a page.
+ */
+bookingsAdminRoutes.get('/payments/:paymentId/screenshot', async (c) => {
+  const s = await bookingsFromEnv(c.env, c.get('events')).screenshotOf(c.req.param('paymentId'));
+  return new Response(s.body, {
+    headers: {
+      'Content-Type': s.type,
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Disposition': `attachment; filename="${s.name}"`,
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Cache-Control': 'private, no-store',
+    },
+  });
+});
+
 /** Live public routes (never cached). Customers do not log in: Turnstile, rate limits and the unpaid limit defend them. */
 export const bookingsLiveRoutes = new Hono<AppEnv>();
 bookingsLiveRoutes.use('*', async (c, next) => {
