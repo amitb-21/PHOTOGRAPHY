@@ -135,6 +135,24 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | Performance (measured 2026-12-09, mobile throttled) | Lighthouse: accessibility 100 and best practices 100 and CLS 0 on home, portfolio and story; performance 69 / 84 / 73; LCP 2.9 / 2.8 / 3.4 s against the 2.5 s target. Open item: smaller photos for phones |
 | A look of its own per page (owner's request, 2026-12-08) | Portfolio: photo wall. Films: crossing film strips. About: opening lens. Contact: envelope and invitation. Same colours and fonts. Replaces the shared giant-title opening and the E2 shrink on About and Contact |
 
+## Phase 2 decisions (2026-12-09)
+
+| Topic | Decision |
+|---|---|
+| Plan | Approved by the owner with changes: LCP fix first; `/estimate` as a reusable component that Phase 3's `/book` continues from ("Book these dates"); advance default 25%; admin e2e on Chromium desktop only; reduced-motion and JS-off checks kept for `/packages` |
+| Package price | The base price covers the first event day and the included hours on it. Each further distinct date adds the package's own "each more day" price; each hour beyond the included hours adds its "each extra hour" price, on every day. Both are new package fields (`extra_day_price`, `extra_hour_price`, default 0) because the earlier spec named the rule but not where the rate lives |
+| Add-on pricing | flat: once. per_unit: price × quantity. per_hour: price × hours per day × days. per_day: price × days. An add-on linked to no package is offered with every package |
+| Travel | Zones are in settings. A zone with no price is "quoted by the studio": it adds nothing, the estimate shows "Travel: quoted by the studio" and marks the total "+ travel", never ₹0. Default zones are placeholders |
+| Price version | Goes up on any change to a package, add-on, travel zone, advance, extra-hour or extra-day rate. It does not go up for tiers, teams, date blocks or the booking window |
+| Teams | Deactivated, never deleted. Turning one off, or moving it to another tier, checks future dates; if held or confirmed days would exceed the teams left, the admin lists the dates and asks before going ahead |
+| Date blocks (owner's request) | The owner can close a tier on a date, or set how many bookings it takes that day (never above its active teams). Without a row, a day takes as many bookings as there are active teams. This replaces "a block subtracts one slot" in DATA_MODEL.md |
+| Booking window | 7 days to 18 months, set in the admin ("Rules"), with a "use the usual values" button (7 days, 18 months, 25%). Dates outside it are never free and the estimate refuses them |
+| Advance | Default 25% of the total, or a fixed amount; a package can override it |
+| Tables created early | `customers`, `bookings`, `booking_days`, `capacity_guard` exist now because availability reads them; Phase 3 writes them |
+| Live endpoints | `/api/prices`, `/api/availability`, `/api/estimate` are never cached. Rate limiting stays a Cloudflare rule (ARCHITECTURE.md), not code |
+| Estimator hand-off | Until booking exists the button reads "Ask about these dates", keeps the choice in session storage and opens the contact page. The component itself says "Book these dates" by default |
+| Speed (before Phase 2) | Hero preload gets a high-priority hint, the portfolio wall loads its first-view photos at once and the focus-pull blur is lighter on phones. Home performance score 65 to 89; first-visit LCP still about 3 s because the shutter intro covers the first paint |
+
 ## Open (ask the user before building the affected part)
 
 | # | Question | Default if unanswered | Blocks |

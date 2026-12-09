@@ -9,7 +9,7 @@ Auth: **public** (no auth) · **turnstile** (public + Turnstile token + rate lim
 ## Caching rules
 
 - **Admin endpoints:** always `Cache-Control: no-store` (including 401/403 answers).
-- **Live endpoints** (later phases: `/api/prices`, `/api/availability`, `/api/estimate`, `/api/bookings/*`): always `Cache-Control: no-store`.
+- **Live endpoints** (`/api/prices`, `/api/availability`, `/api/estimate` now; `/api/bookings/*` in Phase 3): always `Cache-Control: no-store`.
 - **`GET /api/public/*`** (content): `Cache-Control: public, max-age=60` for browsers. **The Astro build must never get a cached response:** the build-time fetcher sends the request header `Cache-Control: no-cache`, and the API then answers `no-store`. Any new build-time fetch must do the same.
 
 ## Public
@@ -19,9 +19,9 @@ Auth: **public** (no auth) · **turnstile** (public + Turnstile token + rate lim
 | GET | `/api/health` | public | Liveness |
 | GET | `/api/public/site` | public | Settings safe for public (contact, whatsapp, enabled methods) — used at build time |
 | GET | `/api/public/categories` · `/stories` · `/stories/:slug` · `/packages` · `/testimonials` · `/videos` | public | Build-time content |
-| GET | `/api/availability?package=<id>&from=YYYY-MM-DD&to=YYYY-MM-DD` | public | `{ dates: [{ date, free: number }] }` for the package's tier (max 120-day range) |
-| POST | `/api/estimate` | public | Body: `{ packageId, days: [{date,label}], hours, addons: [{id, qty}] }` → `{ lines[], total, advanceDue, priceVersion }` |
-| GET | `/api/prices` | public | Live package/add-on prices + `priceVersion`; package pages call this after load to replace build-time prices |
+| GET | `/api/availability?package=<id>&from=YYYY-MM-DD&to=YYYY-MM-DD` | public | `{ dates: [{ date, free }], window: { first, last } }` for the package's tier. At most 120 days (`400 range_too_long`); a date outside the booking window is always `free: 0`; unknown or hidden package `404`. A hold past `hold_expires_at` never counts |
+| POST | `/api/estimate` | public | Body: `{ packageId, days: [{date,label}], hours, addons: [{id, qty}], travelZone? }` → `{ lines[], total, advanceDue, priceVersion, days, hours, extraHours, travelQuoted }`. Recomputed on the server. `400` codes: `date_out_of_window`, `no_days`, `unknown_addon`, `bad_qty`, `unknown_zone`, `bad_hours`. A zone the studio quotes by hand gives `travelQuoted: true`, adds nothing and the page must show "+ travel", never a final total |
+| GET | `/api/prices` | public | Live prices (`packages[]`: base, extra-day and extra-hour price, included hours; `addons[]`: unit price), `travelZones`, `advance`, `priceVersion`; the packages page calls this after load to replace build-time prices |
 | POST | `/api/enquiries` | turnstile | Enquiry form |
 
 ### Public content shapes (Phase 1)
@@ -34,7 +34,7 @@ All `GET /api/public/*` responses send `Cache-Control: public, max-age=60`. Only
 - `/stories/:slug` → the story fields plus `photos[]` (in order) and `videos[]`; `404 not_found` for drafts, hidden categories and unknown slugs
 - `/testimonials` → `{ testimonials: [{ id, name, text, eventType }] }`; `/videos` → `{ videos: [{ id, provider, url, title, storySlug }] }` (studio films, plus films of published stories)
 - A photo is `{ id, width, height, alt, focalX, focalY, chapter, src, srcset }`; `src` is the 1280 px file and `srcset` lists the three files with their real pixel widths (sizes limit the long edge, so a portrait photo's widths are smaller), all under `PUBLIC_MEDIA_URL` (`/media` locally, `img.<domain>` in production). `cover` is the chosen cover photo if it belongs to the story, else the first photo, else `null`.
-- `/packages` arrives in Phase 2.
+- `/packages` → `{ packages: [{ id, name, category: { slug, name }, basePrice, extraDayPrice, extraHourPrice, includedHours, inclusions[], addonIds[] }], addons: [{ id, name, description, pricingType, unitPrice }], travelZones: [{ name, price | null }], advance: { mode, value }, minLeadDays, maxHorizonMonths, priceVersion }`. Visible packages in visible categories only; an add-on linked to no package is offered with every package (`addonIds` already resolves that); the tier is never exposed.
 
 ## Bookings (customer)
 
@@ -79,7 +79,7 @@ Over limit → `429 rate_limited` with `Retry-After`.
 | Uploads | `PUT /api/admin/uploads/:photoBase/:size` (`size` = 640, 1280 or 2048). Only works while the photo is `pending` (**overwriting is allowed while pending: that is a retry**); once `ready` → `409 already_registered`; unknown slot → 404. The first 12 bytes are checked while streaming (`RIFF....WEBP`, otherwise `415`, nothing stored); the client's `Content-Type` header is ignored and the stored type is always `image/webp`. Requires a `Content-Length` (411) of at most 15 MB (413). Media is served with `X-Content-Type-Options: nosniff`. The server builds the key `photos/<photoBase>-<size>.webp` and streams the body to R2. Hourly cron deletes `pending` rows older than 24 h together with their R2 objects |
 | Auth recovery | `POST /api/admin/auth/password-reset/request` `{ email }` (always `200`, never says whether the email exists), `POST /api/admin/auth/password-reset/confirm` `{ token, newPassword }` (single use, 30 min, ends all sessions) |
 | Site build | `GET /api/admin/rebuild` → `{ pending, lastRebuildAt }`; `POST /api/admin/rebuild` starts a build now (ignores the 2-minute gap; 3 per minute; `502 hook_failed` if the hook is down, the edit stays queued for the cron). Saving published content already triggers builds by itself (ARCHITECTURE.md → Rebuild trigger) |
-| Packages | CRUD `tiers`, `teams`, `packages`, `addons`, `date-blocks` |
+| Packages and availability | `tiers` (`GET/POST`, `PUT/DELETE /:id`; delete only when it has no teams and no packages: `409 tier_in_use`). `teams` (`GET/POST`, `PUT /:id` `{ tierId, name, active, confirm? }`; **no delete**, teams are turned off). Turning a team off or moving it to another tier checks the future dates: if some would have more held/confirmed days than teams left, `409 capacity_below_booked` with `dates[]`; send the same body with `confirm: true` to go ahead. `packages` (`GET/POST`, `PUT/DELETE /:id`; money in paise; `409 package_in_use` when bookings use it). `addons` (`GET/POST`, `PUT/DELETE /:id`, with `packageIds[]`; empty = every package). `date-blocks` (`GET` upcoming, `POST` `{ tierId, date, reason, maxBookings, confirm? }` where `maxBookings: null` closes the tier that day and a number allows at most that many (never above the active teams); one row per tier and date, a second `POST` replaces it; same `capacity_below_booked` warning; `DELETE /:id` opens the date again). `GET/PUT /pricing-settings` `{ minLeadDays, maxHorizonMonths, travelZones: [{ name, price | null }], advanceMode, advanceValue }` (`GET` also returns `priceVersion` and `bookingsInProgress`). Every change to a package, add-on, travel zone or the advance adds 1 to `price_version` and queues a site rebuild; tiers, teams, date blocks and the booking window do not |
 | Enquiries | `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:id` |
 | Settings | `GET/PUT /api/admin/settings` |
 | Galleries (P6) | CRUD `galleries`, `POST /api/admin/galleries/:id/photos`, `GET /api/admin/galleries/:id/selection.csv` |

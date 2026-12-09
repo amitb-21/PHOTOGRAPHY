@@ -44,7 +44,15 @@ test.describe('prefers-reduced-motion: reduce', () => {
 });
 
 test.describe('public pages with reduced motion', () => {
-  for (const path of ['/', '/portfolio/', '/stories/anaya-and-rohan/', '/films/', '/about/', '/contact/']) {
+  for (const path of [
+    '/',
+    '/portfolio/',
+    '/stories/anaya-and-rohan/',
+    '/films/',
+    '/packages/',
+    '/about/',
+    '/contact/',
+  ]) {
     test(`${path}: no smooth scroll, nothing held back, accessible`, async ({ page }) => {
       const errors = collectErrors(page);
       await page.goto(path);
@@ -62,6 +70,20 @@ test.describe('public pages with reduced motion', () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test('the packages list is drawn at once and the estimator total changes without counting', async ({
+    page,
+  }) => {
+    await page.goto('/packages/');
+    for (const li of await page.locator('ol[data-draw] > li').all()) {
+      await expect(li).toBeVisible();
+      await expect(li.getByRole('heading')).toHaveCSS('opacity', '1');
+    }
+    await page.goto('/estimate/');
+    await page.getByLabel('Essential', { exact: false }).check();
+    await page.locator('.cal-day:not([disabled])').first().click();
+    await expect(page.locator('[data-total]')).toHaveText('₹95,000');
+  });
 
   test('the photo viewer still opens and closes', async ({ page }) => {
     await page.goto('/stories/anaya-and-rohan/');

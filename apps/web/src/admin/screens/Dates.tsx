@@ -134,12 +134,7 @@ export function Dates() {
             <ul className="a-list">
               {data.blocks.map((b) => (
                 <li key={b.id} className="a-card">
-                  <button
-                    type="button"
-                    className="a-item"
-                    aria-label={`${formatDay(b.date)}, ${name(b.tierId)}. Open the date again`}
-                    onClick={() => void remove(b)}
-                  >
+                  <button type="button" className="a-item" onClick={() => void remove(b)}>
                     <strong>{formatDay(b.date)}</strong>
                     <span className="a-meta">
                       {name(b.tierId)} · {b.maxBookings === null ? 'Closed' : `At most ${b.maxBookings}`}

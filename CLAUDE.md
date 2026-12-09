@@ -104,7 +104,7 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 - Design V2 finished and merged to `main` (tag `design-v2`, 2026-12-09). Chromium desktop suite passed (site 30, admin 19, done-when 1). Lighthouse mobile: a11y 100, best practices 100, CLS 0, LCP 2.8–3.4 s (target 2.5 s, open). Not built: Exhibit 3D view. Not tested: phone, Firefox, Safari.
 - Phase 1 built and tested **locally** on branch `phase-1`, not merged, awaiting owner review (2026-12-07). Playwright (last full run): passing apart from the known issue below, on Chrome, Firefox, WebKit, emulated Pixel 7 and iPhone 14, reduced motion and JS off, with axe on every page and admin screen. Published story appears on the locally rebuilt site in about 12 s. Lighthouse mobile (local, fonts self-hosted): performance 100, accessibility 100, best practices 100, LCP ≤ 1.2 s.
 - Not tested: real phones, live site, deployed CPU, real email. See `docs/NEEDS_OWNER_ACCOUNT.md`.
-- Phase 2 starts on branch `phase-2` after the owner approves its plan; do not build before that.
+- Phase 2 (packages, add-ons, tiers/teams, date limits, estimator, availability calendar) built on branch `phase-2`, awaiting owner review (2026-12-09). Unit tests: shared, API and web pass. Chromium desktop e2e passes for the new public pages (reduced motion and JS-off included for `/packages`) and the five new admin screens. Placeholder prices and travel zones only. Not merged; do not start Phase 3 until approved.
 
 ## Known issues
 

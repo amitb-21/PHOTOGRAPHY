@@ -39,16 +39,16 @@ Motion
 ## Phase 2 — Packages and availability
 
 Backend
-- [ ] Migrations: tiers, teams, packages, addons, date_blocks
-- [ ] CRUD endpoints; `GET /api/availability`; `POST /api/estimate`
-- [ ] `packages/shared/pricing.ts` + `capacity.ts` with tests
+- [x] Migrations: tiers, teams, packages, addons, date_blocks (0004, 0005)
+- [x] CRUD endpoints; `GET /api/availability`; `POST /api/estimate`; `GET /api/prices`
+- [x] `packages/shared/pricing.ts` + `capacity.ts` + `window.ts` with tests
 
 Front end
-- [ ] Packages pages; estimator; availability calendar
-- [ ] Admin: tiers, teams, packages, add-ons, date blocks
+- [x] `/packages` (E8 line-draw list, live prices); `/estimate` (reusable estimator, availability calendar)
+- [x] Admin: tiers, teams, packages, add-ons, date blocks, rules (window, advance, travel zones)
 
 Motion
-- [ ] Arc carousel on home (CSS 3D default), price count-up, card tilt
+- [x] Arc carousel on home (built earlier), price count-up on the estimate total. Card tilt not built (the packages are rows, not cards)
 
 **Done when:** a customer sees correct free dates and a correct live price for any package/add-on combination (tests pass).
 

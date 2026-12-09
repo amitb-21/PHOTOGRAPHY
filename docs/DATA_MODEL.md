@@ -6,7 +6,7 @@ Conventions: `id` = text (ULID/nanoid) unless noted. Money = integer **paise**. 
 
 | Table | Key fields | Notes |
 |---|---|---|
-| `settings` | studio_name, address, phone, email, whatsapp, instagram, upi_id, upi_name, bank_account_name, bank_account_no, ifsc, bank_name, advance_mode (`percent`/`fixed`), advance_value (int: percent or paise), refund_policy (JSON: [{minDays, pct}]), hold_hours (JSON per method), enabled_methods (JSON array), gstin (nullable), tax_rate_bp (basis points), prices_include_tax, receipt_prefix, refund_prefix, receipt_fy (e.g. '2026-27'), next_receipt_no (int, resets each 1 April), next_refund_no (int, resets each 1 April), min_lead_days (default 7), max_horizon_months (default 18), travel_zones (JSON: [{name, price}]), rebuild_pending (0/1), price_version (int, +1 on any package/add-on/advance change), last_rebuild_at | Single row (id = 1) |
+| `settings` | studio_name, address, phone, email, whatsapp, instagram, upi_id, upi_name, bank_account_name, bank_account_no, ifsc, bank_name, advance_mode (`percent`/`fixed`), advance_value (int: percent or paise), refund_policy (JSON: [{minDays, pct}]), hold_hours (JSON per method), enabled_methods (JSON array), gstin (nullable), tax_rate_bp (basis points), prices_include_tax, receipt_prefix, refund_prefix, receipt_fy (e.g. '2026-27'), next_receipt_no (int, resets each 1 April), next_refund_no (int, resets each 1 April), min_lead_days (default 7), max_horizon_months (default 18), travel_zones (JSON: [{name, price}]; price is paise, or null when the studio quotes that zone by hand), rebuild_pending (0/1), price_version (int, +1 on any package/add-on/advance change), last_rebuild_at | Single row (id = 1) |
 | `admin_users` | email (unique), password_hash, password_salt, iterations, created_at, updated_at | One owner. `iterations` is per user so the cost can change later |
 | `sessions` | id (sha256 of the cookie token), admin_id, expires_at, created_at | Cookie session; the token itself is never stored |
 | `password_reset_tokens` | admin_id, token_hash (unique), expires_at (30 min), used_at | Single use |
@@ -18,9 +18,10 @@ Conventions: `id` = text (ULID/nanoid) unless noted. Money = integer **paise**. 
 | `testimonials` | name, text, event_type, sort_order, visible | Real ones only |
 | `tiers` | name, sort_order | e.g. Premium, Standard |
 | `teams` | tier_id, name, active | Count of active teams per tier = daily capacity |
-| `packages` | category_id, tier_id, name, base_price, included_hours, inclusions (JSON), advance_mode_override (nullable), advance_value_override (nullable), visible, sort_order | |
-| `addons` | name, pricing_type (`flat`/`per_hour`/`per_unit`/`per_day` (travel is via settings.travel_zones)), unit_price, package_ids (JSON or join table), visible | |
-| `date_blocks` | tier_id, date, reason | Owner blocks |
+| `packages` | category_id, tier_id, name, base_price, extra_day_price, extra_hour_price, included_hours, inclusions (JSON), advance_mode_override (nullable), advance_value_override (nullable), visible, sort_order | Base price covers the first event day and `included_hours` on it. Each further distinct date adds `extra_day_price`; each hour beyond `included_hours` adds `extra_hour_price`, on every day |
+| `addons` | name, description, pricing_type (`flat`/`per_hour`/`per_unit`/`per_day` (travel is via settings.travel_zones)), unit_price, visible, sort_order | `flat` once; `per_unit` price × qty; `per_hour` price × hours × days; `per_day` price × days |
+| `package_addons` | package_id, addon_id | Which packages offer an add-on. An add-on with no rows is offered with every package |
+| `date_blocks` | tier_id, date, reason, max_bookings (nullable) | Owner closes a tier on a date (`max_bookings` null) or lowers that day's limit. UNIQUE(tier_id, date). Capacity = `min(active teams, max_bookings)`, or the active teams when no row exists |
 | `customers` | name, phone, email | |
 | `bookings` | code (unique), customer_id, package_id, package_price (frozen), price_version (at booking), status, estimate_total, final_total (nullable = override), advance_due, payment_method, hold_expires_at, refund_policy_snapshot (JSON), status_before_cancel_request, cancel_reason, cancel_requested_at, cancelled_at, notes, created_at, updated_at | |
 | `booking_days` | booking_id, date, event_labels (JSON, e.g. ["Haldi","Sangeet"]), hours, tier_id, team_id (nullable), state (`held`/`confirmed`/`released`) | **One row per distinct date per booking = one team slot.** Several events on the same date share that day's team. UNIQUE(booking_id, date) |
@@ -74,6 +75,8 @@ SELECT 0 WHERE EXISTS (
   ) > (SELECT COUNT(*) FROM teams t WHERE t.tier_id = nd.tier_id AND t.active = 1)
 );
 ```
+**Phase 2 change (owner's request, 2026-12-09):** a `date_blocks` row now means "closed" when `max_bookings` is NULL and "at most N" otherwise. Phase 3's guard compares the days taken with `MIN(active teams, max_bookings)` (0 when closed) instead of adding a block count. `packages/shared/src/capacity.ts` (`dayCapacity`) is the same rule and is what the availability endpoint already uses.
+
 A guard error → API returns `409 slot_taken`. Holds past `hold_expires_at` **never count** toward capacity, even before the hourly cron tidies them up; the availability endpoint uses the same rule. Reschedule uses the same pattern (release old days + insert new days + guard in one batch).
 
 Tests: two concurrent bookings for the last slot → exactly one succeeds; a multi-day booking where one date is full → nothing is written; an expired hold doesn't block.
