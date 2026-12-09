@@ -89,10 +89,15 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 ## Repo layout (target)
 
 ```
-/apps/web        Astro site: public pages, customer booking pages, admin (React islands)
-/apps/api        Hono Worker: routes, Drizzle schema, migrations, cron
-/packages/shared Zod schemas, types, pricing + capacity + GST logic (pure functions, tested)
-/docs            Project docs (this folder)
+/apps/web           Astro site: public pages, customer booking pages, admin (React islands)
+/apps/api           Hono Worker: src/app.ts composition root, src/modules/<feature>/ (routes, service, repository), migrations, cron
+/packages/booking-core  pure booking rules (money, dates, capacity, pricing, status machine)
+/packages/payments  PaymentMethod strategy + registry
+/packages/shared    Zod schemas shared by web and api
+/packages/media     browser photo pipeline, upload queue, focal points
+/packages/motion    effect registry bound by data-effect
+/packages/ui        design tokens, base styles, Pic, Icons
+/docs               Project docs (this folder); docs/PROJECT_MAP.md is the map
 ```
 
 ## Skills to use
@@ -106,6 +111,8 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 - **Backend phases (1 and later):** `ultrapowers-dev:api-design`, `ultrapowers-dev:auth-security`, `ultrapowers-dev:sql-best-practices`, `ultrapowers-dev:testing-tdd`.
 
 ## Current status
+
+- Refactor into a modular monolith (9 steps) done on branch `phase-2` (2026-12-09): tooling, booking-core, estimator state, payments + state machine + events, API modules, media, motion, ui, admin state, docs. Intended behaviour is unchanged; known differences: API error codes are renamed with a module prefix, `pages/design-options/*` no longer animate, and the start order of unpinned effects can differ slightly (DECISIONS.md → Refactor decisions). See docs/ARCHITECTURE.md and docs/PROJECT_MAP.md. Still to check by hand: the visual look on a laptop, phones, Firefox, Safari.
 
 - Phase 0 done (on `main`, tag `phase-0-demo`).
 - Design V2 finished and merged to `main` (tag `design-v2`, 2026-12-09). Chromium desktop suite passed (site 30, admin 19, done-when 1). Lighthouse mobile: a11y 100, best practices 100, CLS 0, LCP 2.8–3.4 s (target 2.5 s, open). Not built: Exhibit 3D view. Not tested: phone, Firefox, Safari.

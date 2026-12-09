@@ -11,7 +11,7 @@ Other checks: `pnpm deps:check` (module boundaries and circular imports, depende
 
 A **module** is a folder with one `index.ts` entry point. Other code imports a module only through that entry point
 (`@studio/<name>` for packages, `modules/<feature>/index.ts` for API features). `.dependency-cruiser.cjs` enforces it.
-Modules hold no studio-specific names, colours or copy; those live in one site config file.
+Packages hold no studio-specific names, colours or copy: the studio's colours are in `apps/web/src/styles/brand.css`, typefaces in `fonts-v2.css`, studio effects in `apps/web/src/motion/effects.ts`, names come from the API settings.
 
 <!-- deps:begin -->
 | Module | Folder | Imports | Imported by |
@@ -38,6 +38,31 @@ Modules hold no studio-specific names, colours or copy; those live in one site c
 | `web-lib` | `apps/web/src/lib/` | `pkg-booking-core`, `pkg-media`, `pkg-shared` | `web-motion` |
 | `web-scripts` | `apps/web/src/scripts/` | `apps/web/src/data`, `pkg-booking-core`, `pkg-motion`, `web-motion` | `web-motion` |
 <!-- deps:end -->
+
+### Module guide
+
+Entry point is the module's `index.ts` (packages: `src/index.ts`). Each module has a README.md with its public API.
+
+| Module | Purpose | Request chain (page → route → service → repository → store) |
+|---|---|---|
+| `pkg-booking-core` | Money, dates, booking window, capacity, pricing, price-version check, booking status machine | Called by `api-packages` service and the estimator island; no I/O |
+| `pkg-payments` | PaymentMethod strategy and registry (UPI, bank, cash) | Not wired yet (Phase 3): booking service → registry → method |
+| `pkg-shared` | Zod schemas, slug and catalog helpers | Imported by web and api |
+| `pkg-media` | Browser photo pipeline and upload queue, focal points | `Uploader` → queue → image worker → `PUT /api/admin/uploads` |
+| `pkg-motion` | Effect registry bound by `data-effect`, standard effects | page script → `motion.bind()` → effects |
+| `pkg-ui` | Tokens, base styles, `Pic`, `Icons` | imported by pages and components |
+| `api-auth` | Sign-in, session, reset | `/api/admin/auth/*` → routes → service → repository → D1 `admin_users`, `sessions`, `login_failures`, `password_reset_tokens` |
+| `api-rebuild` | Asks Pages to rebuild the site | event `site.changed` → service → hook URL; cron → `runPending`; D1 `settings` |
+| `api-media` | R2 storage of photo sizes, public photo shape | portfolio service → `storage.ts` → R2 |
+| `api-portfolio` | Categories, stories, photos, films | `/api/admin/*` and `/api/public/*` → routes → service → repository → D1 `categories`, `stories`, `photos`, `videos` (+ R2) |
+| `api-studio` | Studio details, about page, testimonials | `/api/admin/settings`, `/api/public/site` → routes → service → repository → D1 `settings`, `testimonials` |
+| `api-ordering` | Drag-and-drop order | `POST /api/admin/reorder` → service → repository → `sort_order` columns |
+| `api-packages` | Tiers, teams, packages, add-ons, date limits, pricing, live prices, availability, estimate | `/api/admin/*`, `/api/prices`, `/api/availability`, `/api/estimate` → routes → service → repository → D1 (+ booking-core) |
+| `api-events` | In-process event bus | `app.ts` connects listeners; services `emit` |
+
+### State management
+
+Public pages: no state library. Admin: TanStack Query for server data (`admin/queries.ts`), nanostores for the session (`admin/session.ts`), notices (`admin/notices.ts`) and the upload queue (`packages/media`). Estimator: `useReducer` plus the address bar (`estimator/state.ts`). Booking status: server-side state machine. Details and reasons: ARCHITECTURE.md → State management.
 
 Graphs: [all modules](deps/overall.md), and one per module in `docs/deps/`.
 

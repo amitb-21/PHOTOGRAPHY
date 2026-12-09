@@ -38,28 +38,59 @@ Free-plan Worker limits that shape the code: **100,000 requests/day, 10 ms CPU p
 ## Repo layout
 
 ```
-apps/web/
-  src/pages/            index, portfolio/[category], stories/[slug], films, packages/[category], about, contact
-  src/pages/book.astro  customer booking flow (React island)
-  src/pages/booking/index.astro  status page, reads ?c=<code>, client-fetched
-  src/pages/admin/index.astro  single admin shell (React SPA, client-side routing); public/_redirects has `/admin/* /admin/ 200`
-  src/components/       Astro + React components
-  src/motion/           GSAP/Lenis setup, effects (see DESIGN.md)
-  src/admin/            the admin SPA; src/admin/upload/ is the browser photo pipeline (queue, worker, resize → WebP, watermark)
-  src/lib/pdf.ts        receipt PDF (pdf-lib)
-apps/api/
-  src/index.ts          Hono app, route mounting, cron handler
-  src/routes/           public.ts, bookings.ts, payments.ts, admin/*.ts, uploads.ts, webhooks.ts
-  src/db/schema.ts      Drizzle schema
-  migrations/           SQL migrations
-  wrangler.toml         D1, R2, cron, vars bindings
-packages/shared/
-  src/schemas.ts        Zod schemas (requests/responses)
-  src/pricing.ts        estimate calculation
-  src/capacity.ts       availability math
-  src/gst.ts            tax calc
-  src/money.ts          paise helpers, INR formatting
+apps/web/                 Astro site (static pages) + the React admin
+  src/pages/              public pages, admin shell (src/pages/admin/index.astro)
+  src/components/         studio components (header, footer, cards, ending…)
+  src/styles/             site.css, brand.css (the studio's colours), fonts-v2.css
+  src/motion/             the site's registry (index.ts) and the studio's own effects (effects.ts)
+  src/admin/              the admin SPA: screens, queries.ts (TanStack Query), session.ts, notices.ts
+  src/estimator/          estimator island (reducer + URL state)
+apps/api/                 Hono Worker
+  src/app.ts              composition root: mounts every module, wires domain events
+  src/modules/<feature>/  auth, rebuild, media, portfolio, studio, ordering, packages, events
+  src/lib/                clock, http (ApiError), email (Mailer), db helpers, rate limit
+  migrations/             SQL migrations (never edit an applied one)
+packages/                 modules you can copy into another project (each has a README.md)
+  booking-core/           pure rules: money, dates, window, capacity, pricing, price version, booking status machine
+  payments/               PaymentMethod strategy + registry (UPI, bank, cash); Razorpay later
+  shared/                 Zod schemas shared by web and api, slug and catalog helpers
+  media/                  browser photo pipeline, upload queue, wake lock, focal points
+  motion/                 effect registry bound by data-effect, reduced motion in one place
+  ui/                     design tokens, base styles, Pic and Icons components
+docs/                     this folder; docs/deps/ has generated dependency graphs
 ```
+
+## Modules and layers
+
+The code is a **modular monolith**: one Worker, one site, but split into feature modules with hard boundaries.
+
+- **A module is a folder with one `index.ts`.** Others import only through it (`@studio/<name>` for packages, `modules/<feature>/index.ts` for API features). dependency-cruiser enforces this, forbids circular imports, forbids a package knowing about an app, and forbids importing test files (`pnpm deps:check`, part of `pnpm lint`).
+- **Functional core.** `packages/booking-core` is pure functions on plain data (no I/O): pricing, capacity, the booking window, price-version check, the booking status machine. Easy to test, safe to reuse.
+- **API feature layers.** Each module has `routes.ts` (parse, call, answer), `service.ts` (the rules), `repository.ts` (all SQL), `errors.ts`, `compose.ts` (wires the service to the Worker's bindings). Services are factory functions that receive what they need: `createXService({ repo, clock, events })`. No DI framework, no classes.
+- **Ports only where a second implementation is real:** `Clock` (system clock, fixed clock in tests), `Mailer` (local log now, Resend later), `PaymentMethod` (UPI, bank, cash now, Razorpay later). Everything else (database, R2) is a plain repository.
+- **Payments are a strategy plus a registry** (`packages/payments`): booking logic never knows which method was used.
+- **Booking status is an explicit state machine** (`booking-core/bookingStatus.ts`, pure and tested). Wired up in Phase 3.
+- **Domain events.** A small in-process bus (`modules/events`): modules announce what happened (`site.changed`, `photo.deleted`; `booking.confirmed` in Phase 3) and others react without importing each other. `app.ts` is the only place that connects them. A failing listener never breaks the request.
+- **Zod schemas are the contract** between web and api (`packages/shared`).
+- **Error codes** are UPPER_SNAKE and start with the module (`AUTH_`, `PORTFOLIO_`, `PACKAGES_`, `MEDIA_`…); shared ones are `COMMON_`. The list, with the file that raises each, is in PROJECT_MAP.md → Error codes.
+- **No studio details in packages.** Names come from the API's settings; colours are in `apps/web/src/styles/brand.css`, typefaces in `fonts-v2.css`; studio-specific effects live in `apps/web/src/motion/effects.ts`.
+
+## State management
+
+| Where | Choice | Why |
+|---|---|---|
+| Public pages | No state library | Static pages; the little client state is local to each script |
+| Admin server data | **TanStack Query** (`admin/queries.ts`, `useResource`) | One query per resource, cached by key, retry for network/5xx (never 4xx), refetch on every visit; a save calls `reload`; optimistic reorder puts the old order back if saving fails. Admin bundle only |
+| Small shared client state | **nanostores**, kept inside the owning module | Session (`admin/session.ts`), notices (`admin/notices.ts`), upload queue (`packages/media`). No global store |
+| Estimator and booking wizard | `useReducer` state machine, choices in the address bar | Refresh and Back keep the choices (`estimator/state.ts`, tested) |
+| Booking status | Server-side state machine | One source of truth; the browser only shows it |
+| Redux or any global store | Not used | Nothing needs it |
+
+## Tracing and debugging
+
+- `pnpm deps:graph` writes Mermaid graphs to `docs/deps/` (overall and per module) and refreshes the module table in PROJECT_MAP.md; `pnpm map:check` fails when they are out of date or a file is missing from the map.
+- PROJECT_MAP.md has, per module, its purpose, entry point, imports, imported-by and request chain (page → API route → service → repository → D1 table or R2).
+- Source maps are on for the Worker (`upload_source_maps` in `wrangler.toml`) and the web build (`build.sourcemap`), so stack traces point at real files and lines.
 
 ## Build-time vs run-time data
 

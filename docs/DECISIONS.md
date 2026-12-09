@@ -153,6 +153,20 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | Estimator hand-off | Until booking exists the button reads "Ask about these dates", keeps the choice in session storage and opens the contact page. The component itself says "Book these dates" by default |
 | Speed (before Phase 2) | Hero preload gets a high-priority hint, the portfolio wall loads its first-view photos at once and the focus-pull blur is lighter on phones. Home performance score 65 to 89; first-visit LCP still about 3 s because the shutter intro covers the first paint |
 
+## Refactor decisions (2026-12-09)
+
+| # | Decision | Detail |
+|---|---|---|
+| 1 | Modular monolith with feature slices | Packages and API modules each have one `index.ts`; dependency-cruiser enforces boundaries and no cycles; module READMEs say how to copy them |
+| 2 | Ports only for Clock, Mailer, PaymentMethod | BookingStore and MediaStore stay plain repositories; no DI framework; services are factory functions |
+| 3 | Booking status state machine and event bus now | Pure and tested; used by Phase 3. Events: `site.changed`, `photo.deleted` today |
+| 4 | State management | TanStack Query (admin only) and nanostores (inside the owning module) added; estimator uses `useReducer` + URL; no Redux or global store |
+| 5 | Error codes are prefixed by module | e.g. `AUTH_LOCKED`, `PORTFOLIO_SLUG_TAKEN`; shared `COMMON_*`; the list is in PROJECT_MAP.md |
+| 6 | `@studio/motion` binds effects from `data-effect` | Studio-specific effects stay in the app; unpinned effects' start order may differ slightly from before (pinned ones keep theirs) |
+| 7 | `@studio/ui` is small on purpose | Tokens, base styles, `Pic`, `Icons`. Header, footer, ending and cards stay in the app because they carry the studio's layout and copy. Colours: `brand.css` |
+| 8 | `pages/design-options/*` no longer animate | They bind but have no `data-effect`; they are on the removal list |
+| 9 | Known lint warning | `IntroCover.astro` unused eslint-disable; fix in Phase 5 |
+
 ## Open (ask the user before building the affected part)
 
 | # | Question | Default if unanswered | Blocks |
