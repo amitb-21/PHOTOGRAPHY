@@ -30,5 +30,11 @@ export const stubTurnstile: Turnstile = { verify: async (token) => token !== 'fa
 export function turnstileFor(env: Env): Turnstile {
   if (env.TURNSTILE_SECRET) return realTurnstile(env.TURNSTILE_SECRET);
   if (env.TURNSTILE_STUB === '1' && env.ENV !== 'production') return stubTurnstile;
+  // Fail closed: no secret in production means no booking, never a bypass.
+  console.error(
+    env.TURNSTILE_STUB === '1'
+      ? 'TURNSTILE_STUB is set in production and ignored; set TURNSTILE_SECRET'
+      : 'TURNSTILE_SECRET is not set; refusing public bookings',
+  );
   throw new ApiError(500, 'COMMON_MISCONFIGURED', 'The human check is not set up on the server');
 }

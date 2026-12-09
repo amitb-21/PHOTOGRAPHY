@@ -454,3 +454,76 @@ describe('the human check (Turnstile)', () => {
     expect((await j(res)).error.code).toBe('COMMON_MISCONFIGURED');
   });
 });
+
+describe('dev-only stand-ins in production', () => {
+  const attempt = async (envVars: Record<string, unknown>) => {
+    const { pkg, tier } = await shop();
+    const res = await call('/api/bookings', {
+      method: 'POST',
+      ip: ip(),
+      env: envVars,
+      json: {
+        packageId: pkg,
+        days: [{ date: day(140) }],
+        hours: 6,
+        addons: [],
+        customer: { name: 'A', phone: '9876543210', email: 'a@x.in' },
+        method: 'upi',
+        priceVersion: 1,
+        expectedTotal: 1,
+        turnstileToken: 'ok',
+      },
+    });
+    return { res, tier };
+  };
+  it('TURNSTILE_STUB is ignored when ENV is production: the booking is refused and an error is logged', async () => {
+    const errors: string[] = [];
+    const orig = console.error;
+    console.error = (...a: unknown[]) => void errors.push(a.join(' '));
+    try {
+      const { res, tier } = await attempt({
+        ENV: 'production',
+        TURNSTILE_STUB: '1',
+        TURNSTILE_SECRET: undefined,
+      });
+      expect(res.status).toBe(500);
+      expect((await j(res)).error.code).toBe('COMMON_MISCONFIGURED');
+      expect(errors.join('\n')).toMatch(/TURNSTILE_STUB is set in production/);
+      expect(await count('SELECT COUNT(*) AS n FROM booking_days WHERE tier_id = ?', tier)).toBe(0);
+    } finally {
+      console.error = orig;
+    }
+  });
+  it('a missing TURNSTILE_SECRET in production fails closed and logs an error', async () => {
+    const errors: string[] = [];
+    const orig = console.error;
+    console.error = (...a: unknown[]) => void errors.push(a.join(' '));
+    try {
+      const { res } = await attempt({
+        ENV: 'production',
+        TURNSTILE_STUB: undefined,
+        TURNSTILE_SECRET: undefined,
+      });
+      expect(res.status).toBe(500);
+      expect(errors.join('\n')).toMatch(/TURNSTILE_SECRET is not set/);
+    } finally {
+      console.error = orig;
+    }
+  });
+  it('the console mailer is refused in production', async () => {
+    const { sendMail } = await import('../../lib/email');
+    const orig = console.error;
+    console.error = () => {};
+    try {
+      await expect(
+        sendMail({ ...(env as object), ENV: 'production', EMAIL_MODE: 'console' } as never, {
+          to: 'a@x.in',
+          subject: 's',
+          text: 't',
+        }),
+      ).rejects.toThrow(/not configured/);
+    } finally {
+      console.error = orig;
+    }
+  });
+});
