@@ -167,6 +167,44 @@ test.describe('estimator', () => {
     expect(JSON.parse(saved!)).toMatchObject({ hours: 6, travelZone: 'Within the city', days: [{}] });
   });
 
+  test('the choices live in the address: a refresh and Back from the next page keep them', async ({
+    page,
+  }) => {
+    await page.goto('/estimate/');
+    await page.getByLabel('Essential', { exact: false }).check();
+    await pick(page, 2);
+    await page.getByRole('button', { name: 'One hour more' }).click();
+    await page.getByLabel('Film crew', { exact: false }).check();
+    await page.getByLabel('Up to 50 km').check();
+    await expect(total(page)).toHaveText('₹2,20,000');
+    await expect(page).toHaveURL(/\?package=.*&days=.*&hours=7&addons=.*&zone=Up\+to\+50\+km/);
+
+    await page.reload(); // refresh
+    await expect(page.getByLabel('Essential', { exact: false })).toBeChecked();
+    await expect(page.locator('.est-days li')).toHaveCount(2);
+    await expect(page.getByRole('status').filter({ hasText: '7 hours' })).toBeVisible();
+    await expect(page.getByLabel('Film crew', { exact: false })).toBeChecked();
+    await expect(page.getByLabel('Up to 50 km')).toBeChecked();
+    await expect(total(page)).toHaveText('₹2,20,000');
+
+    await page.getByRole('button', { name: 'Ask about these dates' }).click(); // away, then Back
+    await expect(page).toHaveURL(/\/contact\/$/);
+    await page.goBack();
+    await expect(page.locator('.est-days li')).toHaveCount(2);
+    await expect(total(page)).toHaveText('₹2,20,000');
+  });
+
+  test('a made-up address is cleaned: unknown package, add-on, zone and dates are dropped', async ({
+    page,
+  }) => {
+    await page.goto('/estimate/?package=nope&days=2001-01-01,garbage&hours=zzz&addons=ghost&zone=Mars');
+    await expect(page.getByLabel('Essential', { exact: false })).toBeChecked();
+    await expect(page.locator('.est-days li')).toHaveCount(0);
+    await expect(page.getByLabel('Within the city')).toBeChecked();
+    await expect(page.getByText('Choose your package and dates to see the price.')).toBeVisible();
+    await expect(page).toHaveURL(/\?package=[^&]+&hours=6&zone=Within\+the\+city$/);
+  });
+
   test('passes the accessibility scan with a price on screen', async ({ page }) => {
     await page.goto('/estimate/');
     await page.getByLabel('Essential', { exact: false }).check();

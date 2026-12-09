@@ -1,7 +1,8 @@
 import { bookingWindow, formatDay, formatINR, todayIST } from '@studio/booking-core';
 import { MAX_EVENT_DAYS, type PublicPackages } from '@studio/shared';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Calendar, type Free } from './Calendar';
+import { MAX_HOURS, createReducer, initialState, parseSelection, toSearch } from './state';
 import { EVENT_LABELS, type Selection } from './types';
 import { useCountUp } from './useCountUp';
 import './estimator.css';
@@ -28,11 +29,11 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
   const proceed = (s: Selection) =>
     onContinue ? onContinue(s) : window.dispatchEvent(new CustomEvent('estimator:continue', { detail: s }));
   const { packages, addons, travelZones } = data;
-  const [packageId, setPackageId] = useState(initialPackageId ?? packages[0]?.id ?? '');
-  const [labels, setLabels] = useState<Record<string, string>>({});
-  const [hours, setHours] = useState(0);
-  const [picked, setPicked] = useState<Record<string, number>>({});
-  const [zone, setZone] = useState<string | null>(travelZones[0]?.name ?? null);
+  // One reducer holds every choice; the address bar mirrors it (see state.ts).
+  const reduce = useMemo(() => createReducer(data), [data]);
+  const [state, dispatch] = useReducer(reduce, undefined, () => initialState(data, initialPackageId));
+  const { packageId, labels, hours, picked, zone } = state;
+  const [restored, setRestored] = useState(false);
   const [est, setEst] = useState<Est | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -40,8 +41,6 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
   // live prices, so a price the owner changed a minute ago is what the customer sees
   const [live, setLive] = useState<Record<string, number>>({});
   useEffect(() => {
-    const url = new URL(window.location.href).searchParams.get('package');
-    if (url && packages.some((p) => p.id === url)) setPackageId(url);
     void fetch('/api/prices', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((p: { packages: { id: string; basePrice: number }[] } | null) => {
@@ -59,11 +58,19 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
   );
   const category = pkg?.category.slug ?? categories[0]?.[0];
 
-  // changing the package starts the add-ons over (they differ) and resets the hours to what it includes
+  // After the first paint (so it matches the static HTML), bring back the choices in the address.
   useEffect(() => {
-    setHours(packages.find((p) => p.id === packageId)?.includedHours ?? 0);
-    setPicked({});
-  }, [packageId, packages]);
+    const w = bookingWindow(todayIST(), data.minLeadDays, data.maxHorizonMonths);
+    dispatch({ type: 'restore', state: parseSelection(window.location.search, data, w) });
+    setRestored(true);
+  }, [data]);
+  // From then on the address always shows the current choices: a refresh, or Back from the next page, keeps them.
+  useEffect(() => {
+    if (!restored) return;
+    const url = window.location.pathname + toSearch(state) + window.location.hash;
+    if (url !== window.location.pathname + window.location.search + window.location.hash)
+      window.history.replaceState(window.history.state, '', url);
+  }, [restored, state]);
 
   // ---- free dates
   const [window_, setWindow] = useState(() =>
@@ -91,10 +98,9 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
     },
     [packageId],
   );
-  // a new package may be handled by a different team tier: forget the chosen dates that are not free for it
+  // a new package may be handled by a different team tier: forget what we knew about free dates
   useEffect(() => {
     cache.current = { pkg: packageId, free: {} };
-    setLabels({});
     setEst(null);
   }, [packageId]);
 
@@ -137,12 +143,7 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
   }, [packageId, dates, labels, hours, picked, zone, pkg]);
 
   const shown = useCountUp(est?.total ?? 0);
-  const toggleDate = (d: string) =>
-    setLabels((cur) => {
-      const { [d]: gone, ...rest } = cur;
-      if (gone !== undefined) return rest;
-      return Object.keys(cur).length >= MAX_EVENT_DAYS ? cur : { ...cur, [d]: '' };
-    });
+  const toggleDate = (date: string) => dispatch({ type: 'toggleDate', date });
 
   if (!pkg) {
     return (
@@ -168,7 +169,9 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
                 type="button"
                 className="est-chip"
                 aria-pressed={slug === category}
-                onClick={() => setPackageId(packages.find((p) => p.category.slug === slug)!.id)}
+                onClick={() =>
+                  dispatch({ type: 'package', id: packages.find((p) => p.category.slug === slug)!.id })
+                }
               >
                 {name}
               </button>
@@ -184,7 +187,7 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
                       type="radio"
                       name="package"
                       checked={p.id === packageId}
-                      onChange={() => setPackageId(p.id)}
+                      onChange={() => dispatch({ type: 'package', id: p.id })}
                     />
                     <span className="est-name">{p.name}</span>
                     <span className="est-meta">
@@ -221,7 +224,10 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
                   <span>{formatDay(d)}</span>
                   <label>
                     <span className="sr-only">Event on {formatDay(d)}</span>
-                    <select value={labels[d]} onChange={(e) => setLabels({ ...labels, [d]: e.target.value })}>
+                    <select
+                      value={labels[d]}
+                      onChange={(e) => dispatch({ type: 'label', date: d, label: e.target.value })}
+                    >
                       <option value="">Event (optional)</option>
                       {EVENT_LABELS.map((l) => (
                         <option key={l}>{l}</option>
@@ -250,7 +256,7 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
           <div className="est-stepper">
             <button
               type="button"
-              onClick={() => setHours(Math.max(pkg.includedHours, hours - 1))}
+              onClick={() => dispatch({ type: 'hours', hours: hours - 1 })}
               disabled={hours <= pkg.includedHours}
               aria-label="One hour less"
             >
@@ -259,8 +265,8 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
             <output aria-live="polite">{hours} hours</output>
             <button
               type="button"
-              onClick={() => setHours(Math.min(24, hours + 1))}
-              disabled={hours >= 24}
+              onClick={() => dispatch({ type: 'hours', hours: hours + 1 })}
+              disabled={hours >= MAX_HOURS}
               aria-label="One hour more"
             >
               +
@@ -287,10 +293,7 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
                     <input
                       type="checkbox"
                       checked={Boolean(picked[a.id])}
-                      onChange={(e) => {
-                        const { [a.id]: _gone, ...rest } = picked;
-                        setPicked(e.target.checked ? { ...rest, [a.id]: 1 } : rest);
-                      }}
+                      onChange={(e) => dispatch({ type: 'addon', id: a.id, on: e.target.checked })}
                     />
                     <span className="est-name">{a.name}</span>
                     <span className="est-meta">{a.description}</span>
@@ -304,7 +307,7 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
                       <div className="est-stepper small">
                         <button
                           type="button"
-                          onClick={() => setPicked({ ...picked, [a.id]: Math.max(1, picked[a.id]! - 1) })}
+                          onClick={() => dispatch({ type: 'quantity', id: a.id, qty: picked[a.id]! - 1 })}
                           aria-label={`One fewer ${a.name}`}
                         >
                           −
@@ -312,7 +315,7 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
                         <output>{picked[a.id]}</output>
                         <button
                           type="button"
-                          onClick={() => setPicked({ ...picked, [a.id]: Math.min(99, picked[a.id]! + 1) })}
+                          onClick={() => dispatch({ type: 'quantity', id: a.id, qty: picked[a.id]! + 1 })}
                           aria-label={`One more ${a.name}`}
                         >
                           +
@@ -342,7 +345,7 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
                       type="radio"
                       name="zone"
                       checked={zone === z.name}
-                      onChange={() => setZone(z.name)}
+                      onChange={() => dispatch({ type: 'zone', name: z.name })}
                     />
                     <span className="est-name">{z.name}</span>
                     <span className="est-meta" />

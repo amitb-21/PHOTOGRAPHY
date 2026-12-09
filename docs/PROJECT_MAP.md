@@ -261,6 +261,8 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 |---|---|
 | `apps/web/src/estimator/Estimator.tsx` | The five-step estimator island |
 | `apps/web/src/estimator/Calendar.tsx` | Availability calendar |
+| `apps/web/src/estimator/state.ts` | Reducer for every choice, and read/write of the choices in the address bar (pure) |
+| `apps/web/src/estimator/state.test.ts` | Unit tests for the reducer and the address-bar helpers |
 | `apps/web/src/estimator/types.ts` | Selection and hand-off types |
 | `apps/web/src/estimator/useCountUp.ts` | Number that counts to its new value |
 | `apps/web/src/estimator/estimator.css` | Estimator styles |
