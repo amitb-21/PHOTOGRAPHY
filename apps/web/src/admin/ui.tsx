@@ -8,11 +8,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useStore } from '@nanostores/react';
 import { api, errorText } from './api';
+import { $notice, type Notice } from './notices';
 import { siteMessage } from './lib/status';
 
 // ---------------------------------------------------------------- notices and "when will the site change?"
-type Notice = { text: string; tone: 'ok' | 'error' };
 type Feedback = {
   say(text: string): void;
   fail(err: unknown): void;
@@ -25,8 +26,10 @@ type Confirm = { title: string; body: string; action: string };
 const FeedbackContext = createContext<Feedback | null>(null);
 export const useFeedback = () => useContext(FeedbackContext)!;
 
+const setNotice = (n: Notice) => $notice.set(n);
+
 export function FeedbackProvider({ children }: { children: ReactNode }) {
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const notice = useStore($notice);
   const [asking, setAsking] = useState<(Confirm & { resolve: (yes: boolean) => void }) | null>(null);
 
   const say = useCallback((text: string) => setNotice({ text, tone: 'ok' }), []);
@@ -86,7 +89,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function NoticeBox({ notice, onClose }: { notice: Notice; onClose: () => void }) {
+function NoticeBox({ notice, onClose }: { notice: NonNullable<Notice>; onClose: () => void }) {
   return (
     <div
       className={`a-notice a-notice--${notice.tone}`}
@@ -237,26 +240,6 @@ export function useFocusError(errors: object) {
 }
 
 // ---------------------------------------------------------------- loading
-export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState('');
-  const latest = useRef(0);
-  const reload = useCallback(async () => {
-    const run = ++latest.current;
-    try {
-      const next = await load();
-      if (run === latest.current) {
-        setData(next);
-        setError('');
-      }
-    } catch (err) {
-      if (run === latest.current) setError(errorText(err));
-    }
-  }, deps);
-  useEffect(() => void reload(), [reload]);
-  return { data, error, reload, setData };
-}
-
 export function Loading({ error, onRetry }: { error: string; onRetry: () => void }) {
   if (!error)
     return (

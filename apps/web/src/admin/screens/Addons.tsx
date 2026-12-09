@@ -1,7 +1,8 @@
 import { formatINR } from '@studio/booking-core';
 import { useState } from 'react';
 import { api } from '../api';
-import { Check, Dialog, Field, Loading, Title, useFeedback, useLoad } from '../ui';
+import { Check, Dialog, Field, Loading, Title, useFeedback } from '../ui';
+import { useResource } from '../queries';
 import {
   getAddons,
   getPackages,
@@ -35,10 +36,10 @@ const UNIT = { flat: 'once', per_unit: 'each', per_hour: 'per hour', per_day: 'p
 
 export function Addons() {
   const { saved, fail, confirm } = useFeedback();
-  const { data, error, reload } = useLoad(async () => {
+  const { data, error, reload } = useResource(['addons-screen'], async () => {
     const [addons, packages, rules] = await Promise.all([getAddons(), getPackages(), getRules()]);
     return { addons, packages, rules };
-  }, []);
+  });
   const [editing, setEditing] = useState<{ id: string | null; values: Values } | null>(null);
 
   async function save(id: string | null, body: Record<string, unknown>) {

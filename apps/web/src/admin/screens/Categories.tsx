@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { MoveButtons } from '../reorder';
-import { Check, Dialog, Field, Loading, Submit, Title, useFeedback, useLoad } from '../ui';
+import { Check, Dialog, Field, Loading, Submit, Title, useFeedback } from '../ui';
+import { useResource } from '../queries';
 import { CategoryPhotos } from './CategoryPhotos';
 import { getCategories, type Category } from './portfolio';
 
 export function Categories() {
   const { saved, fail, confirm } = useFeedback();
-  const { data, error, reload, setData } = useLoad(getCategories, []);
+  const { data, error, reload, setData } = useResource(['categories'], getCategories);
   const [name, setName] = useState('');
   const [editing, setEditing] = useState<Category | null>(null);
   const [photosOf, setPhotosOf] = useState<Category | null>(null);

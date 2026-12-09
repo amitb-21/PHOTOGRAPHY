@@ -1,15 +1,16 @@
 import { formatDay } from '@studio/booking-core';
 import { useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
-import { Dialog, Field, Loading, Title, useFeedback, useLoad } from '../ui';
+import { Dialog, Field, Loading, Title, useFeedback } from '../ui';
+import { useResource } from '../queries';
 import { getTeams, getTiers, PricingNav, type Team, type Tier } from './catalog';
 
 export function Teams() {
   const { saved, fail, say, confirm } = useFeedback();
-  const { data, error, reload } = useLoad(async () => {
+  const { data, error, reload } = useResource(['teams-screen'], async () => {
     const [tiers, teams] = await Promise.all([getTiers(), getTeams()]);
     return { tiers, teams };
-  }, []);
+  });
   const [tierName, setTierName] = useState('');
   const [adding, setAdding] = useState<Tier | null>(null);
   const [renaming, setRenaming] = useState<

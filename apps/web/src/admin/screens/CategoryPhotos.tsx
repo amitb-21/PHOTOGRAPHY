@@ -2,7 +2,8 @@ import { CHAPTERS, CHAPTER_NAMES, type Chapter } from '@studio/shared';
 import { useState } from 'react';
 import { api } from '../api';
 import { thumb, useSite } from '../media';
-import { Dialog, Field, Loading, useFeedback, useLoad } from '../ui';
+import { Dialog, Field, Loading, useFeedback } from '../ui';
+import { useResource } from '../queries';
 import { Focus } from './Focus';
 import type { Category, Photo } from './portfolio';
 
@@ -24,9 +25,8 @@ export function CategoryPhotos({
 }) {
   const site = useSite();
   const { saved, fail } = useFeedback();
-  const { data, error, reload } = useLoad(
-    () => api<{ photos: Row[] }>('GET', `/categories/${category.id}/photos`).then((r) => r.photos),
-    [category.id],
+  const { data, error, reload } = useResource(['category-photos', category.id], () =>
+    api<{ photos: Row[] }>('GET', `/categories/${category.id}/photos`).then((r) => r.photos),
   );
   const [open, setOpen] = useState<string | null>(null);
   const [cover, setCover] = useState(category.coverPhotoId);

@@ -2,7 +2,8 @@
 import { useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { MoveButtons, type ReorderTable } from '../reorder';
-import { Dialog, Loading, useFeedback, useLoad } from '../ui';
+import { Dialog, Loading, useFeedback } from '../ui';
+import { useResource } from '../queries';
 
 export function Entries<T extends { id: string }, V>({
   table,
@@ -25,9 +26,8 @@ export function Entries<T extends { id: string }, V>({
   fields: (values: V, set: (patch: Partial<V>) => void) => ReactNode;
 }) {
   const { saved, fail, confirm } = useFeedback();
-  const { data, error, reload, setData } = useLoad(
-    () => api<Record<string, T[]>>('GET', `/${table}`).then((r) => r[table]!),
-    [table],
+  const { data, error, reload, setData } = useResource(['entries', table], () =>
+    api<Record<string, T[]>>('GET', `/${table}`).then((r) => r[table]!),
   );
   const [editing, setEditing] = useState<{ id: string | null; values: V } | null>(null);
   const [problem, setProblem] = useState('');

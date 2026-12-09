@@ -1,7 +1,8 @@
 /** Wires the media package's uploader to this app's API, sign-in handling and image worker. */
 import { createBrowserUploader } from '@studio/media';
 import MediaWorker from '@studio/media/worker?worker';
-import { api, ApiError, signedOut } from '../api';
+import { api, ApiError } from '../api';
+import { signedOut } from '../session';
 
 export const { uploads, screenAwake } = createBrowserUploader({
   createWorker: () => new MediaWorker(),

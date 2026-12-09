@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { Field, Loading, Title, useFeedback, useLoad } from '../ui';
+import { Field, Loading, Title, useFeedback } from '../ui';
+import { useResource } from '../queries';
 import { DEFAULT_RULES, getRules, PricingNav, toPaise, toRupeeText } from './catalog';
 
 type Zone = { name: string; price: string; quoted: boolean };
 
 export function Rules() {
   const { saved, fail, say } = useFeedback();
-  const { data, error, reload } = useLoad(getRules, []);
+  const { data, error, reload } = useResource(['rules'], getRules);
   const [lead, setLead] = useState('');
   const [months, setMonths] = useState('');
   const [mode, setMode] = useState<'percent' | 'fixed'>('percent');

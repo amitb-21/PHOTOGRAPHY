@@ -1,4 +1,5 @@
 import { UPLOAD_SIZES } from '@studio/shared';
+import { atom } from 'nanostores';
 import { MESSAGES, photoKind } from './image';
 
 export type UploadStatus = 'queued' | 'preparing' | 'uploading' | 'saving' | 'done' | 'failed' | 'cancelled';
@@ -65,10 +66,11 @@ export function createUploadQueue(deps: UploadDeps) {
   let nextKey = 1;
   let running = false;
   const jobs = new Map<number, { file: File; watermark: string; abort: AbortController }>();
-  const listeners = new Set<() => void>();
+  /** The items, as a store: React reads it with useStore (or useSyncExternalStore), anything else with `.listen`. */
+  const store = atom<UploadItem[]>([]);
   const savedListeners = new Set<(storyId: string | null, photo: SavedPhoto) => void>();
 
-  const emit = () => listeners.forEach((l) => l());
+  const emit = () => store.set(items);
   const update = (key: number, patch: Partial<UploadItem>) => {
     items = items.map((i) => (i.key === key ? { ...i, ...patch } : i));
     emit();
@@ -187,11 +189,9 @@ export function createUploadQueue(deps: UploadDeps) {
       items = items.filter(isActive);
       emit();
     },
-    getSnapshot: () => items,
-    subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
+    items: store,
+    getSnapshot: () => store.get(),
+    subscribe: (listener: () => void) => store.listen(listener),
     onSaved(listener: (storyId: string | null, photo: SavedPhoto) => void) {
       savedListeners.add(listener);
       return () => void savedListeners.delete(listener);

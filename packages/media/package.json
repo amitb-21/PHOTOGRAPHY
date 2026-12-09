@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@jsquash/webp": "^1.5.0",
-    "@studio/shared": "workspace:*"
+    "@studio/shared": "workspace:*",
+    "nanostores": "^1.0.1"
   },
   "devDependencies": {
     "vitest": "^5.1.2"

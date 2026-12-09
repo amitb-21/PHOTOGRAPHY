@@ -1,15 +1,15 @@
 import { api } from '../api';
 import { videoProvider } from '../lib/status';
-import { Field, Title, useLoad } from '../ui';
+import { Field, Title } from '../ui';
+import { useResource } from '../queries';
 import { Entries } from './Entries';
 
 type Film = { id: string; storyId: string | null; categoryId: string | null; url: string; title: string };
 type Values = { url: string; title: string; storyId: string; categoryId: string | null };
 
 export function Films() {
-  const { data: stories } = useLoad(
-    () => api<{ stories: { id: string; title: string }[] }>('GET', '/stories').then((r) => r.stories),
-    [],
+  const { data: stories } = useResource(['stories-list'], () =>
+    api<{ stories: { id: string; title: string }[] }>('GET', '/stories').then((r) => r.stories),
   );
   const storyName = (id: string | null) => stories?.find((s) => s.id === id)?.title;
   return (

@@ -1,17 +1,18 @@
 import { formatDay, todayIST } from '@studio/booking-core';
 import { useState, type FormEvent } from 'react';
 import { api, ApiError } from '../api';
-import { Dialog, Field, Loading, Title, useFeedback, useLoad } from '../ui';
+import { Dialog, Field, Loading, Title, useFeedback } from '../ui';
+import { useResource } from '../queries';
 import { getBlocks, getTiers, PricingNav, type Block } from './catalog';
 
 type Mode = 'closed' | 'limit';
 
 export function Dates() {
   const { fail, say, confirm } = useFeedback();
-  const { data, error, reload } = useLoad(async () => {
+  const { data, error, reload } = useResource(['dates-screen'], async () => {
     const [tiers, blocks] = await Promise.all([getTiers(), getBlocks()]);
     return { tiers, blocks };
-  }, []);
+  });
   const [tierId, setTierId] = useState('');
   const [date, setDate] = useState('');
   const [mode, setMode] = useState<Mode>('closed');

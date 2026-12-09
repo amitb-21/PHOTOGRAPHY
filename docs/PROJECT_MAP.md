@@ -411,9 +411,13 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/admin/App.tsx` | Admin shell: sign-in gate, menu, routes |
 | `apps/web/src/admin/admin.css` | Admin styles |
 | `apps/web/src/admin/api.ts` | Admin API client |
+| `apps/web/src/admin/api.test.ts` | Unit tests: sign-out on 401 `AUTH_UNAUTHORIZED`, error details, offline |
+| `apps/web/src/admin/queries.ts` | TanStack Query client and `useResource` (one query per resource, retry, `reload`, `setData`) |
+| `apps/web/src/admin/session.ts` | Session store (nanostores): who is signed in, `signedOut()` |
+| `apps/web/src/admin/notices.ts` | Notice (toast) store (nanostores) |
 | `apps/web/src/admin/media.ts` | Photo URLs and studio name |
-| `apps/web/src/admin/reorder.tsx` | Reorder with rollback |
-| `apps/web/src/admin/ui.tsx` | Shared admin components, notices, load hook |
+| `apps/web/src/admin/reorder.tsx` | Reorder: new order shown at once, put back if saving fails |
+| `apps/web/src/admin/ui.tsx` | Shared admin components and notices |
 | `apps/web/src/admin/lib/status.ts` | "When will the site change?" messages |
 | `apps/web/src/admin/screens/Auth.tsx` | Sign-in and reset |
 | `apps/web/src/admin/screens/Stories.tsx` | Story list and editor |

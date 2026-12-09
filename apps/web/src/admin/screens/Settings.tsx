@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { settingsInput } from '@studio/shared';
 import { api } from '../api';
 import { thumb, useSite } from '../media';
-import { Field, Loading, Submit, Title, useDraft, useFeedback, useFocusError, useLoad } from '../ui';
+import { Field, Loading, Submit, Title, useDraft, useFeedback, useFocusError } from '../ui';
+import { useResource } from '../queries';
 import { uploads } from '../upload/browser';
 import { Uploader } from '../upload/Uploader';
 
@@ -72,7 +73,7 @@ const FIELDS: {
 ];
 
 export function Settings() {
-  const { data, error, reload } = useLoad(getSettings, []);
+  const { data, error, reload } = useResource(['settings'], getSettings);
   return (
     <>
       <Title>Studio details</Title>

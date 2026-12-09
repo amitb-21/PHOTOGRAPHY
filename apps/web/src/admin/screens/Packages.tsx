@@ -1,7 +1,8 @@
 import { formatINR } from '@studio/booking-core';
 import { useState } from 'react';
 import { api } from '../api';
-import { Check, Dialog, Field, Loading, Title, useFeedback, useLoad } from '../ui';
+import { Check, Dialog, Field, Loading, Title, useFeedback } from '../ui';
+import { useResource } from '../queries';
 import {
   getPackages,
   getRules,
@@ -104,7 +105,7 @@ function toBody(v: Values): { body: Record<string, unknown> } | { problem: strin
 
 export function Packages() {
   const { saved, fail, confirm } = useFeedback();
-  const { data, error, reload } = useLoad(async () => {
+  const { data, error, reload } = useResource(['packages-screen'], async () => {
     const [categories, tiers, packages, rules] = await Promise.all([
       getCategories(),
       getTiers(),
@@ -112,7 +113,7 @@ export function Packages() {
       getRules(),
     ]);
     return { categories, tiers, packages, rules };
-  }, []);
+  });
   const [editing, setEditing] = useState<{ id: string | null; values: Values } | null>(null);
 
   async function save(id: string | null, body: Record<string, unknown>) {
