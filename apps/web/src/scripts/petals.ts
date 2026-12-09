@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import { phoneMQ, reducedMotion } from '../motion/lib';
+import { phoneMQ, reducedMotion } from '@studio/motion';
 
 interface Particle {
   x: number;

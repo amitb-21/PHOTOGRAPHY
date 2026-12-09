@@ -1,16 +1,26 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { qsa, reducedMotion, phoneMQ } from './lib';
+import { phoneMQ, qsa } from '../lib';
+import { defineEffect } from '../registry';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const UNDEVELOPED = 'brightness(2.4) sepia(1) contrast(0.55) blur(8px)';
 const DEVELOPED = 'brightness(1) sepia(0) contrast(1) blur(0px)';
 
-/** Darkroom reveal: each photo develops from overexposed/sepia/soft to sharp, staggered. Inner parallax on desktop. */
-export function initDarkroom({ selector = '.grid__item', parallax = true } = {}) {
-  if (reducedMotion) return;
-  const items = qsa(selector);
+export interface DevelopOptions {
+  /** What develops, found inside the element. Default `.grid__item`. */
+  items?: string;
+  /** Slow inner parallax on wide screens. Default true. */
+  parallax?: boolean;
+}
+
+/** Darkroom reveal: each photo develops from overexposed, sepia and soft to sharp, a few at a time. */
+export function develop(
+  root: ParentNode,
+  { items: selector = '.grid__item', parallax = true }: DevelopOptions = {},
+) {
+  const items = qsa(selector, root);
   const imgs = items.map((el) => el.querySelector('img')!).filter(Boolean);
 
   gsap.set(imgs, { filter: UNDEVELOPED });
@@ -48,3 +58,12 @@ export function initDarkroom({ selector = '.grid__item', parallax = true } = {})
     });
   }
 }
+
+/** The element is a container; the photos inside it develop (they are batched together, so one effect covers them all). */
+export const developEffect = defineEffect<DevelopOptions>({
+  name: 'develop',
+  order: 140,
+  init(el, options) {
+    develop(el, options);
+  },
+});

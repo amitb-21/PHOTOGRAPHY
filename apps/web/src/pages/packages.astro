@@ -51,7 +51,7 @@ let n = 0;
         <h2 id={`g-${g.slug}`} class="label">
           {g.name}
         </h2>
-        <ol data-draw>
+        <ol data-draw data-effect="line-draw">
           {g.items.map((p) => (
             <li>
               <span class="label num">{no(++n)}</span>
@@ -134,9 +134,9 @@ let n = 0;
   </div>
   <script>
     import { livePrices } from '../scripts/live-prices';
-    import { pageEffects } from '../motion/v2';
+    import { motion } from '../motion';
     void livePrices();
-    void pageEffects();
+    motion.bind();
   </script>
 </Base>
 

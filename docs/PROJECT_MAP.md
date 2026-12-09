@@ -18,6 +18,7 @@ Modules hold no studio-specific names, colours or copy; those live in one site c
 |---|---|---|---|
 | `pkg-booking-core` | `packages/booking-core/` | none | `api-packages`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
 | `pkg-media` | `packages/media/` | `pkg-shared` | `web-admin`, `web-lib` |
+| `pkg-motion` | `packages/motion/` | none | `web-motion`, `web-scripts` |
 | `pkg-payments` | `packages/payments/` | none | none |
 | `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-media`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-estimator`, `web-lib` |
 | `api-auth` | `apps/api/src/modules/auth/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts` |
@@ -32,9 +33,9 @@ Modules hold no studio-specific names, colours or copy; those live in one site c
 | `api-routes` | `apps/api/src/routes/` | `api-auth`, `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts` |
 | `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-media`, `pkg-shared` | none |
 | `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | none |
-| `web-motion` | `apps/web/src/motion/` | `web-lib`, `web-scripts` | `web-scripts` |
+| `web-motion` | `apps/web/src/motion/` | `pkg-motion`, `web-lib`, `web-scripts` | `web-scripts` |
 | `web-lib` | `apps/web/src/lib/` | `pkg-booking-core`, `pkg-media`, `pkg-shared` | `web-motion` |
-| `web-scripts` | `apps/web/src/scripts/` | `apps/web/src/data`, `pkg-booking-core`, `web-motion` | `web-motion` |
+| `web-scripts` | `apps/web/src/scripts/` | `apps/web/src/data`, `pkg-booking-core`, `pkg-motion`, `web-motion` | `web-motion` |
 <!-- deps:end -->
 
 Graphs: [all modules](deps/overall.md), and one per module in `docs/deps/`.
@@ -77,8 +78,8 @@ immediate call posts to the Pages deploy hook (secret `REBUILD_HOOK_URL`). Local
 | Photo upload fails | `packages/media/src/*` and `admin/upload/browser.ts` (browser side), `modules/portfolio/service.ts` and `modules/media/storage.ts` (server), `media/webp.ts` (file check) |
 | Photo is cropped badly | focus point: `admin/screens/Focus.tsx`, `packages/media/src/focal.ts` |
 | Site did not update after a save | `modules/rebuild/service.ts`, `cron.ts`, secret `REBUILD_HOOK_URL`, `rebuild_requests` in settings |
-| Page looks wrong without JavaScript | the `.astro` page, then `styles/*.css`; motion hides nothing until JS runs (`motion/v2.ts`) |
-| An animation is janky or missing | the effect in `apps/web/src/motion/`, reduced motion check in `motion/lib.ts` |
+| Page looks wrong without JavaScript | the `.astro` page, then `styles/*.css`; motion hides nothing until JS runs (`packages/motion/src/effects/`) |
+| An animation is janky or missing | the effect in `packages/motion/src/effects/` (generic) or `apps/web/src/motion/effects.ts` (studio), its `data-effect` in the page markup, reduced motion in `packages/motion/src/registry.ts` |
 | Migration problem | `apps/api/migrations/`, `apps/api/src/db/schema.ts` (never edit an applied migration) |
 | A stack trace | source maps are on: Worker (`upload_source_maps` in `wrangler.toml`) and the web build (`build.sourcemap`) |
 
@@ -148,6 +149,34 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `packages/media/src/focal.test.ts` | Unit tests |
 | `packages/media/README.md` | Purpose, public API, dependencies, config, how to copy |
 | `packages/media/package.json`, `packages/media/tsconfig.json` | Package manifest and TypeScript settings |
+
+### Browser motion: `packages/motion/src` (module, see its README.md)
+
+| File | Purpose |
+|---|---|
+| `packages/motion/src/index.ts` | Public entry point and `standardEffects` |
+| `packages/motion/src/registry.ts` | Effect registry: data-effect binding, reduced motion, order, play/destroy |
+| `packages/motion/src/registry.test.ts` | Unit tests |
+| `packages/motion/src/motion.ts` | Registry wired to the browser (GSAP scope, layout refresh) |
+| `packages/motion/src/lib.ts` | Media queries and `qs`/`qsa` |
+| `packages/motion/src/scroll.ts` | Lenis smooth scroll, lock/unlock, scroll weight |
+| `packages/motion/src/theme.ts` | Iris theme toggle |
+| `packages/motion/src/effects/site.ts` | `smooth-scroll` and `theme-toggle` effects |
+| `packages/motion/src/effects/fly-in.ts` | Photo arrives huge and soft, then focuses |
+| `packages/motion/src/effects/rise-lines.ts` | Headline lines rise one by one |
+| `packages/motion/src/effects/hero-shrink.ts` | Giant headline shrinks, opening pins |
+| `packages/motion/src/effects/marquee.ts` | Endless sideways band |
+| `packages/motion/src/effects/tilted.ts` | Headings straighten as you scroll |
+| `packages/motion/src/effects/film-grow.ts` | Film opens from a card to full screen |
+| `packages/motion/src/effects/grow-card.ts` | Cards open as they come up |
+| `packages/motion/src/effects/line-draw.ts` | List rows draw in with the scroll |
+| `packages/motion/src/effects/arch-fill.ts` | Arches fill from the bottom |
+| `packages/motion/src/effects/slow-down.ts` | Wheel gets a little heavier |
+| `packages/motion/src/effects/develop.ts` | Photos develop in batches (darkroom) |
+| `packages/motion/src/effects/colour-journey.ts` | Page colour follows the hour of the day |
+| `packages/motion/src/effects/pages.ts` | Wall, reels and lens effects |
+| `packages/motion/README.md` | Purpose, public API, options, how to copy |
+| `packages/motion/package.json`, `packages/motion/tsconfig.json` | Package manifest and TypeScript settings |
 
 ### Payment methods: `packages/payments/src` (module, see its README.md)
 
@@ -339,18 +368,14 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 
 | File | Purpose |
 |---|---|
-| `apps/web/src/motion/lib.ts` | Reduced-motion check and shared GSAP setup |
-| `apps/web/src/motion/site.ts` | Every page: theme toggle and smooth scroll |
-| `apps/web/src/motion/scroll.ts` | Lenis smooth scroll |
-| `apps/web/src/motion/theme.ts` | Iris theme toggle |
+| `apps/web/src/motion/site.ts` | Every page: binds smooth scroll and the theme toggle |
+| `apps/web/src/motion/index.ts` | The site's registry: standard effects plus the studio's own |
+| `apps/web/src/motion/effects.ts` | Studio-specific effects: prints, words, zoom-through, swirl, phase stage, envelope, petals, carousel |
 | `apps/web/src/motion/home.ts` | Home page effects |
 | `apps/web/src/motion/hero.ts` | Hero focus-pull |
-| `apps/web/src/motion/v2.ts` | Design V2 effects, including the packages line-draw |
-| `apps/web/src/motion/pages.ts` | One moment per other page |
 | `apps/web/src/motion/portfolio.ts` | Portfolio and category pages |
 | `apps/web/src/motion/gallery.ts` | Story page viewer and effects |
 | `apps/web/src/motion/lightbox.ts` | Photo viewer |
-| `apps/web/src/motion/darkroom.ts` | Photos develop as they appear |
 | `apps/web/src/motion/petals.ts` | Marigold petals (Matter.js, on demand) |
 
 ### Web: estimator

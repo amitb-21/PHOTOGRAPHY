@@ -1,4 +1,4 @@
-import { pageEffects } from './v2';
+import { motion } from './index';
 
-/** Portfolio and category pages: the title straightens, story covers develop as they scroll into view. */
-void pageEffects();
+/** Portfolio and category pages: the wall of photo columns, story covers develop as they scroll into view. */
+motion.bind();

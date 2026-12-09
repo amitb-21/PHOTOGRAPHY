@@ -1,11 +1,11 @@
 // E13: marigold petals and champagne flecks tumble and pile up. Matter.js is fetched only when the
 // section comes near, and the world sleeps while it is off screen.
-import { phoneMQ, qs } from './lib';
+import { phoneMQ, qs } from '@studio/motion';
 
 const COLOURS = ['#e8a33d', '#f0b552', '#d98a1f', '#d4bc8a'];
 
-export function initPetals(selector: string) {
-  const host = qs(selector);
+export function initPetals(target: string | HTMLElement) {
+  const host = typeof target === 'string' ? qs(target) : target;
   if (!host) return;
   const near = new IntersectionObserver(
     (entries) => {

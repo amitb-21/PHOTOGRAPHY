@@ -18,6 +18,7 @@ const y = within(photo?.focalY ?? 0.35, 0.36, 0.46);
   <div
     class:list={['lens', { plain: !photo }]}
     data-lens={photo ? `${x}% ${y}%` : undefined}
+    data-effect={photo ? 'lens' : undefined}
     style={`--x:${x}%;--y:${y}%`}
   >
     {photo && (
@@ -42,8 +43,8 @@ const y = within(photo?.focalY ?? 0.35, 0.36, 0.46);
     </a>
   </div>
   <script>
-    import { wowEffects } from '../motion/pages';
-    wowEffects();
+    import { motion } from '../motion';
+    motion.bind();
   </script>
 </Base>
 

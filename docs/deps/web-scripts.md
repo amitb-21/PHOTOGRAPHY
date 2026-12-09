@@ -28,18 +28,20 @@ end
 end
 subgraph F["packages"]
 G["booking-core"]
+H["motion"]
 end
-4-->8
 4-->7
+4-->H
+4-->8
 4-->A
 6-->3
-6-->4
 6-->9
 6-->D
-7-->4
-8-->4
+6-->H
+7-->H
+8-->H
 9-->G
-A-->4
+A-->H
 B-->G
 C-->4
 C-->6
@@ -47,8 +49,9 @@ C-->7
 C-->8
 C-->A
 C-->E
-D-->4
-E-->4
+C-->H
+D-->H
+E-->H
 
 style 6 fill:lime,color:black
 style 7 fill:lime,color:black

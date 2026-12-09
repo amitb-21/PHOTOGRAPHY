@@ -58,14 +58,14 @@ const ratio = (p: { width: number; height: number }) => `--ar:${(p.width / p.hei
             {story.category.name}
           </a>
         </p>
-        <h1 class="giant" data-title>
+        <h1 class="giant" data-title data-effect="rise-lines">
           {parts.map((part) => (/^\s+(&|and)\s+$/.test(part) ? <em>{part}</em> : part))}
         </h1>
         {story.description && paragraphs(story.description).map((p) => <p class="lead">{p}</p>)}
         {meta && <p class="label muted meta">{meta}</p>}
       </div>
       {story.cover && (
-        <div class="story-cover" data-fly>
+        <div class="story-cover" data-fly data-effect="fly-in" data-effect-options='{"fly-in":{"tilt":3}}'>
           <img
             src={story.cover.src}
             srcset={story.cover.srcset}
@@ -81,7 +81,7 @@ const ratio = (p: { width: number; height: number }) => `--ar:${(p.width / p.hei
     </header>
 
     {ordered.length >= 6 && (
-      <div class="swirl" aria-hidden="true" data-swirl data-slow>
+      <div class="swirl" aria-hidden="true" data-swirl data-slow data-effect="swirl slow-down">
         <p class="h2">
           <em>All of it, at once</em>
         </p>
@@ -95,18 +95,23 @@ const ratio = (p: { width: number; height: number }) => `--ar:${(p.width / p.hei
       </div>
     )}
 
-    <div data-swirl-source>
+    <div
+      data-swirl-source
+      data-effect="develop"
+      data-effect-options='{"develop":{"items":".grid__item, [data-develop]","parallax":false}}'
+    >
       {groups.map((g, gi) => (
         <>
           <section
             class:list={['chapter', { night: isNight(g.chapter) }]}
             aria-label={g.name || 'Photographs'}
             data-slow={isNight(g.chapter) ? '' : undefined}
+            data-effect={isNight(g.chapter) ? 'slow-down' : undefined}
           >
             {g.name && (
               <header class="chapter__head">
                 <p class="label num">{no(gi + 1)} — Chapter</p>
-                <h2 class="h1" data-tilt>
+                <h2 class="h1" data-tilt data-effect="tilted">
                   <em>{g.name}</em>
                 </h2>
               </header>
@@ -146,7 +151,13 @@ const ratio = (p: { width: number; height: number }) => `--ar:${(p.width / p.hei
           </section>
 
           {gi === stageAfter && phases.length > 0 && (
-            <section class="phases" aria-labelledby="phases-title" data-phases data-slow>
+            <section
+              class="phases"
+              aria-labelledby="phases-title"
+              data-phases
+              data-slow
+              data-effect="phase-stage slow-down"
+            >
               <h2 id="phases-title" class="label num">
                 {phases.length} celebrations
               </h2>
@@ -197,7 +208,7 @@ const ratio = (p: { width: number; height: number }) => `--ar:${(p.width / p.hei
           Films
         </h2>
         {story.videos.map((v) => (
-          <div data-grow>
+          <div data-grow data-effect="grow-card">
             <Film film={v} poster={story.cover} />
           </div>
         ))}

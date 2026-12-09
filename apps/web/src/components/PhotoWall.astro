@@ -10,7 +10,7 @@ const { photos, title } = Astro.props as { photos: PublicPhoto[]; title: string 
 const columns = rowsOf(photos.slice(0, 12), 5, 4);
 ---
 
-<div class:list={['wall', { bare: columns.length === 0 }]} data-wall>
+<div class:list={['wall', { bare: columns.length === 0 }]} data-wall data-effect="wall">
   <div class="plane" aria-hidden="true">
     {columns.map((column, c) => (
       <div class="column" data-wall-column>

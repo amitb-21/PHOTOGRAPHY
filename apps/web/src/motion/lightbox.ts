@@ -1,6 +1,5 @@
 import { gsap } from 'gsap';
-import { qs, qsa, reducedMotion } from './lib';
-import { lockScroll, unlockScroll } from './scroll';
+import { lockScroll, qs, qsa, reducedMotion, unlockScroll } from '@studio/motion';
 
 const KEY_TOTAL = 0.25; // key-triggered transitions never exceed ~0.25 s (DECISIONS.md: motion)
 

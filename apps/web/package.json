@@ -33,6 +33,7 @@
     "@fontsource/schibsted-grotesk": "^5.3.1",
     "@studio/booking-core": "workspace:*",
     "@studio/media": "workspace:*",
+    "@studio/motion": "workspace:*",
     "@studio/shared": "workspace:*",
     "astro": "7.4.14",
     "gsap": "3.15.1",

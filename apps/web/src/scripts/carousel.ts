@@ -1,6 +1,6 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { qs, qsa, reducedMotion } from '../motion/lib';
+import { qs, qsa, reducedMotion } from '@studio/motion';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -11,8 +11,8 @@ const ARC_MQ = window.matchMedia('(min-width: 768px)');
  * Curved arc carousel (CSS 3D). Default markup is a flat scroll-snap row (phones, reduced motion, no JS).
  * On >= 768 px without reduced motion it upgrades to an arc: drag with inertia, snap, arrow keys, scroll drift.
  */
-export function initCarousel() {
-  const root = qs('[data-carousel]');
+export function initCarousel(host?: HTMLElement) {
+  const root = host ?? qs('[data-carousel]');
   const track = qs('.carousel__track', root ?? document);
   const status = qs('[data-carousel-status]');
   if (!root || !track || reducedMotion) return;

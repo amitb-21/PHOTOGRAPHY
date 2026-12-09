@@ -12,54 +12,44 @@ subgraph 1["web"]
 subgraph 2["src"]
 3["lib"]
 subgraph 4["motion"]
-5["darkroom.ts"]
+5["effects.ts"]
 6["gallery.ts"]
 7["hero.ts"]
 8["home.ts"]
-9["lib.ts"]
+9["index.ts"]
 A["lightbox.ts"]
-B["pages.ts"]
-C["petals.ts"]
-D["portfolio.ts"]
-E["scroll.ts"]
-F["site.ts"]
-G["theme.ts"]
-H["v2.ts"]
+B["petals.ts"]
+C["portfolio.ts"]
+D["site.ts"]
 end
-I["scripts"]
+E["scripts"]
 end
 end
 end
-5-->9
+subgraph F["packages"]
+G["motion"]
+end
+5-->E
+5-->B
+5-->G
 6-->3
-6-->I
+6-->E
+6-->9
 6-->A
-6-->H
-7-->9
+7-->G
 8-->3
-8-->I
-8-->H
-A-->9
-A-->E
-B-->9
-B-->C
+8-->E
+8-->9
+8-->G
+9-->5
+9-->G
+A-->G
+B-->G
 C-->9
-D-->H
-E-->9
-F-->E
-F-->G
-G-->9
-H-->I
-H-->5
-H-->9
-H-->C
-H-->E
-I-->9
-I-->E
-I-->5
-I-->7
-I-->A
-I-->G
+D-->9
+E-->G
+E-->7
+E-->A
 
 style 5 fill:lime,color:black
 style 6 fill:lime,color:black
@@ -70,8 +60,4 @@ style A fill:lime,color:black
 style B fill:lime,color:black
 style C fill:lime,color:black
 style D fill:lime,color:black
-style E fill:lime,color:black
-style F fill:lime,color:black
-style G fill:lime,color:black
-style H fill:lime,color:black
 ```

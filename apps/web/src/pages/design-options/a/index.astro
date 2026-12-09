@@ -278,10 +278,10 @@ const no = (n: number) => String(n).padStart(2, '0');
     </section>
   </main>
   <script>
-    import { initScroll } from '../../../motion/scroll';
-    import { homeEffects } from '../../../motion/v2';
+    import { initScroll } from '@studio/motion';
+    import { motion } from '../../../motion';
     initScroll();
-    void homeEffects();
+    motion.bind();
   </script>
 </Shell>
 

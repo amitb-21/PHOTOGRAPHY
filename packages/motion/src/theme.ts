@@ -18,10 +18,7 @@ function apply(theme: 'light' | 'dark') {
 }
 
 /** Iris toggle: the new theme opens as a circle from the button (View Transitions API). Instant fallback. */
-export function initTheme() {
-  const btn = qs<HTMLButtonElement>('[data-theme-toggle]');
-  if (!btn) return;
-
+export function bindThemeToggle(btn: HTMLElement) {
   btn.addEventListener('click', () => {
     const next = current() === 'dark' ? 'light' : 'dark';
     if (reducedMotion || typeof document.startViewTransition !== 'function') {
@@ -46,4 +43,10 @@ export function initTheme() {
       })
       .catch(() => {});
   });
+}
+
+/** For pages that do not use the registry: finds the toggle button itself. */
+export function initTheme() {
+  const btn = qs('[data-theme-toggle]');
+  if (btn) bindThemeToggle(btn);
 }

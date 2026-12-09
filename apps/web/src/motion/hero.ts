@@ -1,7 +1,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
-import { qs, reducedMotion, phoneMQ } from './lib';
+import { qs, reducedMotion, phoneMQ } from '@studio/motion';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 

@@ -1,3 +1,4 @@
+/** Browser facts and tiny DOM helpers shared by the effects. Importing this needs a browser. */
 export const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const finePointer = window.matchMedia('(pointer: fine)').matches;
 export const phoneMQ = window.matchMedia('(max-width: 767px)');

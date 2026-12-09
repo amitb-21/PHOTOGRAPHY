@@ -32,7 +32,11 @@ const photos = await photosOf(stories);
     <CategoryNav categories={categories} current={category.slug} />
   </div>
   {stories.length > 0 ? (
-    <ul class="masonry hung">
+    <ul
+      class="masonry hung"
+      data-effect="develop"
+      data-effect-options='{"develop":{"items":"[data-develop]","parallax":false}}'
+    >
       {stories.map((s) => (
         <li data-develop>
           <StoryCard story={s} level="h2" />
@@ -51,7 +55,5 @@ const photos = await photosOf(stories);
   )}
   <script>
     import '../../motion/portfolio';
-    import { wowEffects } from '../../motion/pages';
-    wowEffects();
   </script>
 </Base>
