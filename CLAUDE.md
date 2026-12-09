@@ -56,6 +56,7 @@ A website + admin dashboard for one photography studio in India that shoots wedd
 - **Every new file goes in `docs/PROJECT_MAP.md` in the same commit** (one line: path and purpose). `pnpm map:check` fails otherwise. Moving or deleting a file updates the map too.
 - **Keep docs true.** When a decision changes or a schema/endpoint is added, update the matching `docs/*.md` in the same change.
 - **Tests required** for: pricing/estimate calculation, capacity/availability, slot holds and expiry, receipt numbering, payment status derivation, GST calculation, `price_changed` handling, refund suggestion, reschedule swap, rate-limit responses.
+- **Pull requests (rule from 2026-12-09):** Claude may open AND merge PRs into `main` itself with `gh`, using a **merge commit (not squash)** and keeping the branch, but only when lint, unit tests and the desktop Chromium e2e are all green, and only after showing the owner the PR link and getting the reply "merge". Never push directly to `main`; always go through a PR. (`gh` lives in `C:\Program Files\GitHub CLI\gh.exe`; it may be missing from the shell PATH.)
 - **Be concise in reports.** Say what changed and what's left. No overclaiming: if something wasn't tested, say so.
 - **Migrations:** every schema change is a new migration file; never edit an applied migration.
 
