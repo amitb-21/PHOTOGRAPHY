@@ -1,3 +1,4 @@
+import { documentType } from '@studio/booking-core';
 import type { Env } from '../../env';
 import { systemClock, type Clock } from '../../lib/clock';
 import { hashIp } from '../../lib/iphash';
@@ -12,6 +13,8 @@ import { turnstileFor, type Turnstile } from '../../lib/turnstile';
 import type { DomainEvents, EventBus } from '../events';
 import { packagesFromEnv } from '../packages';
 import { paymentsFromEnv } from '../payments';
+import { createAdminRepository } from './adminRepository';
+import { createAdminService } from './adminService';
 import { createBookingsRepository } from './repository';
 import { createBookingsService } from './service';
 
@@ -40,5 +43,27 @@ export const bookingsFromEnv = (
     instructions: (m, amount, ref) => payments.instructions(m, amount, ref),
     checkReference: (m, input) => payments.checkReference(m, input),
     bucket: env.PROOFS,
+  });
+};
+
+/** The owner's side wired to the Worker: same database, prices and settings, plus receipt numbering. */
+export const bookingsAdminFromEnv = (
+  env: Env,
+  events: EventBus<DomainEvents>,
+  clock: Clock = systemClock,
+) => {
+  const packages = packagesFromEnv(env, events, clock);
+  const payments = paymentsFromEnv(env);
+  return createAdminService({
+    repo: createAdminRepository(env.DB),
+    bookingsRepo: createBookingsRepository(env.DB),
+    clock,
+    events,
+    receiptContext: () => payments.receiptContext(),
+    documentType,
+    terms: () => payments.bookingTerms(),
+    priceSelection: (body) => packages.quote(body, { admin: true }),
+    hashIp: (ip) => hashIp(env.IP_HASH_SECRET ?? '', ip),
+    random: (n) => crypto.getRandomValues(new Uint8Array(n)),
   });
 };

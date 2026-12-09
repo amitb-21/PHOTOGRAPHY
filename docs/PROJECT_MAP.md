@@ -128,7 +128,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `STUDIO_NOT_FOUND` | `modules/studio/service.ts` |
 | `ORDERING_NOT_FOUND` | `modules/ordering/service.ts` |
 | `PAYMENTS_NOT_FOUND` | `modules/payments` (reserved) |
-| `BOOKINGS_PRICE_CHANGED / BOOKINGS_SLOT_TAKEN / BOOKINGS_METHOD_UNAVAILABLE / BOOKINGS_TOO_MANY_UNPAID / BOOKINGS_RATE_LIMITED / BOOKINGS_HUMAN_CHECK_FAILED / BOOKINGS_QUOTE_NEEDED / BOOKINGS_NOT_FOUND / BOOKINGS_NOT_PAYABLE / BOOKINGS_HOLD_EXPIRED / BOOKINGS_PAYMENT_PENDING / BOOKINGS_UTR_USED / BOOKINGS_BAD_REFERENCE / BOOKINGS_PAY_AT_STUDIO / BOOKINGS_SCREENSHOT_EXISTS / BOOKINGS_SCREENSHOT_TYPE (415) / BOOKINGS_SCREENSHOT_TOO_LARGE (413) / BOOKINGS_LENGTH_REQUIRED (411)` | `modules/bookings/service.ts`, `routes.ts` |
+| `BOOKINGS_PRICE_CHANGED / BOOKINGS_SLOT_TAKEN / BOOKINGS_METHOD_UNAVAILABLE / BOOKINGS_TOO_MANY_UNPAID / BOOKINGS_RATE_LIMITED / BOOKINGS_HUMAN_CHECK_FAILED / BOOKINGS_QUOTE_NEEDED / BOOKINGS_NOT_FOUND / BOOKINGS_NOT_PAYABLE / BOOKINGS_HOLD_EXPIRED / BOOKINGS_PAYMENT_PENDING / BOOKINGS_UTR_USED / BOOKINGS_BAD_REFERENCE / BOOKINGS_PAY_AT_STUDIO / BOOKINGS_PAYMENT_NOT_PENDING / BOOKINGS_AMOUNT_TOO_HIGH / BOOKINGS_ADJUSTMENT_INVALID / BOOKINGS_ADVANCE_INVALID / BOOKINGS_QUOTE_HANDLED / BOOKINGS_SCREENSHOT_EXISTS / BOOKINGS_SCREENSHOT_TYPE (415) / BOOKINGS_SCREENSHOT_TOO_LARGE (413) / BOOKINGS_LENGTH_REQUIRED (411)` | `modules/bookings/service.ts`, `routes.ts` |
 | `COMMON_MISCONFIGURED` | `lib/iphash.ts` (IP_HASH_SECRET missing or too short) |
 | `PACKAGES_NOT_FOUND / PACKAGES_TIER_IN_USE / PACKAGES_PACKAGE_IN_USE / PACKAGES_CAPACITY_BELOW_BOOKED / PACKAGES_DATE_OUT_OF_WINDOW / PACKAGES_RANGE_TOO_LONG` | `modules/packages/service.ts` |
 | `PACKAGES_NO_DAYS / _UNKNOWN_ADDON / _BAD_QTY / _UNKNOWN_ZONE / _BAD_HOURS (pricing rules)` | `packages/booking-core pricing.ts, mapped in modules/packages/service.ts` |
@@ -243,6 +243,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `packages/shared/src/index.ts` | Public entry point of `@studio/shared` |
 | `packages/shared/src/schemas.ts` | Zod schemas for portfolio and settings requests |
 | `packages/shared/src/catalog.ts` | Zod schemas for packages, add-ons, teams, dates, estimate requests |
+| `packages/shared/src/bookingsAdmin.ts` | Zod schemas for the owner's booking requests (reject, cash, adjustment, advance, create) |
 | `packages/shared/src/bookings.ts` | Zod schemas: create booking, quote request, customer |
 | `packages/shared/src/payments.ts` | Zod schema for the payment and booking settings (methods, UPI, bank, holds, refund tiers, prefixes, GST) |
 | `packages/shared/src/public.ts` | Shapes of `GET /api/public/*` responses |
@@ -352,6 +353,10 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/bookings/index.ts` | Public entry point of the bookings module (see its README.md) |
 | `apps/api/src/modules/bookings/errors.ts` | Error codes this module raises |
 | `apps/api/src/modules/bookings/repository.ts` | All SQL: the guarded booking batch, unpaid counts, hold expiry, quote requests |
+| `apps/api/src/modules/bookings/adminRepository.ts` | SQL for the owner's side: queue, lists, detail, verify with receipt number in one batch, reject, price and advance changes, quote requests |
+| `apps/api/src/modules/bookings/adminService.ts` | Verify / reject / cash with receipts and GST, billing adjustments, custom advance, quote requests, owner-made bookings |
+| `apps/api/src/modules/bookings/place.ts` | Writes a planned booking through the capacity guard (customers and the owner share it) |
+| `apps/api/src/modules/bookings/admin.test.ts` | Tests for the owner's side |
 | `apps/api/src/modules/bookings/service.ts` | Create a booking (price check, limits, holds), quote requests, expire holds |
 | `apps/api/src/modules/bookings/routes.ts` | `POST /bookings`, `POST /quote-requests`, `GET /bookings/:code`, `POST /bookings/:code/payments`, `PUT …/payments/:id/screenshot` (public, live) |
 | `apps/api/src/modules/bookings/compose.ts` | The service wired to D1, prices, settings, Turnstile |
@@ -490,6 +495,11 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/admin/screens/Testimonials.tsx` | Testimonials |
 | `apps/web/src/admin/screens/Entries.tsx` | List with add, edit, order (films, testimonials) |
 | `apps/web/src/admin/screens/Settings.tsx` | Studio settings |
+| `apps/web/src/admin/screens/Bookings.tsx` | Bookings: payments to check (with waiting time, over 24 h highlighted), all bookings with search and status |
+| `apps/web/src/admin/screens/BookingDetail.tsx` | One booking: mark received / not received, record cash, change price, change advance, share link, log |
+| `apps/web/src/admin/screens/NewBooking.tsx` | The owner makes a booking (from a quote request or a phone enquiry) with agreed total and advance |
+| `apps/web/src/admin/screens/QuoteRequests.tsx` | Quote requests: make a booking, WhatsApp, decline |
+| `apps/web/src/admin/screens/bookingParts.ts` | Shapes, words and links (wa.me, booking link) shared by the bookings screens |
 | `apps/web/src/admin/screens/PaymentSettings.tsx` | Payments and bookings: methods, UPI and bank details, holds, refund tiers, prefixes, GST |
 | `apps/web/src/admin/screens/More.tsx` | More menu |
 | `apps/web/src/admin/screens/catalog.tsx` | Catalog types, getters, shared helpers |

@@ -73,6 +73,19 @@ export function createPaymentsService({ repo, now = () => new Date() }: Payments
       await repo.save(input);
     },
 
+    /** What issuing a receipt needs: the next number, the document type, GST and the studio's details. */
+    async receiptContext() {
+      const s = await repo.settings();
+      return {
+        prefix: s.receiptPrefix,
+        counter: { fy: s.receiptFy, next: s.nextReceiptNo },
+        gstin: s.gstin,
+        gstRateBp: s.gstRateBp,
+        gstInclusive: s.gstInclusive,
+        studio: await repo.studio(),
+      };
+    },
+
     /** How to pay (UPI link, bank details…) for one method, or null when that method is off. Booking code never asks which method it is. */
     async instructions(methodId: string, amount: number, reference: string) {
       const registry = createPaymentRegistry(methodsFrom(await repo.settings()));

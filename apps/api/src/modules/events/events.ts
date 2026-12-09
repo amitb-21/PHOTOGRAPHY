@@ -8,6 +8,12 @@ export interface DomainEvents {
   'quote.requested': { quoteRequestId: string };
   /** A customer said they paid (UTR, maybe a screenshot): the owner must check it. */
   'payment.submitted': { bookingId: string; paymentId: string };
+  /** The owner rejected a payment: the customer is told why. */
+  'payment.rejected': { bookingId: string; paymentId: string; reason: string };
+  /** The owner changed the price of a booking at billing. */
+  'booking.adjusted': { bookingId: string };
+  /** The owner set a custom advance on one booking: the customer is told the new amount. */
+  'booking.advance_changed': { bookingId: string };
   'booking.confirmed': { bookingId: string };
   'booking.cancelled': { bookingId: string };
   'payment.verified': { bookingId: string; paymentId: string };

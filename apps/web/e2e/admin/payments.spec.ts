@@ -12,7 +12,7 @@ test.describe('payments and bookings settings', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Payments and bookings' })).toBeVisible();
     await expect(page.getByText('Loading…')).toHaveCount(0);
     await expect(page).toHaveTitle('Payments and bookings — Studio admin');
-    await expect(page.getByText(/Next receipt: AS\/\d\d-\d\d\/0001/)).toBeVisible();
+    await expect(page.getByText(/Next receipt: AS\/\d\d-\d\d\/\d{4}/)).toBeVisible();
     await phoneLayout(page, isMobile, 'payments settings');
     await scan(page, 'payments settings');
     expect(errors).toEqual([]);

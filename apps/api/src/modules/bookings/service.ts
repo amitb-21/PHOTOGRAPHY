@@ -1,7 +1,6 @@
 import {
   checkQuote,
   derivePaymentStatus,
-  generateBookingCode,
   maskPhone,
   nextAmountDue,
   normalizeBookingCode,
@@ -28,9 +27,9 @@ import {
   BOOKINGS_PRICE_CHANGED,
   BOOKINGS_QUOTE_NEEDED,
   BOOKINGS_RATE_LIMITED,
-  BOOKINGS_SLOT_TAKEN,
   BOOKINGS_TOO_MANY_UNPAID,
 } from './errors';
+import { placeBooking } from './place';
 import type { BookingsRepository, PlannedBooking } from './repository';
 
 /** The two things this module needs from the packages and payments modules (wired in compose.ts, mocked in tests). */
@@ -218,31 +217,17 @@ export function createBookingsService(deps: BookingsServiceDeps) {
         ],
       };
 
-      for (let attempt = 0; attempt < 4; attempt++) {
-        plan.code = generateBookingCode(terms.bookingPrefix, random);
-        const res = await repo.place(plan, now);
-        if (res.ok) {
-          await events.emit('booking.created', { bookingId: id });
-          return {
-            code: plan.code,
-            status: 'pending_payment' as const,
-            method: body.method,
-            total: plan.total,
-            advanceDue: plan.advanceDue,
-            holdExpiresAt,
-            dates: plan.dates,
-          };
-        }
-        if (res.reason === 'slot_taken')
-          throw new ApiError(
-            409,
-            BOOKINGS_SLOT_TAKEN,
-            'Sorry, one of those dates was just taken. Please choose other dates.',
-            { dates: await repo.fullDates(plan.tierId, plan.dates, now) },
-          );
-        // code_taken: a one-in-a-billion clash; try another code
-      }
-      throw new ApiError(500, 'COMMON_INTERNAL', 'Could not create a booking code. Please try again.');
+      await placeBooking(repo, plan, terms.bookingPrefix, random, now);
+      await events.emit('booking.created', { bookingId: id });
+      return {
+        code: plan.code,
+        status: 'pending_payment' as const,
+        method: body.method,
+        total: plan.total,
+        advanceDue: plan.advanceDue,
+        holdExpiresAt,
+        dates: plan.dates,
+      };
     },
 
     /** "Request a custom quote": stored for the owner; nothing is held and nothing is paid. */

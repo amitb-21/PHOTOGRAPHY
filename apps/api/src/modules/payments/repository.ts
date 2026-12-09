@@ -91,6 +91,12 @@ export function createPaymentSettingsRepository(db: D1Database) {
         studioName: r.studioName,
       };
     },
+    /** The studio's details as printed on a receipt. */
+    async studio() {
+      return (await db
+        .prepare('SELECT studio_name AS name, address, phone, email FROM settings WHERE id = 1')
+        .first<{ name: string; address: string; phone: string; email: string }>())!;
+    },
     async save(s: PaymentSettingsInput) {
       await db
         .prepare(

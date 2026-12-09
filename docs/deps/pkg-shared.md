@@ -36,50 +36,57 @@ J["media"]
 subgraph K["shared"]
 subgraph L["src"]
 M["bookings.ts"]
-N["catalog.ts"]
-O["contact.ts"]
-P["index.ts"]
-Q["payments.ts"]
-R["public.ts"]
-S["schemas.ts"]
-T["slug.ts"]
-U["video.ts"]
+N["bookingsAdmin.ts"]
+O["catalog.ts"]
+P["contact.ts"]
+Q["index.ts"]
+R["payments.ts"]
+S["public.ts"]
+T["schemas.ts"]
+U["slug.ts"]
+V["video.ts"]
 end
 end
 end
-4-->P
+4-->Q
 5-->I
-5-->P
-6-->P
-7-->P
+5-->Q
+6-->Q
+7-->Q
 8-->I
-8-->P
+8-->Q
 9-->I
-9-->P
-A-->P
-B-->P
-E-->P
+9-->Q
+A-->Q
+B-->Q
+E-->Q
 F-->I
-F-->P
-G-->P
+F-->Q
+G-->Q
 G-->I
-J-->P
-M-->N
-M-->Q
+J-->Q
+M-->O
+M-->R
 M-->I
-N-->S
+N-->M
+N-->O
+N-->R
+N-->T
 N-->I
-P-->M
-P-->N
-P-->O
-P-->Q
-P-->R
-P-->S
-P-->T
-P-->U
-Q-->I
-R-->S
-S-->I
+O-->T
+O-->I
+Q-->M
+Q-->N
+Q-->O
+Q-->P
+Q-->R
+Q-->S
+Q-->T
+Q-->U
+Q-->V
+R-->I
+S-->T
+T-->I
 
 style M fill:lime,color:black
 style N fill:lime,color:black
@@ -90,4 +97,5 @@ style R fill:lime,color:black
 style S fill:lime,color:black
 style T fill:lime,color:black
 style U fill:lime,color:black
+style V fill:lime,color:black
 ```

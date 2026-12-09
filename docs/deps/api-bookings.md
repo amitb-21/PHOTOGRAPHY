@@ -16,56 +16,76 @@ subgraph 2["src"]
 6["lib"]
 subgraph 7["modules"]
 subgraph 8["bookings"]
-9["compose.ts"]
-A["errors.ts"]
-B["index.ts"]
-C["repository.ts"]
-D["routes.ts"]
-E["service.ts"]
+9["adminRepository.ts"]
+A["adminService.ts"]
+B["compose.ts"]
+C["errors.ts"]
+D["index.ts"]
+E["place.ts"]
+F["repository.ts"]
+G["routes.ts"]
+H["service.ts"]
 end
-F["events"]
-G["packages"]
-H["payments"]
+I["events"]
+J["packages"]
+K["payments"]
 end
 end
 end
 end
-subgraph I["packages"]
-J["booking-core"]
-K["shared"]
+subgraph L["packages"]
+M["booking-core"]
+N["shared"]
 end
 3-->5
 3-->6
-3-->B
-3-->F
-3-->G
-3-->H
+3-->D
+3-->I
+3-->J
+3-->K
 4-->5
-4-->B
-4-->F
-5-->F
+4-->D
+4-->I
+5-->I
 6-->5
-9-->5
-9-->6
-9-->F
-9-->G
-9-->H
-9-->C
-9-->E
+A-->6
+A-->I
+A-->9
+A-->C
+A-->E
+A-->F
+A-->H
+A-->M
+A-->N
+B-->5
+B-->6
+B-->I
+B-->J
+B-->K
 B-->9
-B-->D
-B-->E
-D-->5
-D-->6
-D-->9
-D-->E
-D-->K
+B-->A
+B-->F
+B-->H
+B-->M
+D-->B
+D-->G
+D-->H
 E-->6
-E-->F
-E-->A
 E-->C
-E-->J
-E-->K
+E-->F
+E-->M
+G-->5
+G-->6
+G-->B
+G-->H
+G-->N
+H-->6
+H-->I
+H-->C
+H-->E
+H-->F
+H-->M
+H-->N
 
 style 9 fill:lime,color:black
 style A fill:lime,color:black
@@ -73,4 +93,7 @@ style B fill:lime,color:black
 style C fill:lime,color:black
 style D fill:lime,color:black
 style E fill:lime,color:black
+style F fill:lime,color:black
+style G fill:lime,color:black
+style H fill:lime,color:black
 ```

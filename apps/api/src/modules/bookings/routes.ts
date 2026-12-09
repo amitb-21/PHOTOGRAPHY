@@ -1,13 +1,64 @@
-import { Hono } from 'hono';
-import { createBookingBody, quoteRequestBody, submitPaymentBody } from '@studio/shared';
+import { Hono, type Context } from 'hono';
+import {
+  adjustmentBody,
+  adminCreateBookingBody,
+  advanceBody,
+  cashPaymentBody,
+  createBookingBody,
+  quoteRequestBody,
+  rejectPaymentBody,
+  submitPaymentBody,
+} from '@studio/shared';
 import type { AppEnv } from '../../env';
 import { ApiError, parseBody } from '../../lib/http';
 import { clientIp } from '../../lib/ratelimit';
-import { bookingsFromEnv } from './compose';
+import { bookingsAdminFromEnv, bookingsFromEnv } from './compose';
 import { SCREENSHOT_MAX_BYTES } from './service';
 
 /** Admin routes (the caller mounts them behind the sign-in check). */
 export const bookingsAdminRoutes = new Hono<AppEnv>();
+const admin = (c: Context<AppEnv>) => bookingsAdminFromEnv(c.env, c.get('events'));
+
+bookingsAdminRoutes.get('/payments/queue', async (c) => c.json({ items: await admin(c).queue() }));
+bookingsAdminRoutes.post('/payments/:paymentId/verify', async (c) =>
+  c.json(await admin(c).verifyPayment(c.req.param('paymentId'), c.get('adminId'))),
+);
+bookingsAdminRoutes.post('/payments/:paymentId/reject', async (c) => {
+  const body = await parseBody(c, rejectPaymentBody);
+  return c.json(await admin(c).rejectPayment(c.req.param('paymentId'), body.reason, c.get('adminId')));
+});
+bookingsAdminRoutes.get('/bookings', async (c) => {
+  const q = c.req.query();
+  const limit = Math.min(100, Math.max(1, Number(q.limit) || 50));
+  const offset = Math.max(0, Number(q.offset) || 0);
+  return c.json(
+    await admin(c).list({ status: q.status || undefined, q: q.q?.trim() || undefined, limit, offset }),
+  );
+});
+bookingsAdminRoutes.post('/bookings', async (c) =>
+  c.json(await admin(c).createBooking(await parseBody(c, adminCreateBookingBody)), 201),
+);
+bookingsAdminRoutes.get('/bookings/:id', async (c) => c.json(await admin(c).detail(c.req.param('id'))));
+bookingsAdminRoutes.post('/bookings/:id/cash', async (c) =>
+  c.json(
+    await admin(c).recordCash(c.req.param('id'), await parseBody(c, cashPaymentBody), c.get('adminId')),
+    201,
+  ),
+);
+bookingsAdminRoutes.post('/bookings/:id/adjustments', async (c) =>
+  c.json(await admin(c).adjust(c.req.param('id'), await parseBody(c, adjustmentBody), c.get('adminId'))),
+);
+bookingsAdminRoutes.put('/bookings/:id/advance', async (c) =>
+  c.json(await admin(c).setAdvance(c.req.param('id'), await parseBody(c, advanceBody), c.get('adminId'))),
+);
+bookingsAdminRoutes.get('/quote-requests', async (c) =>
+  c.json({ items: await admin(c).quoteRequests(c.req.query('status') || undefined) }),
+);
+bookingsAdminRoutes.post('/quote-requests/:id/decline', async (c) => {
+  await admin(c).declineQuoteRequest(c.req.param('id'));
+  return c.json({ ok: true });
+});
+
 /**
  * A payment screenshot. Only here, only with a session. Never inline: the type comes from what the server stored,
  * the browser may not guess another (nosniff), and the file is a download, not a page.
