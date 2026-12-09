@@ -1,3 +1,11 @@
+import {
+  createBankMethod,
+  createCashMethod,
+  createPaymentRegistry,
+  createUpiMethod,
+  PaymentError,
+  type PaymentMethod,
+} from '@studio/payments';
 import { allocateNumber, documentType, formatReceiptNumber, todayIST } from '@studio/booking-core';
 import type { PaymentMethodId, PaymentSettingsInput } from '@studio/shared';
 import type { PaymentSettings, PaymentSettingsRepository } from './repository';
@@ -17,6 +25,30 @@ const usable = (s: PaymentSettings, m: PaymentMethodId) =>
       s.bankAccountNo !== '' &&
       s.ifsc !== '' &&
       s.bankName !== ''));
+
+/** The methods that work right now, as plug-ins; a method with bad details is left out instead of breaking the page. */
+function methodsFrom(s: PaymentSettings): PaymentMethod[] {
+  const out: PaymentMethod[] = [];
+  const add = (make: () => PaymentMethod) => {
+    try {
+      out.push(make());
+    } catch (e) {
+      if (!(e instanceof PaymentError)) throw e;
+    }
+  };
+  if (usable(s, 'upi')) add(() => createUpiMethod({ vpa: s.upiId, payeeName: s.upiName }));
+  if (usable(s, 'bank'))
+    add(() =>
+      createBankMethod({
+        accountName: s.bankAccountName,
+        accountNumber: s.bankAccountNo,
+        ifsc: s.ifsc,
+        bankName: s.bankName,
+      }),
+    );
+  if (usable(s, 'cash')) add(() => createCashMethod({ placeText: 'At the studio' }));
+  return out;
+}
 
 export function createPaymentsService({ repo, now = () => new Date() }: PaymentsServiceDeps) {
   return {
@@ -39,6 +71,22 @@ export function createPaymentsService({ repo, now = () => new Date() }: Payments
     },
     async save(input: PaymentSettingsInput) {
       await repo.save(input);
+    },
+
+    /** How to pay (UPI link, bank details…) for one method, or null when that method is off. Booking code never asks which method it is. */
+    async instructions(methodId: string, amount: number, reference: string) {
+      const registry = createPaymentRegistry(methodsFrom(await repo.settings()));
+      return registry.has(methodId) ? registry.get(methodId).instructions({ amount, reference }) : null;
+    },
+    /** Checks a transaction reference (UTR) the customer typed; null when that method is off. */
+    async checkReference(methodId: string, input: string | undefined) {
+      const registry = createPaymentRegistry(methodsFrom(await repo.settings()));
+      return registry.has(methodId)
+        ? {
+            needsReference: registry.get(methodId).needsReference,
+            check: registry.get(methodId).checkReference(input),
+          }
+        : null;
     },
 
     /** What creating a booking needs: the methods that work, how long each holds, the refund tiers frozen into the booking, the code prefix. */

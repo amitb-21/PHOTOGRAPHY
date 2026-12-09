@@ -46,6 +46,9 @@ importers:
       '@studio/booking-core':
         specifier: workspace:*
         version: link:../../packages/booking-core
+      '@studio/payments':
+        specifier: workspace:*
+        version: link:../../packages/payments
       '@studio/shared':
         specifier: workspace:*
         version: link:../../packages/shared

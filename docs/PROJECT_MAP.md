@@ -19,7 +19,7 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `pkg-booking-core` | `packages/booking-core/` | none | `api-bookings`, `api-packages`, `api-payments`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
 | `pkg-media` | `packages/media/` | `pkg-shared` | `pkg-ui`, `web-admin`, `web-lib` |
 | `pkg-motion` | `packages/motion/` | none | `web-motion`, `web-scripts` |
-| `pkg-payments` | `packages/payments/` | none | none |
+| `pkg-payments` | `packages/payments/` | none | `api-payments` |
 | `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-bookings`, `api-media`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-estimator`, `web-lib` |
 | `pkg-ui` | `packages/ui/` | `pkg-media` | none |
 | `api-auth` | `apps/api/src/modules/auth/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts` |
@@ -28,7 +28,7 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
 | `api-ordering` | `apps/api/src/modules/ordering/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
 | `api-packages` | `apps/api/src/modules/packages/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-bookings`, `apps/api/src/app.ts` |
-| `api-payments` | `apps/api/src/modules/payments/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-bookings`, `apps/api/src/app.ts` |
+| `api-payments` | `apps/api/src/modules/payments/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-payments`, `pkg-shared` | `api-bookings`, `apps/api/src/app.ts` |
 | `api-portfolio` | `apps/api/src/modules/portfolio/` | `api-core`, `api-events`, `api-media`, `apps/api/src/env.ts`, `pkg-shared` | `api-studio`, `apps/api/src/app.ts` |
 | `api-rebuild` | `apps/api/src/modules/rebuild/` | `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-studio` | `apps/api/src/modules/studio/` | `api-core`, `api-events`, `api-media`, `api-portfolio`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
@@ -128,7 +128,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `STUDIO_NOT_FOUND` | `modules/studio/service.ts` |
 | `ORDERING_NOT_FOUND` | `modules/ordering/service.ts` |
 | `PAYMENTS_NOT_FOUND` | `modules/payments` (reserved) |
-| `BOOKINGS_PRICE_CHANGED / BOOKINGS_SLOT_TAKEN / BOOKINGS_METHOD_UNAVAILABLE / BOOKINGS_TOO_MANY_UNPAID / BOOKINGS_RATE_LIMITED / BOOKINGS_HUMAN_CHECK_FAILED / BOOKINGS_QUOTE_NEEDED` | `modules/bookings/service.ts` |
+| `BOOKINGS_PRICE_CHANGED / BOOKINGS_SLOT_TAKEN / BOOKINGS_METHOD_UNAVAILABLE / BOOKINGS_TOO_MANY_UNPAID / BOOKINGS_RATE_LIMITED / BOOKINGS_HUMAN_CHECK_FAILED / BOOKINGS_QUOTE_NEEDED / BOOKINGS_NOT_FOUND / BOOKINGS_NOT_PAYABLE / BOOKINGS_HOLD_EXPIRED / BOOKINGS_PAYMENT_PENDING / BOOKINGS_UTR_USED / BOOKINGS_BAD_REFERENCE / BOOKINGS_PAY_AT_STUDIO / BOOKINGS_SCREENSHOT_TYPE (415) / BOOKINGS_SCREENSHOT_TOO_LARGE (413) / BOOKINGS_LENGTH_REQUIRED (411)` | `modules/bookings/service.ts`, `routes.ts` |
 | `COMMON_MISCONFIGURED` | `lib/iphash.ts` (IP_HASH_SECRET missing or too short) |
 | `PACKAGES_NOT_FOUND / PACKAGES_TIER_IN_USE / PACKAGES_PACKAGE_IN_USE / PACKAGES_CAPACITY_BELOW_BOOKED / PACKAGES_DATE_OUT_OF_WINDOW / PACKAGES_RANGE_TOO_LONG` | `modules/packages/service.ts` |
 | `PACKAGES_NO_DAYS / _UNKNOWN_ADDON / _BAD_QTY / _UNKNOWN_ZONE / _BAD_HOURS (pricing rules)` | `packages/booking-core pricing.ts, mapped in modules/packages/service.ts` |
@@ -353,7 +353,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/bookings/errors.ts` | Error codes this module raises |
 | `apps/api/src/modules/bookings/repository.ts` | All SQL: the guarded booking batch, unpaid counts, hold expiry, quote requests |
 | `apps/api/src/modules/bookings/service.ts` | Create a booking (price check, limits, holds), quote requests, expire holds |
-| `apps/api/src/modules/bookings/routes.ts` | `POST /bookings`, `POST /quote-requests` (public, live) |
+| `apps/api/src/modules/bookings/routes.ts` | `POST /bookings`, `POST /quote-requests`, `GET /bookings/:code`, `POST /bookings/:code/payments`, `PUT …/payments/:id/screenshot` (public, live) |
 | `apps/api/src/modules/bookings/compose.ts` | The service wired to D1, prices, settings, Turnstile |
 | `apps/api/src/modules/bookings/bookings.test.ts` | Tests: holds, price_changed, capacity race, expiry, limits, Turnstile, quote requests |
 | `apps/api/src/modules/bookings/README.md` | Purpose, public API, dependencies, config, how to copy |

@@ -47,5 +47,9 @@ export const clientIp = (req: Request) => req.headers.get('CF-Connecting-IP') ??
 /** Public booking endpoints: per client address, so one visitor cannot flood holds or the owner's inbox. */
 const bookingMemory = memoryLimiter(5, 600);
 const quoteMemory = memoryLimiter(3, 600);
+const viewMemory = memoryLimiter(30, 60);
+const payMemory = memoryLimiter(10, 600);
+export const viewLimiter = (): Limiter => viewMemory;
+export const payLimiter = (): Limiter => payMemory;
 export const bookingLimiter = (): Limiter => bookingMemory;
 export const quoteLimiter = (): Limiter => quoteMemory;

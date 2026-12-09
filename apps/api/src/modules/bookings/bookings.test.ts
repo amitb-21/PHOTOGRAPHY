@@ -527,3 +527,203 @@ describe('dev-only stand-ins in production', () => {
     }
   });
 });
+
+describe('the customer booking page and payments (3.4)', () => {
+  const view = (code: string, from = ip()) => call(`/api/bookings/${code}`, { ip: from });
+  const pay = (code: string, json: unknown, from = ip()) =>
+    call(`/api/bookings/${code}/payments`, { method: 'POST', json, ip: from });
+  const png = (n = 200) => {
+    const b = new Uint8Array(n).fill(1);
+    b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    return b;
+  };
+  const shot = (code: string, id: string, body: Uint8Array | string, extra: Record<string, string> = {}) =>
+    call(`/api/bookings/${code}/payments/${id}/screenshot`, {
+      method: 'PUT',
+      body: body as never,
+      ip: ip(),
+      headers: { 'Content-Length': String(typeof body === 'string' ? body.length : body.length), ...extra },
+    });
+  const mk = async (method = 'upi', extra: Record<string, unknown> = {}) => {
+    const { pkg, tier } = await shop(2);
+    const b = await j(await book(pkg, [day(150 + Math.floor(Math.random() * 100))], { method, ...extra }));
+    return { code: b.code as string, tier, pkg, b };
+  };
+
+  it('shows the booking with the phone masked, and how to pay with the amount fixed by the server', async () => {
+    const { code } = await mk();
+    const res = await view(code.toLowerCase());
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
+    const v = await j(res);
+    expect(v).toMatchObject({
+      code,
+      status: 'pending_payment',
+      total: 100_000_00,
+      advanceDue: 25_000_00,
+      paid: 0,
+      paymentStatus: 'unpaid',
+    });
+    expect(v.next).toEqual({ kind: 'advance', amount: 25_000_00 });
+    expect(v.customer.phone).toMatch(/^•+\d{4}$/);
+    expect(JSON.stringify(v)).not.toMatch(/asha@example|ip_hash/);
+    expect(v.instructions.link).toMatch(/^upi:\/\/pay\?.*am=25000\.00/);
+    expect(v.instructions.link).toContain(`tn=${code}`);
+    expect(v.refundPolicy).toHaveLength(3);
+  });
+
+  it('bank instructions carry the account details; cash says where to pay', async () => {
+    const bank = await mk('bank');
+    expect(JSON.stringify((await j(await view(bank.code))).instructions)).toContain('000000000000');
+    const cash = await mk('cash');
+    expect((await j(await view(cash.code))).instructions.title).toMatch(/cash/i);
+  });
+
+  it('an unknown code is 404, and lookups are limited to 30 a minute per address', async () => {
+    expect((await view('AS-ZZZZZZZZ')).status).toBe(404);
+    const same = '51.1.1.1';
+    for (let i = 0; i < 30; i++) await view('AS-ZZZZZZZZ', same);
+    const res = await view('AS-ZZZZZZZZ', same);
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Retry-After')).toBeTruthy();
+  });
+
+  it('a UTR submission moves the booking to payment_submitted; the amount is never taken from the customer', async () => {
+    const { code } = await mk();
+    const bad = await pay(code, { utr: '123' });
+    expect(bad.status).toBe(400);
+    const res = await pay(code, { utr: '4012 3456 7890', amount: 1 });
+    expect(res.status).toBe(201);
+    expect(await j(res)).toMatchObject({ amount: 25_000_00, kind: 'advance' });
+    const row = (await env.DB.prepare(
+      'SELECT p.amount, p.utr, p.status, b.status AS bs FROM payments p JOIN bookings b ON b.id = p.booking_id WHERE b.code = ?',
+    )
+      .bind(code)
+      .first<any>())!;
+    expect(row).toMatchObject({
+      amount: 25_000_00,
+      utr: '401234567890',
+      status: 'submitted',
+      bs: 'payment_submitted',
+    });
+    const v = await j(await view(code));
+    expect(v.status).toBe('payment_submitted');
+    expect(v.paid).toBe(0); // nothing is verified until the owner says so
+    expect(v.instructions).toBeNull();
+  });
+
+  it('a second submission while one waits, and a reused UTR, are refused', async () => {
+    const a = await mk();
+    expect((await pay(a.code, { utr: '500000000001' })).status).toBe(201);
+    expect((await j(await pay(a.code, { utr: '500000000002' }))).error.code).toBe('BOOKINGS_PAYMENT_PENDING');
+    const b = await mk();
+    const dup = await pay(b.code, { utr: '500000000001' });
+    expect(dup.status).toBe(409);
+    expect((await j(dup)).error.code).toBe('BOOKINGS_UTR_USED');
+  });
+
+  it('cash is recorded by the studio, not submitted by the customer', async () => {
+    const { code } = await mk('cash');
+    const res = await pay(code, { utr: '' });
+    expect(res.status).toBe(400);
+    expect((await j(res)).error.code).toBe('BOOKINGS_PAY_AT_STUDIO');
+  });
+
+  it('after the hold ran out nothing can be submitted', async () => {
+    const { code } = await mk();
+    await env.DB.prepare('UPDATE bookings SET hold_expires_at = ? WHERE code = ?')
+      .bind(new Date(Date.now() - 1000).toISOString(), code)
+      .run();
+    const res = await pay(code, { utr: '600000000001' });
+    expect(res.status).toBe(409);
+    expect((await j(res)).error.code).toBe('BOOKINGS_HOLD_EXPIRED');
+    expect((await j(await view(code))).instructions).toBeNull();
+  });
+
+  it('a submitted booking keeps its dates blocked even after its hold time passed, and is never expired by the cron', async () => {
+    const { pkg, tier } = await shop(1);
+    const d = day(300);
+    const code = (await j(await book(pkg, [d]))).code as string;
+    expect((await pay(code, { utr: '700000000001' })).status).toBe(201);
+    await env.DB.prepare('UPDATE bookings SET hold_expires_at = ? WHERE code = ?')
+      .bind(new Date(Date.now() - 1000).toISOString(), code)
+      .run();
+    await bookingsFromEnv(env as never, createDomainBus()).expireHolds();
+    expect((await book(pkg, [d])).status).toBe(409);
+    const free = await j(await call(`/api/availability?package=${pkg}&from=${d}&to=${d}`));
+    expect(free.dates[0].free).toBe(0);
+    expect(
+      await count("SELECT COUNT(*) AS n FROM booking_days WHERE tier_id = ? AND state = 'held'", tier),
+    ).toBe(1);
+  });
+
+  it('after the advance is verified, the balance can be paid the same way', async () => {
+    const { code } = await mk();
+    const first = await j(await pay(code, { utr: '800000000001' }));
+    await env.DB.batch([
+      env.DB.prepare("UPDATE payments SET status = 'verified' WHERE id = ?").bind(first.paymentId),
+      env.DB.prepare("UPDATE bookings SET status = 'confirmed' WHERE code = ?").bind(code),
+    ]);
+    const v = await j(await view(code));
+    expect(v).toMatchObject({ paid: 25_000_00, paymentStatus: 'advance_paid' });
+    expect(v.next).toEqual({ kind: 'balance', amount: 75_000_00 });
+    const res = await pay(code, { utr: '800000000002' });
+    expect(res.status).toBe(201);
+    expect(await j(res)).toMatchObject({ kind: 'balance', amount: 75_000_00 });
+    expect((await j(await view(code))).status).toBe('confirmed');
+  });
+
+  it('screenshots: JPEG, PNG and WebP are stored with the right type; anything else is 415', async () => {
+    const { code } = await mk();
+    const { paymentId } = await j(await pay(code, { utr: '900000000001' }));
+    expect((await shot(code, paymentId, png())).status).toBe(200);
+    const row = (await env.DB.prepare('SELECT screenshot_r2_key AS k FROM payments WHERE id = ?')
+      .bind(paymentId)
+      .first<any>())!;
+    expect(row.k).toBe(`payment-proofs/${paymentId}.png`);
+    const obj = await env.BUCKET.get(row.k);
+    expect(obj?.httpMetadata?.contentType).toBe('image/png');
+    expect((await j(await view(code))).payments[0].hasScreenshot).toBe(true);
+
+    const html = '<html><script>alert(1)</script></html>'.padEnd(100, ' ');
+    for (const [body, type] of [
+      [html, 'image/png'],
+      [new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 1, 1, 1, 1, 1]), 'image/gif'],
+      [new Uint8Array([0x25, 0x50, 0x44, 0x46, 1, 1, 1, 1, 1, 1, 1, 1]), 'image/jpeg'],
+    ] as const) {
+      const res = await shot(code, paymentId, body as never, { 'Content-Type': type });
+      expect(res.status).toBe(415); // the claimed type does not matter
+      expect((await j(res)).error.code).toBe('BOOKINGS_SCREENSHOT_TYPE');
+    }
+    const jpg = new Uint8Array(50).fill(2);
+    jpg.set([0xff, 0xd8, 0xff]);
+    expect((await shot(code, paymentId, jpg)).status).toBe(200);
+  });
+
+  it("screenshots over 5 MB are 413, a missing length is 411, and a picture for someone else's payment is 404", async () => {
+    const { code } = await mk();
+    const { paymentId } = await j(await pay(code, { utr: '910000000001' }));
+    const big = await call(`/api/bookings/${code}/payments/${paymentId}/screenshot`, {
+      method: 'PUT',
+      body: png(),
+      ip: ip(),
+      headers: { 'Content-Length': String(5 * 1024 * 1024 + 1) },
+    });
+    expect(big.status).toBe(413);
+    const noLen = await call(`/api/bookings/${code}/payments/${paymentId}/screenshot`, {
+      method: 'PUT',
+      body: png(),
+      ip: ip(),
+    });
+    expect(noLen.status).toBe(411);
+    const other = await mk();
+    expect((await shot(other.code, paymentId, png())).status).toBe(404);
+  });
+
+  it('a checked payment takes no new screenshot', async () => {
+    const { code } = await mk();
+    const { paymentId } = await j(await pay(code, { utr: '920000000001' }));
+    await env.DB.prepare("UPDATE payments SET status = 'verified' WHERE id = ?").bind(paymentId).run();
+    expect((await shot(code, paymentId, png())).status).toBe(409);
+  });
+});

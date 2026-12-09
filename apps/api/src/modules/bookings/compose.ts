@@ -1,7 +1,7 @@
 import type { Env } from '../../env';
 import { systemClock, type Clock } from '../../lib/clock';
 import { hashIp } from '../../lib/iphash';
-import { bookingLimiter, quoteLimiter } from '../../lib/ratelimit';
+import { bookingLimiter, payLimiter, quoteLimiter, viewLimiter } from '../../lib/ratelimit';
 import { turnstileFor, type Turnstile } from '../../lib/turnstile';
 import type { DomainEvents, EventBus } from '../events';
 import { packagesFromEnv } from '../packages';
@@ -28,5 +28,10 @@ export const bookingsFromEnv = (
     hashIp: (ip) => hashIp(env.IP_HASH_SECRET ?? '', ip),
     priceSelection: (body) => packages.quote(body),
     terms: () => payments.bookingTerms(),
+    viewLimiter: viewLimiter(),
+    payLimiter: payLimiter(),
+    instructions: (m, amount, ref) => payments.instructions(m, amount, ref),
+    checkReference: (m, input) => payments.checkReference(m, input),
+    bucket: env.BUCKET,
   });
 };

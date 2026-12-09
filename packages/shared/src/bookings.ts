@@ -33,6 +33,13 @@ export const createBookingBody = estimateBody.extend({
 });
 export type CreateBookingBody = z.infer<typeof createBookingBody>;
 
+/** "I paid": the amount is never sent; the server fixes it. */
+export const submitPaymentBody = z.object({
+  utr: z.string().trim().max(40),
+  method: z.enum(PAYMENT_METHODS).optional(),
+});
+export type SubmitPaymentBody = z.infer<typeof submitPaymentBody>;
+
 /** "Request a custom quote": no dates are held and nothing is paid. */
 export const quoteRequestBody = z.object({
   name: required(80),

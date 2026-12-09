@@ -1,5 +1,14 @@
-import { checkQuote, generateBookingCode } from '@studio/booking-core';
-import type { CreateBookingBody, QuoteRequestBody } from '@studio/shared';
+import {
+  checkQuote,
+  derivePaymentStatus,
+  generateBookingCode,
+  maskPhone,
+  nextAmountDue,
+  normalizeBookingCode,
+  transition,
+  type BookingStatus,
+} from '@studio/booking-core';
+import type { CreateBookingBody, QuoteRequestBody, SubmitPaymentBody } from '@studio/shared';
 import { nanoid } from 'nanoid';
 import type { Clock } from '../../lib/clock';
 import { ApiError } from '../../lib/http';
@@ -7,7 +16,14 @@ import type { Limiter } from '../../lib/ratelimit';
 import type { Turnstile } from '../../lib/turnstile';
 import type { DomainEvents, EventBus } from '../events';
 import {
+  BOOKINGS_BAD_REFERENCE,
+  BOOKINGS_HOLD_EXPIRED,
   BOOKINGS_HUMAN_CHECK_FAILED,
+  BOOKINGS_NOT_FOUND,
+  BOOKINGS_NOT_PAYABLE,
+  BOOKINGS_PAY_AT_STUDIO,
+  BOOKINGS_PAYMENT_PENDING,
+  BOOKINGS_UTR_USED,
   BOOKINGS_METHOD_UNAVAILABLE,
   BOOKINGS_PRICE_CHANGED,
   BOOKINGS_QUOTE_NEEDED,
@@ -40,6 +56,28 @@ export interface BookingTerms {
   bookingPrefix: string;
 }
 
+export interface Instructions {
+  methodId: string;
+  title: string;
+  lines: { label: string; value: string }[];
+  link?: string;
+}
+export type ReferenceAnswer = {
+  needsReference: boolean;
+  check: { ok: true; reference: string | null } | { ok: false; code: string; message: string };
+} | null;
+
+/** What a payment screenshot may be: checked by its first bytes, never by the name or the type the browser claims. */
+export const SCREENSHOT_MAX_BYTES = 5 * 1024 * 1024;
+export function sniffImage(b: Uint8Array): { type: string; ext: string } | null {
+  const at = (o: number, s: number[]) => s.every((v, i) => b[o + i] === v);
+  if (at(0, [0xff, 0xd8, 0xff])) return { type: 'image/jpeg', ext: 'jpg' };
+  if (at(0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { type: 'image/png', ext: 'png' };
+  if (at(0, [0x52, 0x49, 0x46, 0x46]) && at(8, [0x57, 0x45, 0x42, 0x50]))
+    return { type: 'image/webp', ext: 'webp' };
+  return null;
+}
+
 export interface BookingsServiceDeps {
   repo: BookingsRepository;
   clock: Clock;
@@ -51,6 +89,11 @@ export interface BookingsServiceDeps {
   priceSelection: (body: CreateBookingBody) => Promise<PricedSelection>;
   terms: () => Promise<BookingTerms>;
   random?: (n: number) => Uint8Array;
+  viewLimiter: Limiter;
+  payLimiter: Limiter;
+  instructions: (methodId: string, amount: number, reference: string) => Promise<Instructions | null>;
+  checkReference: (methodId: string, input: string | undefined) => Promise<ReferenceAnswer>;
+  bucket: Pick<R2Bucket, 'put'>;
 }
 
 /** Most bookings still waiting for their first payment, for one phone number or one visitor. */
@@ -62,7 +105,7 @@ export function createBookingsService(deps: BookingsServiceDeps) {
   const { repo, clock, events, turnstile } = deps;
   const random = deps.random ?? cryptoRandom;
 
-  async function gate(limiter: Limiter, ip: string, token: string) {
+  async function limit(limiter: Limiter, ip: string) {
     const hit = await limiter.hit(ip);
     if (!hit.ok)
       throw new ApiError(
@@ -72,8 +115,17 @@ export function createBookingsService(deps: BookingsServiceDeps) {
         { retryAfter: hit.retryAfter },
         { 'Retry-After': String(hit.retryAfter) },
       );
+  }
+  async function gate(limiter: Limiter, ip: string, token: string) {
+    await limit(limiter, ip);
     if (!(await turnstile.verify(token, ip)))
       throw new ApiError(403, BOOKINGS_HUMAN_CHECK_FAILED, 'The human check did not pass. Please try again.');
+  }
+
+  async function load(rawCode: string) {
+    const b = await repo.byCode(normalizeBookingCode(rawCode));
+    if (!b) throw new ApiError(404, BOOKINGS_NOT_FOUND, 'We could not find a booking with that code.');
+    return b;
   }
 
   return {
@@ -208,6 +260,144 @@ export function createBookingsService(deps: BookingsServiceDeps) {
         ipHash: await deps.hashIp(ip),
       });
       await events.emit('quote.requested', { quoteRequestId: id });
+      return { ok: true as const };
+    },
+
+    /** The customer's booking page: the code is the key. Phone is masked; no account details unless a payment is due. */
+    async view(rawCode: string, ip: string) {
+      await limit(deps.viewLimiter, ip);
+      const b = await load(rawCode);
+      const now = clock.now();
+      const [days, payments, figures] = await Promise.all([
+        repo.daysOf(b.id),
+        repo.paymentsOf(b.id),
+        repo.figures(b.id),
+      ]);
+      const total = b.finalTotal ?? b.estimateTotal;
+      const f = { total, advanceDue: b.advanceDue, ...figures };
+      const next = nextAmountDue(f);
+      const holdOver = b.holdExpiresAt !== null && new Date(b.holdExpiresAt) <= now;
+      const waiting = payments.some((p) => p.status === 'submitted');
+      const canPay =
+        !waiting &&
+        next.kind !== 'none' &&
+        ((b.status === 'pending_payment' && !holdOver) ||
+          (b.status === 'confirmed' && next.kind === 'balance'));
+      const method = b.paymentMethod ?? '';
+      return {
+        code: b.code,
+        status: b.status as BookingStatus,
+        packageName: b.packageName,
+        dates: days.map((d) => d.date),
+        hours: days[0]?.hours ?? null,
+        lines: b.linesSnapshot ? JSON.parse(b.linesSnapshot) : [],
+        total,
+        advanceDue: b.advanceDue,
+        paid: figures.verifiedPaid - figures.refunded,
+        paymentStatus: derivePaymentStatus(f),
+        next: canPay ? next : { kind: 'none' as const, amount: 0 },
+        method,
+        holdExpiresAt: b.status === 'pending_payment' ? b.holdExpiresAt : null,
+        holdOver: b.status === 'pending_payment' && holdOver,
+        customer: { name: b.customerName, phone: maskPhone(b.customerPhone) },
+        refundPolicy: b.refundPolicySnapshot ? JSON.parse(b.refundPolicySnapshot) : [],
+        payments: payments.map((p) => ({
+          id: p.id,
+          method: p.method,
+          kind: p.kind,
+          amount: p.amount,
+          status: p.status,
+          hasScreenshot: p.hasScreenshot === 1,
+          rejectedReason: p.rejectedReason,
+          createdAt: p.createdAt,
+        })),
+        instructions: canPay && method ? await deps.instructions(method, next.amount, b.code) : null,
+      };
+    },
+
+    /**
+     * "I paid": the customer sends the transaction reference. The amount is fixed by the server (the next amount due);
+     * nothing here marks anything verified. The owner checks the money arrived (CLAUDE.md rule 6).
+     */
+    async submitPayment(rawCode: string, body: SubmitPaymentBody, ip: string) {
+      await limit(deps.payLimiter, ip);
+      const b = await load(rawCode);
+      const now = clock.now();
+      const [payments, figures] = await Promise.all([repo.paymentsOf(b.id), repo.figures(b.id)]);
+      const f = { total: b.finalTotal ?? b.estimateTotal, advanceDue: b.advanceDue, ...figures };
+      const next = nextAmountDue(f);
+      if (payments.some((p) => p.status === 'submitted'))
+        throw new ApiError(
+          409,
+          BOOKINGS_PAYMENT_PENDING,
+          'Your payment is already with the studio, waiting to be checked.',
+        );
+      const first = b.status === 'pending_payment';
+      if (!(first || (b.status === 'confirmed' && next.kind === 'balance')) || next.kind === 'none')
+        throw new ApiError(409, BOOKINGS_NOT_PAYABLE, 'Nothing is due on this booking right now.');
+      if (first && b.holdExpiresAt && new Date(b.holdExpiresAt) <= now)
+        throw new ApiError(
+          409,
+          BOOKINGS_HOLD_EXPIRED,
+          'The time to pay for this booking has run out. Please contact the studio.',
+        );
+      const method = body.method ?? b.paymentMethod ?? '';
+      const answer = await deps.checkReference(method, body.utr);
+      if (!answer) throw new ApiError(400, BOOKINGS_BAD_REFERENCE, 'That way of paying is not available.');
+      if (!answer.needsReference)
+        throw new ApiError(
+          400,
+          BOOKINGS_PAY_AT_STUDIO,
+          'Cash is paid at the studio; the studio will record it.',
+        );
+      if (!answer.check.ok) throw new ApiError(400, BOOKINGS_BAD_REFERENCE, answer.check.message);
+      const utr = answer.check.reference;
+      if (utr && (await repo.utrInUse(utr)))
+        throw new ApiError(
+          409,
+          BOOKINGS_UTR_USED,
+          'That reference was already used. Check it, or contact the studio.',
+        );
+      const moveTo = first ? transition('pending_payment', 'submit_payment') : null;
+      if (moveTo && !moveTo.ok)
+        throw new ApiError(409, BOOKINGS_NOT_PAYABLE, 'Nothing is due on this booking right now.');
+      const id = nanoid();
+      const written = await repo.submitPayment({
+        id,
+        bookingId: b.id,
+        status: b.status,
+        method,
+        kind: next.kind,
+        amount: next.amount,
+        utr,
+        moveTo: moveTo?.ok ? moveTo.status : null,
+        now,
+      });
+      if (!written)
+        throw new ApiError(
+          409,
+          BOOKINGS_PAYMENT_PENDING,
+          'This booking changed while you were sending. Please refresh and check.',
+        );
+      await events.emit('payment.submitted', { bookingId: b.id, paymentId: id });
+      return { paymentId: id, amount: next.amount, kind: next.kind };
+    },
+
+    /** An optional picture of the payment. Stored in R2 by its first bytes' type; the owner still checks the money. */
+    async addScreenshot(rawCode: string, paymentId: string, bytes: Uint8Array, ip: string) {
+      await limit(deps.payLimiter, ip);
+      const b = await load(rawCode);
+      const pay = await repo.paymentOf(b.id, paymentId);
+      if (!pay) throw new ApiError(404, BOOKINGS_NOT_FOUND, 'Payment not found');
+      if (pay.status !== 'submitted')
+        throw new ApiError(409, BOOKINGS_NOT_PAYABLE, 'This payment has already been checked.');
+      if (bytes.byteLength === 0 || bytes.byteLength > SCREENSHOT_MAX_BYTES)
+        throw new ApiError(413, 'BOOKINGS_SCREENSHOT_TOO_LARGE', 'The picture must be 5 MB or smaller.');
+      const kind = sniffImage(bytes);
+      if (!kind) throw new ApiError(415, 'BOOKINGS_SCREENSHOT_TYPE', 'Send a JPEG, PNG or WebP picture.');
+      const key = `payment-proofs/${paymentId}.${kind.ext}`;
+      await deps.bucket.put(key, bytes, { httpMetadata: { contentType: kind.type } });
+      await repo.setScreenshot(paymentId, key);
       return { ok: true as const };
     },
 

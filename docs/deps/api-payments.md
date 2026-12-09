@@ -29,7 +29,8 @@ end
 end
 subgraph F["packages"]
 G["booking-core"]
-H["shared"]
+H["payments"]
+I["shared"]
 end
 3-->4
 3-->5
@@ -44,14 +45,15 @@ B-->C
 B-->D
 B-->E
 C-->G
-C-->H
+C-->I
 D-->4
 D-->5
 D-->9
-D-->H
+D-->I
 E-->C
 E-->G
 E-->H
+E-->I
 
 style 9 fill:lime,color:black
 style A fill:lime,color:black

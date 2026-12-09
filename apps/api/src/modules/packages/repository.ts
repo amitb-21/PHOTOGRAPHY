@@ -219,7 +219,7 @@ export function createPackagesRepository(db: D1Database) {
           .prepare(
             `SELECT d.date AS date, COUNT(*) AS n FROM booking_days d JOIN bookings b ON b.id = d.booking_id
               WHERE d.tier_id = ?1 AND d.date >= ?2 AND d.date <= ?3
-                AND (d.state = 'confirmed' OR (d.state = 'held' AND b.hold_expires_at > ?4))
+                AND (d.state = 'confirmed' OR (d.state = 'held' AND (b.status = 'payment_submitted' OR b.hold_expires_at > ?4)))
               GROUP BY d.date`,
           )
           .bind(tierId, range.from, to, now.toISOString()),

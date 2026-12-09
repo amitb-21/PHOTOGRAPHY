@@ -31,12 +31,38 @@ export interface PlannedBooking {
   }[];
 }
 
+export interface BookingRecord {
+  id: string;
+  code: string;
+  status: string;
+  packageName: string;
+  estimateTotal: number;
+  finalTotal: number | null;
+  advanceDue: number;
+  paymentMethod: string | null;
+  holdExpiresAt: string | null;
+  refundPolicySnapshot: string | null;
+  linesSnapshot: string | null;
+  customerName: string;
+  customerPhone: string;
+}
+export interface PaymentRecord {
+  id: string;
+  method: string;
+  kind: string;
+  amount: number;
+  status: string;
+  hasScreenshot: number;
+  rejectedReason: string | null;
+  createdAt: string;
+}
+
 export type PlaceResult = { ok: true } | { ok: false; reason: 'slot_taken' | 'code_taken' };
 
 /** One date is full when the days taken reach the teams, or the owner's limit for that date if lower. */
 const FULL = `(SELECT COUNT(*) FROM booking_days d JOIN bookings b ON b.id = d.booking_id
                 WHERE d.tier_id = ?1 AND d.date = ?2
-                  AND (d.state = 'confirmed' OR (d.state = 'held' AND b.hold_expires_at > ?3)))
+                  AND (d.state = 'confirmed' OR (d.state = 'held' AND (b.status = 'payment_submitted' OR b.hold_expires_at > ?3))))
               >= MIN((SELECT COUNT(*) FROM teams WHERE tier_id = ?1 AND active = 1),
                      COALESCE((SELECT COALESCE(max_bookings, 0) FROM date_blocks WHERE tier_id = ?1 AND date = ?2), 1000000))`;
 
@@ -122,6 +148,105 @@ export function createBookingsRepository(db: D1Database) {
         if (/bookings\.code/i.test(msg)) return { ok: false, reason: 'code_taken' };
         throw err;
       }
+    },
+
+    async byCode(code: string): Promise<BookingRecord | null> {
+      return db
+        .prepare(
+          `SELECT b.id, b.code, b.status, p.name AS packageName, b.estimate_total AS estimateTotal, b.final_total AS finalTotal,
+                  b.advance_due AS advanceDue, b.payment_method AS paymentMethod, b.hold_expires_at AS holdExpiresAt,
+                  b.refund_policy_snapshot AS refundPolicySnapshot, b.lines_snapshot AS linesSnapshot,
+                  c.name AS customerName, c.phone AS customerPhone
+             FROM bookings b JOIN customers c ON c.id = b.customer_id JOIN packages p ON p.id = b.package_id
+            WHERE b.code = ?`,
+        )
+        .bind(code)
+        .first<BookingRecord>();
+    },
+    async daysOf(bookingId: string) {
+      return (
+        await db
+          .prepare('SELECT date, hours FROM booking_days WHERE booking_id = ? AND state != ? ORDER BY date')
+          .bind(bookingId, 'released')
+          .all<{ date: string; hours: number }>()
+      ).results;
+    },
+    async paymentsOf(bookingId: string) {
+      return (
+        await db
+          .prepare(
+            `SELECT id, method, kind, amount, status, screenshot_r2_key IS NOT NULL AS hasScreenshot,
+                    rejected_reason AS rejectedReason, created_at AS createdAt
+               FROM payments WHERE booking_id = ? ORDER BY created_at, rowid`,
+          )
+          .bind(bookingId)
+          .all<PaymentRecord>()
+      ).results;
+    },
+    /** Verified payments and refunds paid out, in paise: the two figures payment status is derived from. */
+    async figures(bookingId: string) {
+      const r = await db
+        .prepare(
+          `SELECT (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = ?1 AND status = 'verified') AS verifiedPaid,
+                  (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = ?1 AND status = 'refunded') AS refunded`,
+        )
+        .bind(bookingId)
+        .first<{ verifiedPaid: number; refunded: number }>();
+      return r!;
+    },
+    utrInUse: async (utr: string) =>
+      Boolean(
+        await db
+          .prepare("SELECT 1 AS x FROM payments WHERE utr = ? AND status IN ('submitted','verified') LIMIT 1")
+          .bind(utr)
+          .first(),
+      ),
+    /**
+     * Records "I paid" and, for a first payment, moves the booking to payment_submitted, in one batch. Both writes
+     * check the booking is still in the status it was read in and that no other payment is waiting, so a double
+     * click or a cron run in between cannot produce two submissions or a payment on an expired booking.
+     */
+    async submitPayment(p: {
+      id: string;
+      bookingId: string;
+      status: string;
+      method: string;
+      kind: string;
+      amount: number;
+      utr: string | null;
+      moveTo: string | null;
+      now: Date;
+    }): Promise<boolean> {
+      const iso = p.now.toISOString();
+      const stmts = [
+        db
+          .prepare(
+            `INSERT INTO payments (id, booking_id, method, kind, amount, utr, status)
+             SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'submitted'
+              WHERE EXISTS (SELECT 1 FROM bookings WHERE id = ?2 AND status = ?7)
+                AND NOT EXISTS (SELECT 1 FROM payments WHERE booking_id = ?2 AND status = 'submitted')`,
+          )
+          .bind(p.id, p.bookingId, p.method, p.kind, p.amount, p.utr, p.status),
+      ];
+      if (p.moveTo)
+        stmts.push(
+          db
+            .prepare(
+              `UPDATE bookings SET status = ?1, updated_at = ?2
+                WHERE id = ?3 AND status = ?4 AND EXISTS (SELECT 1 FROM payments WHERE id = ?5)`,
+            )
+            .bind(p.moveTo, iso, p.bookingId, p.status, p.id),
+        );
+      const res = await db.batch(stmts);
+      return (res[0]!.meta.changes ?? 0) === 1;
+    },
+    paymentOf: (bookingId: string, paymentId: string) =>
+      db
+        .prepare('SELECT id, status, screenshot_r2_key AS key FROM payments WHERE id = ? AND booking_id = ?')
+        .bind(paymentId, bookingId)
+        .first<{ id: string; status: string; key: string | null }>(),
+    async setScreenshot(paymentId: string, key: string) {
+      await db.prepare('UPDATE payments SET screenshot_r2_key = ? WHERE id = ?').bind(key, paymentId).run();
     },
 
     /** The dates (of those asked) that cannot take another booking right now. */
