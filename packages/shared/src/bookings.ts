@@ -55,12 +55,15 @@ export type QuoteRequestBody = z.infer<typeof quoteRequestBody>;
 
 /** The customer asks to cancel. */
 export const cancelBody = z.object({
+  /** The phone number used for the booking: a forwarded link alone must not be able to cancel. */
+  phone: z.string().trim().min(5, 'Enter the phone number used for the booking').max(20),
   reason: z.string().trim().min(3, 'Please tell us why (at least 3 characters)').max(300),
 });
 export type CancelBody = z.infer<typeof cancelBody>;
 
 /** The customer asks for new dates. The studio checks them and answers; nothing moves by itself. */
 export const rescheduleBody = z.object({
+  phone: z.string().trim().min(5, 'Enter the phone number used for the booking').max(20),
   days: z
     .array(
       z.object({

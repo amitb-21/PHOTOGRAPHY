@@ -6,6 +6,7 @@ import {
   suggestRefund,
   todayIST,
   maskPhone,
+  normalizePhone,
   nextAmountDue,
   normalizeBookingCode,
   transition,
@@ -21,7 +22,7 @@ import type {
 import { nanoid } from 'nanoid';
 import type { Clock } from '../../lib/clock';
 import { ApiError } from '../../lib/http';
-import type { Limiter } from '../../lib/ratelimit';
+import type { AttemptGuard, Limiter } from '../../lib/ratelimit';
 import type { Turnstile } from '../../lib/turnstile';
 import type { DomainEvents, EventBus } from '../events';
 import {
@@ -30,6 +31,8 @@ import {
   BOOKINGS_HUMAN_CHECK_FAILED,
   BOOKINGS_NOT_FOUND,
   BOOKINGS_NOT_CANCELLABLE,
+  BOOKINGS_PAYMENT_WAITING,
+  BOOKINGS_VERIFICATION_FAILED,
   BOOKINGS_NOT_PAYABLE,
   BOOKINGS_NOT_RESCHEDULABLE,
   BOOKINGS_RESCHEDULE_OPEN,
@@ -103,6 +106,8 @@ export interface BookingsServiceDeps {
   random?: (n: number) => Uint8Array;
   viewLimiter: Limiter;
   payLimiter: Limiter;
+  /** Wrong phone numbers on cancel / reschedule: 5 an hour per booking, then locked for an hour. */
+  phoneGuard: AttemptGuard;
   screenshotLimiter: Limiter;
   instructions: (methodId: string, amount: number, reference: string) => Promise<Instructions | null>;
   checkReference: (methodId: string, input: string | undefined) => Promise<ReferenceAnswer>;
@@ -130,6 +135,28 @@ export function createBookingsService(deps: BookingsServiceDeps) {
         { retryAfter: hit.retryAfter },
         { 'Retry-After': String(hit.retryAfter) },
       );
+  }
+  /** The second factor for actions that change a booking: the phone used at booking, compared in its normal form. */
+  function verifyPhone(b: { id: string; customerPhone: string }, given: string, action: string) {
+    const key = `${b.id}:${action}`;
+    const wait = deps.phoneGuard.lockedFor(key);
+    if (wait > 0)
+      throw new ApiError(
+        429,
+        BOOKINGS_RATE_LIMITED,
+        'Too many wrong attempts. Please try again later, or contact the studio.',
+        { retryAfter: wait },
+        { 'Retry-After': String(wait) },
+      );
+    const a = normalizePhone(given);
+    if (!a || a !== normalizePhone(b.customerPhone)) {
+      deps.phoneGuard.fail(key);
+      throw new ApiError(
+        403,
+        BOOKINGS_VERIFICATION_FAILED,
+        'We could not verify this request. Check the phone number used for the booking.',
+      );
+    }
   }
   async function gate(limiter: Limiter, ip: string, token: string) {
     await limit(limiter, ip);
@@ -318,7 +345,13 @@ export function createBookingsService(deps: BookingsServiceDeps) {
         cancellation: ['cancellation_requested', 'cancelled'].includes(b.status)
           ? { reason: b.cancelReason, requestedAt: b.cancelRequestedAt }
           : null,
-        canCancel: (['pending_payment', 'payment_submitted', 'confirmed'] as string[]).includes(b.status),
+        canCancel:
+          (['pending_payment', 'payment_submitted', 'confirmed'] as string[]).includes(b.status) &&
+          !payments.some((p) => p.status === 'submitted'),
+        /** Why Cancel is not offered right now, in words for the customer. */
+        cancelBlocked: payments.some((p) => p.status === 'submitted')
+          ? 'Your payment is still being checked by the studio. You can ask to cancel once it has been checked.'
+          : null,
         // What the policy would give back today, from the tiers frozen on this booking. The owner decides the real amount.
         refundPreview:
           (['payment_submitted', 'confirmed'] as string[]).includes(b.status) &&
@@ -351,7 +384,14 @@ export function createBookingsService(deps: BookingsServiceDeps) {
     async cancel(rawCode: string, body: CancelBody, ip: string) {
       await limit(deps.payLimiter, ip);
       const b = await load(rawCode);
+      verifyPhone(b, body.phone, 'cancel');
       const now = clock.now();
+      if ((await repo.paymentsOf(b.id)).some((p) => p.status === 'submitted'))
+        throw new ApiError(
+          409,
+          BOOKINGS_PAYMENT_WAITING,
+          'Your payment is still being checked by the studio. You can ask to cancel once it has been checked.',
+        );
       const event = b.status === 'pending_payment' ? 'cancel_unpaid' : 'request_cancellation';
       const t = transition(b.status as BookingStatus, event);
       if (!t.ok)
@@ -384,6 +424,7 @@ export function createBookingsService(deps: BookingsServiceDeps) {
     async requestReschedule(rawCode: string, body: RescheduleBody, ip: string) {
       await limit(deps.payLimiter, ip);
       const b = await load(rawCode);
+      verifyPhone(b, body.phone, 'reschedule');
       if (!['payment_submitted', 'confirmed'].includes(b.status))
         throw new ApiError(
           409,

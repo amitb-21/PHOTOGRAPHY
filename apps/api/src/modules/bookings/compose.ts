@@ -5,6 +5,7 @@ import { hashIp } from '../../lib/iphash';
 import {
   bookingLimiter,
   payLimiter,
+  phoneGuard,
   quoteLimiter,
   screenshotLimiter,
   viewLimiter,
@@ -39,6 +40,7 @@ export const bookingsFromEnv = (
     terms: () => payments.bookingTerms(),
     viewLimiter: viewLimiter(),
     payLimiter: payLimiter(),
+    phoneGuard: phoneGuard(),
     screenshotLimiter: screenshotLimiter(),
     instructions: (m, amount, ref) => payments.instructions(m, amount, ref),
     checkReference: (m, input) => payments.checkReference(m, input),

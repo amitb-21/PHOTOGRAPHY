@@ -18,8 +18,18 @@ const rowOf = <T = any>(sql: string, ...b: unknown[]) =>
     .bind(...b)
     .first<T>();
 const view = async (code: string) => j(await call(`/api/bookings/${code}`, { ip: ip() }));
-const cancelAsk = (code: string, reason = 'Plans changed') =>
-  call(`/api/bookings/${code}/cancel`, { method: 'POST', json: { reason }, ip: ip() });
+/** The phone the customer gave when booking (stored in its normal form). */
+const phoneOf = async (code: string) =>
+  (await rowOf<{ phone: string }>(
+    'SELECT c.phone FROM bookings b JOIN customers c ON c.id = b.customer_id WHERE b.code = ?',
+    code,
+  ))!.phone;
+const cancelAsk = async (code: string, reason = 'Plans changed', phone?: string) =>
+  call(`/api/bookings/${code}/cancel`, {
+    method: 'POST',
+    json: { reason, phone: phone ?? (await phoneOf(code)) },
+    ip: ip(),
+  });
 /** A confirmed booking: submitted, then marked received by the owner (25 000 paid of 1 00 000). */
 async function confirmed(pkg: string, date: string) {
   const s = await submitted(pkg, date);
@@ -215,8 +225,12 @@ describe('the owner decides a cancellation', () => {
 });
 
 describe('the customer asks for new dates', () => {
-  const ask = (code: string, days: { date: string }[], note = '') =>
-    call(`/api/bookings/${code}/reschedule-requests`, { method: 'POST', json: { days, note }, ip: ip() });
+  const ask = async (code: string, days: { date: string }[], note = '', phone?: string) =>
+    call(`/api/bookings/${code}/reschedule-requests`, {
+      method: 'POST',
+      json: { days, note, phone: phone ?? (await phoneOf(code)) },
+      ip: ip(),
+    });
 
   it('is stored, once; the owner sees it and can decline; nothing moves', async () => {
     const { pkg } = await shop(cookie);
@@ -242,5 +256,80 @@ describe('the customer asks for new dates', () => {
     const s = await confirmed(pkg, near());
     expect((await ask(s.code, [{ date: day(2000) }])).status).toBe(400);
     expect((await ask(s.code, [])).status).toBe(400);
+  });
+});
+
+describe('a forwarded link is not enough: the phone number is the second key', () => {
+  it('accepts the number in any common form, and refuses a wrong or missing one with a generic 403', async () => {
+    const { pkg } = await shop(cookie);
+    const b = await j(await book(pkg, [near()]));
+    const phone = await phoneOf(b.code);
+    const wrong = await cancelAsk(b.code, 'Plans changed', '9000000000');
+    expect(wrong.status).toBe(403);
+    const body = await j(wrong);
+    expect(JSON.stringify(body)).not.toContain(phone.slice(-4)); // says nothing about the real number
+    expect(
+      (
+        await call(`/api/bookings/${b.code}/cancel`, {
+          method: 'POST',
+          json: { reason: 'Plans changed' },
+          ip: ip(),
+        })
+      ).status,
+    ).toBe(400);
+    expect((await view(b.code)).status).toBe('pending_payment'); // nothing changed
+    expect(
+      (await cancelAsk(b.code, 'Plans changed', '+91 ' + phone.slice(-10).replace(/(\d{5})(\d{5})/, '$1 $2')))
+        .status,
+    ).toBe(200);
+  });
+
+  it('the same for new dates', async () => {
+    const { pkg } = await shop(cookie);
+    const s = await confirmed(pkg, near());
+    const r = await call(`/api/bookings/${s.code}/reschedule-requests`, {
+      method: 'POST',
+      ip: ip(),
+      json: { days: [{ date: day(120) }], phone: '9000000001' },
+    });
+    expect(r.status).toBe(403);
+  });
+
+  it('five wrong tries lock that action on that booking for an hour, even for the right number; other actions and bookings are unaffected', async () => {
+    const { pkg } = await shop(cookie, 3);
+    const s = await confirmed(pkg, near());
+    const other = await j(await book(pkg, [near()]));
+    for (let i = 0; i < 5; i++)
+      expect((await cancelAsk(s.code, 'Plans changed', '900000000' + i)).status).toBe(403);
+    const locked = await cancelAsk(s.code); // the right number now
+    expect(locked.status).toBe(429);
+    expect(Number(locked.headers.get('Retry-After'))).toBeGreaterThan(3000);
+    expect((await view(s.code)).status).toBe('confirmed');
+    const date = day(130 + ++dayN);
+    expect(
+      (
+        await call(`/api/bookings/${s.code}/reschedule-requests`, {
+          method: 'POST',
+          ip: ip(),
+          json: { days: [{ date }], phone: await phoneOf(s.code) },
+        })
+      ).status,
+    ).toBe(201);
+    expect((await cancelAsk(other.code)).status).toBe(200);
+  });
+
+  it('a payment still being checked blocks the customer, in words, and the page says so', async () => {
+    const { pkg } = await shop(cookie);
+    const s = await submitted(pkg, near());
+    const v = await view(s.code);
+    expect(v).toMatchObject({
+      canCancel: false,
+      cancelBlocked: expect.stringMatching(/still being checked/),
+    });
+    const res = await cancelAsk(s.code);
+    expect(res.status).toBe(409);
+    expect((await j(res)).error.message).toMatch(/still being checked/);
+    await api('POST', `/payments/${s.paymentId}/verify`);
+    expect((await view(s.code)).canCancel).toBe(true);
   });
 });

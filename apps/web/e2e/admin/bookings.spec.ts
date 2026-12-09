@@ -275,7 +275,7 @@ test.describe('bookings: cancellation and refund', () => {
     await api('POST', `/payments/${queue.items.find((i) => i.code === code)!.paymentId}/verify`);
     const ask = await page.request.post(`/api/bookings/${code}/cancel`, {
       headers: { 'CF-Connecting-IP': uniqueIp() },
-      data: { reason: 'Family emergency' },
+      data: { reason: 'Family emergency', phone: '98765 43210' },
     });
     expect(ask.status(), await ask.text()).toBe(200);
 
@@ -309,7 +309,7 @@ test.describe('bookings: cancellation and refund', () => {
     const want = day();
     const res = await page.request.post(`/api/bookings/${code}/reschedule-requests`, {
       headers: { 'CF-Connecting-IP': uniqueIp() },
-      data: { days: [{ date: want }], note: 'Venue changed' },
+      data: { days: [{ date: want }], note: 'Venue changed', phone: '98765 43210' },
     });
     expect(res.status(), await res.text()).toBe(201);
     await page.goto('/admin/bookings');
