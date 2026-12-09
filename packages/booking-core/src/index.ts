@@ -6,3 +6,4 @@ export * from './window';
 export * from './capacity';
 export * from './pricing';
 export * from './priceVersion';
+export * from './bookingStatus';

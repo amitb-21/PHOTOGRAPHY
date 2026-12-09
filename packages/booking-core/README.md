@@ -14,6 +14,7 @@ This is the "functional core": the API and the browser both call it, so they can
 | Capacity | `dayCapacity`, `freeSlots`, `availability`, `shortfallDates`, `TierDay`, `TierLoad` |
 | Price | `estimate`, `advanceFor`, `EstimateError`, `PricePackage`, `PriceAddon`, `TravelZone`, `Estimate` |
 | Price version | `checkQuote`, `nextPriceVersion`, `Quote`, `LivePrice` |
+| Booking status machine | `transition`, `allowedEvents`, `isFinal`, `holdsDays`, `BOOKING_STATUSES`, `BOOKING_EVENTS` |
 
 ## Dependencies
 

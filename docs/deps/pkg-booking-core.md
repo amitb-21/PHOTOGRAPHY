@@ -26,33 +26,35 @@ end
 subgraph B["packages"]
 subgraph C["booking-core"]
 subgraph D["src"]
-E["capacity.ts"]
-F["dates.ts"]
-G["index.ts"]
-H["money.ts"]
-I["priceVersion.ts"]
-J["pricing.ts"]
-K["window.ts"]
+E["bookingStatus.ts"]
+F["capacity.ts"]
+G["dates.ts"]
+H["index.ts"]
+I["money.ts"]
+J["priceVersion.ts"]
+K["pricing.ts"]
+L["window.ts"]
 end
 end
-L["shared"]
+M["shared"]
 end
-3-->G
+3-->H
 4-->3
-4-->G
-7-->G
-8-->G
-9-->G
-A-->G
-G-->E
-G-->F
-G-->H
-G-->I
-G-->J
-G-->K
-J-->H
-K-->F
+4-->H
+7-->H
+8-->H
+9-->H
+A-->H
+H-->E
+H-->F
+H-->G
+H-->I
+H-->J
+H-->K
+H-->L
+K-->I
 L-->G
+M-->H
 
 style E fill:lime,color:black
 style F fill:lime,color:black
@@ -61,4 +63,5 @@ style H fill:lime,color:black
 style I fill:lime,color:black
 style J fill:lime,color:black
 style K fill:lime,color:black
+style L fill:lime,color:black
 ```

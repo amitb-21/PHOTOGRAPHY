@@ -17,7 +17,9 @@ Modules hold no studio-specific names, colours or copy; those live in one site c
 | Module | Folder | Imports | Imported by |
 |---|---|---|---|
 | `pkg-booking-core` | `packages/booking-core/` | none | `api-core`, `api-routes`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
+| `pkg-payments` | `packages/payments/` | none | none |
 | `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-core`, `api-routes`, `web-admin`, `web-estimator`, `web-lib` |
+| `api-events` | `apps/api/src/modules/events/` | none | none |
 | `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-routes` | `apps/api/src/routes/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `apps/api/src/app.ts` |
 | `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-shared`, `web-lib` | none |
@@ -110,6 +112,18 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `docs/NEEDS_OWNER_ACCOUNT.md` | What needs the owner's accounts |
 | `docs/PROJECT_MAP.md` | This file |
 
+### Payment methods: `packages/payments/src` (module, see its README.md)
+
+| File | Purpose |
+|---|---|
+| `packages/payments/src/index.ts` | Public entry point of `@studio/payments` |
+| `packages/payments/src/method.ts` | The `PaymentMethod` interface, `PaymentError`, paise helpers |
+| `packages/payments/src/registry.ts` | Looks methods up by id |
+| `packages/payments/src/upi.ts` | UPI: payment link and UTR check |
+| `packages/payments/src/bank.ts` | Bank transfer: account details and reference check |
+| `packages/payments/src/cash.ts` | Cash: entered by the owner |
+| `packages/payments/src/payments.test.ts` | Unit tests |
+
 ### Shared contract: `packages/shared/src` (Zod schemas and small helpers)
 
 | File | Purpose |
@@ -132,6 +146,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `packages/booking-core/src/capacity.ts` | Free teams per date, shortfall dates (pure) |
 | `packages/booking-core/src/window.ts` | Booking window and day arithmetic (pure) |
 | `packages/booking-core/src/priceVersion.ts` | Price-version and quote check behind `price_changed` (pure) |
+| `packages/booking-core/src/bookingStatus.ts` | Booking statuses as a transition table and one pure `transition()` (used by Phase 3) |
 | `packages/booking-core/src/dates.ts` | IST dates and UTC timestamps |
 | `packages/booking-core/src/money.ts` | Integer paise and rupee formatting |
 | `packages/booking-core/src/*.test.ts` | Unit tests next to each file |
@@ -155,6 +170,10 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/lib/rebuild.ts` | Asks for a site rebuild |
 | `apps/api/src/lib/session.ts` | Session cookie |
 | `apps/api/src/lib/webp.ts` | Checks that an upload is a real WebP |
+| `apps/api/src/modules/events/index.ts` | Public entry point of the event bus module (see its README.md) |
+| `apps/api/src/modules/events/bus.ts` | In-process event bus: `on`, `emit`, failing handlers never break the emitter |
+| `apps/api/src/modules/events/events.ts` | The app's event names and payloads |
+| `apps/api/src/modules/events/bus.test.ts` | Unit tests |
 | `apps/api/src/routes/auth.ts` | Sign-in, sign-out, password reset |
 | `apps/api/src/routes/public.ts` | Read-only content for the build |
 | `apps/api/src/routes/live.ts` | Live prices, availability and estimate |
