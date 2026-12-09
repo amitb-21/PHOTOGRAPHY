@@ -16,7 +16,7 @@ import { NewStory, Stories, Story } from './screens/Stories';
 import { Teams } from './screens/Teams';
 import { Testimonials } from './screens/Testimonials';
 import { uploads } from './upload/browser';
-import { isActive, overallProgress } from './upload/queue';
+import { isActive, overallProgress } from '@studio/media';
 
 const TABS = [
   { href: '/', label: 'Stories', match: /^\/($|stories)/ },

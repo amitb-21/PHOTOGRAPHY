@@ -6,7 +6,7 @@ import Lightbox from '../../../components/Lightbox.astro';
 import '../../../styles/lightbox.css';
 import { photo, type Shot } from '../_photos';
 import { spreads } from '../../../lib/spreads';
-import { objectPosition } from '../../../lib/focal';
+import { objectPosition } from '@studio/media';
 
 const chapters: { name: string; line: string; note: string; night?: boolean; shots: Shot[] }[] = [
   {

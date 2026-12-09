@@ -10,44 +10,40 @@ flowchart LR
 subgraph 0["apps"]
 subgraph 1["web"]
 subgraph 2["src"]
-3["admin"]
-subgraph 4["lib"]
-5["api.ts"]
-6["embed.ts"]
-7["focal.ts"]
-8["site.ts"]
-9["spreads.ts"]
-A["story.ts"]
-B["view.ts"]
-C["wall.ts"]
+subgraph 3["lib"]
+4["api.ts"]
+5["embed.ts"]
+6["site.ts"]
+7["spreads.ts"]
+8["story.ts"]
+9["view.ts"]
+A["wall.ts"]
 end
-D["motion"]
+B["motion"]
 end
 end
 end
-subgraph E["packages"]
-F["booking-core"]
-G["shared"]
+subgraph C["packages"]
+D["booking-core"]
+E["media"]
+F["shared"]
 end
-3-->7
-3-->G
-5-->G
-8-->5
-9-->7
-A-->7
-A-->G
-B-->F
-B-->G
-C-->8
-C-->G
-D-->6
+4-->F
+6-->4
+7-->E
+8-->E
+8-->F
+9-->D
+9-->F
+A-->6
+A-->F
+B-->5
 
+style 4 fill:lime,color:black
 style 5 fill:lime,color:black
 style 6 fill:lime,color:black
 style 7 fill:lime,color:black
 style 8 fill:lime,color:black
 style 9 fill:lime,color:black
 style A fill:lime,color:black
-style B fill:lime,color:black
-style C fill:lime,color:black
 ```

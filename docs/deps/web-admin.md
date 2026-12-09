@@ -7,183 +7,169 @@ Files in `apps/web/src/admin/`, and what they import and who imports them (other
 ```mermaid
 flowchart LR
 
-subgraph 0["apps"]
-subgraph 1["web"]
-subgraph 2["src"]
-subgraph 3["admin"]
-4["App.tsx"]
-5["api.ts"]
-subgraph 6["lib"]
-7["status.ts"]
-end
-8["media.ts"]
-9["reorder.tsx"]
-subgraph A["screens"]
-B["Addons.tsx"]
-C["Auth.tsx"]
-D["Categories.tsx"]
-E["CategoryPhotos.tsx"]
-F["Dates.tsx"]
-G["Entries.tsx"]
-H["Films.tsx"]
-I["Focus.tsx"]
-J["More.tsx"]
-K["Packages.tsx"]
-L["Photos.tsx"]
-M["Rules.tsx"]
-N["Settings.tsx"]
-O["Stories.tsx"]
-P["Teams.tsx"]
-Q["Testimonials.tsx"]
-R["catalog.tsx"]
-S["portfolio.ts"]
-end
-T["ui.tsx"]
-subgraph U["upload"]
-V["Uploader.tsx"]
-W["browser.ts"]
-X["image.ts"]
-Y["queue.ts"]
-Z["render.ts"]
-10["wake.ts"]
-11["worker.ts"]
+subgraph 0["@studio"]
+subgraph 1["media"]
+2["worker?worker"]
 end
 end
-12["lib"]
+subgraph 3["apps"]
+subgraph 4["web"]
+subgraph 5["src"]
+subgraph 6["admin"]
+7["App.tsx"]
+8["api.ts"]
+subgraph 9["lib"]
+A["status.ts"]
+end
+B["media.ts"]
+C["reorder.tsx"]
+subgraph D["screens"]
+E["Addons.tsx"]
+F["Auth.tsx"]
+G["Categories.tsx"]
+H["CategoryPhotos.tsx"]
+I["Dates.tsx"]
+J["Entries.tsx"]
+K["Films.tsx"]
+L["Focus.tsx"]
+M["More.tsx"]
+N["Packages.tsx"]
+O["Photos.tsx"]
+P["Rules.tsx"]
+Q["Settings.tsx"]
+R["Stories.tsx"]
+S["Teams.tsx"]
+T["Testimonials.tsx"]
+U["catalog.tsx"]
+V["portfolio.ts"]
+end
+W["ui.tsx"]
+subgraph X["upload"]
+Y["Uploader.tsx"]
+Z["browser.ts"]
 end
 end
 end
-subgraph 13["packages"]
-14["booking-core"]
-15["shared"]
 end
-4-->5
-4-->B
-4-->C
-4-->D
-4-->F
-4-->H
-4-->J
-4-->K
-4-->M
-4-->N
-4-->O
-4-->P
-4-->Q
-4-->T
-4-->W
-4-->Y
-9-->5
-9-->7
-9-->T
-B-->5
-B-->T
-B-->R
-B-->14
-C-->5
-C-->T
-C-->15
-D-->5
-D-->9
-D-->T
-D-->E
-D-->S
-E-->5
+end
+subgraph 10["packages"]
+11["booking-core"]
+12["media"]
+13["shared"]
+end
+7-->8
+7-->E
+7-->F
+7-->G
+7-->I
+7-->K
+7-->M
+7-->N
+7-->P
+7-->Q
+7-->R
+7-->S
+7-->T
+7-->W
+7-->Z
+7-->12
+C-->8
+C-->A
+C-->W
 E-->8
-E-->T
-E-->I
-E-->S
-E-->15
-F-->5
-F-->T
-F-->R
-F-->14
-G-->5
-G-->9
-G-->T
-H-->5
-H-->7
-H-->T
-H-->G
-I-->12
+E-->W
+E-->U
+E-->11
+F-->8
+F-->W
+F-->13
+G-->8
+G-->C
+G-->W
+G-->H
+G-->V
+H-->8
+H-->B
+H-->W
+H-->L
+H-->V
+H-->13
 I-->8
-I-->T
-I-->S
-J-->5
-J-->T
+I-->W
+I-->U
+I-->11
+J-->8
 J-->C
-K-->5
-K-->T
-K-->R
-K-->S
-K-->14
-L-->12
-L-->5
-L-->7
-L-->8
-L-->9
-L-->T
+J-->W
+K-->8
+K-->A
+K-->W
+K-->J
+L-->B
 L-->W
-L-->Y
 L-->V
-L-->I
-L-->S
-L-->15
-M-->5
-M-->T
-M-->R
-N-->5
+L-->12
+M-->8
+M-->W
+M-->F
 N-->8
-N-->T
 N-->W
+N-->U
 N-->V
-N-->15
-O-->5
+N-->11
 O-->8
-O-->9
-O-->T
+O-->A
+O-->B
+O-->C
 O-->W
+O-->Z
+O-->Y
 O-->L
-O-->S
-O-->15
-P-->5
-P-->T
-P-->R
-P-->14
-Q-->T
-Q-->G
-R-->5
-R-->14
-S-->5
-S-->15
-T-->5
-T-->7
+O-->V
+O-->12
+O-->13
+P-->8
+P-->W
+P-->U
+Q-->8
+Q-->B
+Q-->W
+Q-->Z
+Q-->Y
+Q-->13
+R-->8
+R-->B
+R-->C
+R-->W
+R-->Z
+R-->O
+R-->V
+R-->13
+S-->8
+S-->W
+S-->U
+S-->11
+T-->W
+T-->J
+U-->8
+U-->11
 V-->8
-V-->T
-V-->W
-V-->X
-V-->Y
-V-->10
-W-->5
-W-->X
-W-->Y
-W-->Z
-W-->10
-W-->11
-Y-->X
-Y-->15
-Z-->X
-Z-->15
-11-->Z
+V-->13
+W-->8
+W-->A
+Y-->B
+Y-->W
+Y-->Z
+Y-->12
+Z-->8
+Z-->12
+Z-->2
 
-style 4 fill:lime,color:black
-style 5 fill:lime,color:black
 style 7 fill:lime,color:black
 style 8 fill:lime,color:black
-style 9 fill:lime,color:black
+style A fill:lime,color:black
 style B fill:lime,color:black
 style C fill:lime,color:black
-style D fill:lime,color:black
 style E fill:lime,color:black
 style F fill:lime,color:black
 style G fill:lime,color:black
@@ -200,11 +186,9 @@ style Q fill:lime,color:black
 style R fill:lime,color:black
 style S fill:lime,color:black
 style T fill:lime,color:black
+style U fill:lime,color:black
 style V fill:lime,color:black
 style W fill:lime,color:black
-style X fill:lime,color:black
 style Y fill:lime,color:black
 style Z fill:lime,color:black
-style 10 fill:lime,color:black
-style 11 fill:lime,color:black
 ```

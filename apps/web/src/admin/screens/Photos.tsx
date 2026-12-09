@@ -16,14 +16,14 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { CHAPTERS, CHAPTER_NAMES, type Chapter } from '@studio/shared';
-import { orientation } from '../../lib/focal';
+import { orientation } from '@studio/media';
 import { api } from '../api';
 import { move } from '../lib/status';
 import { thumb, useSite } from '../media';
 import { useReorder } from '../reorder';
 import { Dialog, Field, useFeedback } from '../ui';
 import { uploads } from '../upload/browser';
-import { isActive } from '../upload/queue';
+import { isActive } from '@studio/media';
 import { Uploader } from '../upload/Uploader';
 import { Focus } from './Focus';
 import type { Photo, StoryDetail } from './portfolio';

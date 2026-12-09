@@ -1,6 +1,6 @@
 /** Which photo goes where on the public pages. Pure, so it can be tested. */
 import { CHAPTERS, CHAPTER_NAMES, type Chapter, type PublicStoryDetail } from '@studio/shared';
-import { orientation } from './focal';
+import { orientation } from '@studio/media';
 
 type Shape = { width: number; height: number };
 const wide = (p: Shape) => orientation(p.width, p.height) === 'landscape';

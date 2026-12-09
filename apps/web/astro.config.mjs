@@ -28,6 +28,6 @@ export default defineConfig({
     worker: { format: 'es' },
     // Browser stack traces point at real files and lines (served next to the bundles).
     build: { sourcemap: true },
-    optimizeDeps: { exclude: ['@jsquash/webp'] },
+    optimizeDeps: { exclude: ['@jsquash/webp', '@studio/media'] },
   },
 });

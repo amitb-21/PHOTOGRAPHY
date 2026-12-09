@@ -2,7 +2,7 @@
 // A photo. By default it keeps its own shape (never cropped). With `cover` it fills a slot of a fixed
 // shape and the focal point decides what stays in view. width and height are always set (no layout shift).
 import type { PublicPhoto } from '@studio/shared';
-import { objectPosition } from '../lib/focal';
+import { objectPosition } from '@studio/media';
 
 interface Props {
   photo: PublicPhoto;

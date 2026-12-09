@@ -2,9 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { useSite } from '../media';
 import { Check } from '../ui';
 import { screenAwake, uploads } from './browser';
-import { ACCEPT } from './image';
-import { isActive, overallProgress, type UploadItem } from './queue';
-import { REMINDER } from './wake';
+import { ACCEPT, isActive, overallProgress, REMINDER, type UploadItem } from '@studio/media';
 
 const STATUS: Record<UploadItem['status'], string> = {
   queued: 'Waiting',

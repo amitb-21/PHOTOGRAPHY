@@ -17,8 +17,9 @@ Modules hold no studio-specific names, colours or copy; those live in one site c
 | Module | Folder | Imports | Imported by |
 |---|---|---|---|
 | `pkg-booking-core` | `packages/booking-core/` | none | `api-packages`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
+| `pkg-media` | `packages/media/` | `pkg-shared` | `web-admin`, `web-lib` |
 | `pkg-payments` | `packages/payments/` | none | none |
-| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-media`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `web-admin`, `web-estimator`, `web-lib` |
+| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-media`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-estimator`, `web-lib` |
 | `api-auth` | `apps/api/src/modules/auth/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts` |
 | `api-events` | `apps/api/src/modules/events/` | none | `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/env.ts` |
 | `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
@@ -29,10 +30,10 @@ Modules hold no studio-specific names, colours or copy; those live in one site c
 | `api-studio` | `apps/api/src/modules/studio/` | `api-core`, `api-events`, `api-media`, `api-portfolio`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
 | `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-media`, `api-ordering`, `api-packages`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
 | `api-routes` | `apps/api/src/routes/` | `api-auth`, `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts` |
-| `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-shared`, `web-lib` | none |
+| `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-media`, `pkg-shared` | none |
 | `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | none |
 | `web-motion` | `apps/web/src/motion/` | `web-lib`, `web-scripts` | `web-scripts` |
-| `web-lib` | `apps/web/src/lib/` | `pkg-booking-core`, `pkg-shared` | `web-admin`, `web-motion` |
+| `web-lib` | `apps/web/src/lib/` | `pkg-booking-core`, `pkg-media`, `pkg-shared` | `web-motion` |
 | `web-scripts` | `apps/web/src/scripts/` | `apps/web/src/data`, `pkg-booking-core`, `web-motion` | `web-motion` |
 <!-- deps:end -->
 
@@ -52,8 +53,8 @@ at build time) → page script (`apps/web/src/scripts/main.ts`) adds motion. No 
 Zod schema from `packages/shared`) → `service.ts` → `repository.ts` → D1 (`packages`) → `bumpPriceVersion` → event
 `site.changed` → `modules/rebuild` (asks for a site rebuild).
 
-**Photo upload:** browser → `admin/upload/Uploader.tsx` → `admin/upload/queue.ts` → image worker
-(`upload/worker.ts`, `render.ts`: resize and WebP in the browser) → `PUT /api/admin/uploads/:photoBase/:size` →
+**Photo upload:** browser → `admin/upload/Uploader.tsx` → `packages/media` `queue.ts` → image worker
+(`worker.ts`, `render.ts`: resize and WebP in the browser) → `PUT /api/admin/uploads/:photoBase/:size` →
 `modules/portfolio/routes.ts` → `service.ts` → `modules/media/storage.ts` → R2 (`photos/<id>-<size>.webp`) and D1 (`photos`).
 
 **Sign-in:** browser → `admin/screens/Auth.tsx` → `POST /api/admin/auth/login` → `modules/auth/routes.ts` → `service.ts` →
@@ -73,8 +74,8 @@ immediate call posts to the Pages deploy hook (secret `REBUILD_HOOK_URL`). Local
 | A price changed but the old one still shows | `price_version` bump in `modules/packages/service.ts` (`priceChanged`); static pages never decide prices (`apps/web/src/scripts/live-prices.ts`) |
 | Admin save does nothing / 4xx | browser network tab, then the module's `routes.ts` and `service.ts` in `apps/api/src/modules/*/`, Zod schema in `packages/shared/src/schemas.ts` or `catalog.ts` |
 | Signed out unexpectedly / locked out | `modules/auth/service.ts`, `session.ts`, `lib/ratelimit.ts` |
-| Photo upload fails | `admin/upload/*` (browser side), `modules/portfolio/service.ts` and `modules/media/storage.ts` (server), `media/webp.ts` (file check) |
-| Photo is cropped badly | focus point: `admin/screens/Focus.tsx`, `lib/focal.ts` |
+| Photo upload fails | `packages/media/src/*` and `admin/upload/browser.ts` (browser side), `modules/portfolio/service.ts` and `modules/media/storage.ts` (server), `media/webp.ts` (file check) |
+| Photo is cropped badly | focus point: `admin/screens/Focus.tsx`, `packages/media/src/focal.ts` |
 | Site did not update after a save | `modules/rebuild/service.ts`, `cron.ts`, secret `REBUILD_HOOK_URL`, `rebuild_requests` in settings |
 | Page looks wrong without JavaScript | the `.astro` page, then `styles/*.css`; motion hides nothing until JS runs (`motion/v2.ts`) |
 | An animation is janky or missing | the effect in `apps/web/src/motion/`, reduced motion check in `motion/lib.ts` |
@@ -129,6 +130,24 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `docs/DECISIONS.md` | Locked decisions, open questions, risks |
 | `docs/NEEDS_OWNER_ACCOUNT.md` | What needs the owner's accounts |
 | `docs/PROJECT_MAP.md` | This file |
+
+### Browser photos: `packages/media/src` (module, see its README.md)
+
+| File | Purpose |
+|---|---|
+| `packages/media/src/index.ts` | Public entry point |
+| `packages/media/src/browser.ts` | `createBrowserUploader`: image worker, the three upload requests, wake lock |
+| `packages/media/src/queue.ts` | Upload queue: states, retry, cancel, progress |
+| `packages/media/src/queue.test.ts` | Unit tests |
+| `packages/media/src/wake.ts` | Screen wake lock |
+| `packages/media/src/wake.test.ts` | Unit tests |
+| `packages/media/src/image.ts` | Pure image helpers (format, sizing, messages) |
+| `packages/media/src/render.ts` | Scale one decoded photo to the three sizes |
+| `packages/media/src/worker.ts` | Image worker: decode, redraw, watermark, encode WebP (separate entry `@studio/media/worker`) |
+| `packages/media/src/focal.ts` | Focal point and photo shapes |
+| `packages/media/src/focal.test.ts` | Unit tests |
+| `packages/media/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `packages/media/package.json`, `packages/media/tsconfig.json` | Package manifest and TypeScript settings |
 
 ### Payment methods: `packages/payments/src` (module, see its README.md)
 
@@ -301,7 +320,6 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/lib/api.ts` | Build-time API client |
 | `apps/web/src/lib/site.ts` | The API client for this build |
 | `apps/web/src/lib/embed.ts` | Click-to-load video players |
-| `apps/web/src/lib/focal.ts` | Focal point and photo shapes |
 | `apps/web/src/lib/spreads.ts` | Photo spread layout |
 | `apps/web/src/lib/story.ts` | Which photo goes where on a story page |
 | `apps/web/src/lib/view.ts` | Text to paragraphs |
@@ -377,12 +395,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/admin/screens/Dates.tsx` | Date limits |
 | `apps/web/src/admin/screens/Rules.tsx` | Window, advance, travel zones |
 | `apps/web/src/admin/upload/Uploader.tsx` | Photo picker and progress |
-| `apps/web/src/admin/upload/queue.ts` | Upload queue state |
-| `apps/web/src/admin/upload/browser.ts` | Upload endpoints and image worker |
-| `apps/web/src/admin/upload/worker.ts` | Image worker |
-| `apps/web/src/admin/upload/render.ts` | Resize to three sizes |
-| `apps/web/src/admin/upload/image.ts` | Pure image helpers |
-| `apps/web/src/admin/upload/wake.ts` | Screen wake lock |
+| `apps/web/src/admin/upload/browser.ts` | Gives the media package this app's API calls, sign-in handling and image worker |
 | `apps/web/src/admin/**/*.test.ts` | Unit tests next to each file |
 
 ### Web: scripts and tests

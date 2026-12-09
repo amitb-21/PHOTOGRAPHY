@@ -30,46 +30,48 @@ end
 end
 subgraph F["packages"]
 G["booking-core"]
-subgraph H["shared"]
-subgraph I["src"]
-J["catalog.ts"]
-K["contact.ts"]
-L["index.ts"]
-M["public.ts"]
-N["schemas.ts"]
-O["slug.ts"]
-P["video.ts"]
+H["media"]
+subgraph I["shared"]
+subgraph J["src"]
+K["catalog.ts"]
+L["contact.ts"]
+M["index.ts"]
+N["public.ts"]
+O["schemas.ts"]
+P["slug.ts"]
+Q["video.ts"]
 end
 end
 end
-4-->L
-5-->L
-6-->L
+4-->M
+5-->M
+6-->M
 7-->G
-7-->L
-8-->L
-9-->L
-C-->L
+7-->M
+8-->M
+9-->M
+C-->M
 D-->G
-D-->L
-E-->L
+D-->M
+E-->M
 E-->G
-J-->N
-J-->G
-L-->J
-L-->K
-L-->M
-L-->N
-L-->O
-L-->P
+H-->M
+K-->O
+K-->G
+M-->K
+M-->L
 M-->N
-N-->G
+M-->O
+M-->P
+M-->Q
+N-->O
+O-->G
 
-style J fill:lime,color:black
 style K fill:lime,color:black
 style L fill:lime,color:black
 style M fill:lime,color:black
 style N fill:lime,color:black
 style O fill:lime,color:black
 style P fill:lime,color:black
+style Q fill:lime,color:black
 ```
