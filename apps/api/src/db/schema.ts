@@ -496,6 +496,8 @@ export const rescheduleRequests = sqliteTable(
       .notNull()
       .references(() => bookings.id, { onDelete: 'cascade' }),
     proposedDays: text('proposed_days').notNull(), // JSON [{ date, label }]
+    /** What the customer wrote with the request. */
+    note: text('note').notNull().default(''),
     status: text('status').notNull().default('open'), // open | accepted | declined
     createdAt: createdAt(),
     decidedAt: text('decided_at'),

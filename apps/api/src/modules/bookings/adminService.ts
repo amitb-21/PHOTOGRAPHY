@@ -5,6 +5,8 @@ import {
   applyAdjustment,
   derivePaymentStatus,
   formatReceiptNumber,
+  parseRefundTiers,
+  suggestRefund,
   nextAmountDue,
   splitTax,
   todayIST,
@@ -19,7 +21,15 @@ import type { Clock } from '../../lib/clock';
 import { ApiError } from '../../lib/http';
 import type { DomainEvents, EventBus } from '../events';
 import type { AdminRepository } from './adminRepository';
-import { BOOKINGS_NOT_FOUND, BOOKINGS_NOT_PAYABLE, BOOKINGS_METHOD_UNAVAILABLE } from './errors';
+import {
+  BOOKINGS_NOT_CANCELLABLE,
+  BOOKINGS_PAYMENT_WAITING,
+  BOOKINGS_REFUND_DONE,
+  BOOKINGS_REFUND_TOO_HIGH,
+  BOOKINGS_NOT_FOUND,
+  BOOKINGS_NOT_PAYABLE,
+  BOOKINGS_METHOD_UNAVAILABLE,
+} from './errors';
 import { placeBooking } from './place';
 import type { BookingsRepository, PlannedBooking } from './repository';
 import type { BookingTerms, PricedSelection } from './service';
@@ -42,6 +52,7 @@ export interface AdminServiceDeps {
   clock: Clock;
   events: EventBus<DomainEvents>;
   receiptContext: () => Promise<ReceiptContext>;
+  refundContext: () => Promise<{ prefix: string; counter: Counter; studio: ReceiptContext['studio'] }>;
   documentType: (gstin: string) => 'receipt' | 'tax_invoice';
   terms: () => Promise<BookingTerms>;
   priceSelection: (body: AdminCreateBookingBody) => Promise<PricedSelection>;
@@ -236,6 +247,15 @@ export function createAdminService(deps: AdminServiceDeps) {
           after: JSON.parse(c.after),
         })),
         refunds,
+        cancellation:
+          b.status === 'cancellation_requested'
+            ? {
+                reason: b.cancelReason,
+                requestedAt: b.cancelRequestedAt,
+                suggestion: await this.suggestion(b),
+              }
+            : null,
+        reschedules: (await repo.reschedulesOf(b.id)).map((q) => ({ ...q, days: JSON.parse(q.days) })),
       };
     },
 
@@ -306,6 +326,144 @@ export function createAdminService(deps: AdminServiceDeps) {
         throw new ApiError(409, 'BOOKINGS_PAYMENT_NOT_PENDING', 'This payment has already been checked.');
       await events.emit('payment.rejected', { bookingId: p.bookingId, paymentId: p.id, reason });
       return { bookingStatus: moveTo ?? p.bookingStatus };
+    },
+
+    // ------------------------------------------------------------ cancellations and refunds
+    /** The suggestion the owner sees: from the tiers frozen on the booking, on what is paid and not yet refunded. */
+    async suggestion(b: { id: string; refundPolicySnapshot: string | null }) {
+      const [figures, committed, first] = await Promise.all([
+        repo.figures(b.id),
+        repo.refundCommitted(b.id),
+        repo.firstDay(b.id),
+      ]);
+      const refundable = Math.max(0, figures.verifiedPaid - committed);
+      const s = first
+        ? suggestRefund({
+            firstEventDay: first,
+            today: todayIST(clock.now()),
+            verifiedPaid: refundable,
+            tiers: parseRefundTiers(b.refundPolicySnapshot),
+          })
+        : { days: 0, pct: 0, amount: 0 };
+      return { ...s, paid: figures.verifiedPaid, refundable, firstEventDay: first };
+    },
+
+    async cancellationRequests() {
+      const rows = await repo.cancellationQueue();
+      return {
+        items: await Promise.all(
+          rows.map(async (r) => {
+            const b = await repo.booking(r.id);
+            return {
+              ...r,
+              suggestion: await this.suggestion({
+                id: r.id,
+                refundPolicySnapshot: b?.refundPolicySnapshot ?? null,
+              }),
+            };
+          }),
+        ),
+      };
+    },
+
+    /**
+     * Approves a cancellation request or cancels directly. Status, released days and the pending refund record are
+     * written together. A payment still waiting to be checked must be dealt with first: it may be real money.
+     */
+    async cancel(bookingId: string, body: { refundAmount?: number; reason: string }, adminId: string) {
+      void adminId;
+      const b = await repo.booking(bookingId);
+      if (!b) throw notFound('Booking');
+      const event = b.status === 'cancellation_requested' ? 'approve_cancellation' : 'owner_cancel';
+      const t = transition(b.status as BookingStatus, event);
+      if (!t.ok) throw new ApiError(409, BOOKINGS_NOT_CANCELLABLE, 'This booking cannot be cancelled now.');
+      if ((await repo.waitingPayments(b.id)) > 0)
+        throw new ApiError(
+          409,
+          BOOKINGS_PAYMENT_WAITING,
+          'A payment is waiting to be checked. Mark it received or not received first.',
+        );
+      const sug = await this.suggestion(b);
+      const amount = body.refundAmount ?? sug.amount;
+      if (amount > sug.refundable)
+        throw new ApiError(
+          400,
+          BOOKINGS_REFUND_TOO_HIGH,
+          `At most ${sug.refundable} paise can be refunded: that is what was paid and not yet refunded.`,
+        );
+      const ok = await repo.finalizeCancel({
+        bookingId: b.id,
+        from: b.status,
+        reason: body.reason || null,
+        refund: amount > 0 ? { id: nanoid(), suggested: sug.amount, amount } : null,
+        now: clock.now(),
+      });
+      if (!ok) throw new ApiError(409, BOOKINGS_NOT_CANCELLABLE, 'This booking changed. Please refresh.');
+      await events.emit('booking.cancelled', { bookingId: b.id });
+      return { status: 'cancelled' as const, refund: amount, suggested: sug.amount };
+    },
+
+    async declineCancellation(bookingId: string) {
+      const b = await repo.booking(bookingId);
+      if (!b) throw notFound('Booking');
+      const t = transition(b.status as BookingStatus, 'decline_cancellation', {
+        statusBeforeCancelRequest: b.statusBeforeCancelRequest as BookingStatus | null,
+      });
+      if (!t.ok)
+        throw new ApiError(409, BOOKINGS_NOT_CANCELLABLE, 'There is no cancellation request to decline.');
+      if (!(await repo.declineCancellation(b.id, t.status, clock.now())))
+        throw new ApiError(409, BOOKINGS_NOT_CANCELLABLE, 'This booking changed. Please refresh.');
+      await events.emit('booking.cancel_declined', { bookingId: b.id });
+      return { status: t.status };
+    },
+
+    async refunds(status?: string) {
+      return { items: await repo.refundList(status) };
+    },
+
+    /** The owner paid the refund. It gets the next refund-note number (own series, continuous). */
+    async markRefunded(
+      refundId: string,
+      body: { method: string; utr: string; paidOn: string; note: string },
+    ) {
+      const r = await repo.refund(refundId);
+      if (!r) throw notFound('Refund');
+      if (r.status !== 'pending')
+        throw new ApiError(409, BOOKINGS_REFUND_DONE, 'This refund is already marked as paid.');
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const ctx = await deps.refundContext();
+        const alloc = allocateNumber(ctx.counter, todayIST(clock.now()));
+        const number = formatReceiptNumber(ctx.prefix, alloc.fy, alloc.n);
+        const res = await repo.markRefundPaid({
+          refundId,
+          number,
+          nextFy: alloc.fy,
+          nextNo: alloc.counter.next,
+          method: body.method,
+          utr: body.utr || null,
+          note: body.note || null,
+          paidOn: body.paidOn,
+          now: clock.now(),
+        });
+        if (res.ok) {
+          await events.emit('refund.paid', { bookingId: r.bookingId, refundId });
+          return { number };
+        }
+        if (res.reason === 'already_done')
+          throw new ApiError(409, BOOKINGS_REFUND_DONE, 'This refund is already marked as paid.');
+      }
+      throw new ApiError(409, 'BOOKINGS_BUSY', 'Many changes at once. Please try again.');
+    },
+
+    // ------------------------------------------------------------ reschedule requests (the owner moves bookings in Phase 4)
+    async rescheduleRequests(status = 'open') {
+      const rows = await repo.rescheduleRequests(status);
+      return { items: rows.map((q) => ({ ...q, days: JSON.parse(q.days) })) };
+    },
+    async declineReschedule(id: string) {
+      if (!(await repo.declineReschedule(id, clock.now())))
+        throw new ApiError(409, 'BOOKINGS_ALREADY_ANSWERED', 'This request was already answered.');
+      return { ok: true };
     },
 
     /** Cash the owner received: recorded as verified straight away, with its receipt. */

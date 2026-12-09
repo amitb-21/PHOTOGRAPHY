@@ -5,6 +5,7 @@ import { api } from '../api';
 import { useResource } from '../queries';
 import { Dialog, Field, Loading, Title, useFeedback } from '../ui';
 import { toPaise, toRupeeText } from './catalog';
+import { CancelDialog, RefundPaidDialog } from './CancelDialogs';
 import {
   bookingLink,
   dayText,
@@ -17,7 +18,15 @@ import {
 } from './bookingParts';
 
 type Pay = Detail['payments'][number];
-type Which = null | 'cash' | 'price' | 'advance' | { verify: Pay } | { reject: Pay };
+type Which =
+  | null
+  | 'cash'
+  | 'price'
+  | 'advance'
+  | 'cancel'
+  | { refund: Detail['refunds'][number] }
+  | { verify: Pay }
+  | { reject: Pay };
 
 export function BookingDetail({ id }: { id: string }) {
   const { say, fail } = useFeedback();
@@ -188,6 +197,78 @@ export function BookingDetail({ id }: { id: string }) {
         )}
       </div>
 
+      {d.cancellation && (
+        <section className="a-panel" aria-label="Cancellation request">
+          <h2 className="a-subtitle">The customer asked to cancel</h2>
+          <p>{d.cancellation.reason}</p>
+          <p className="muted">
+            {formatINR(d.cancellation.suggestion.paid)} paid. The policy gives {d.cancellation.suggestion.pct}
+            %: {formatINR(d.cancellation.suggestion.amount)}.
+          </p>
+          <div className="a-row">
+            <button type="button" className="btn" onClick={() => setOpen('cancel')}>
+              Approve the cancellation
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={async () => {
+                try {
+                  await api('POST', `/bookings/${d.id}/cancel/decline`, {});
+                  await done('Request declined. The booking is as before.');
+                } catch (err) {
+                  fail(err);
+                }
+              }}
+            >
+              Decline the request
+            </button>
+          </div>
+        </section>
+      )}
+      {!d.cancellation &&
+        ['pending_payment', 'payment_submitted', 'confirmed'].includes(d.status) &&
+        waiting.length === 0 && (
+          <div className="a-row">
+            <button type="button" className="btn btn--ghost" onClick={() => setOpen('cancel')}>
+              Cancel this booking
+            </button>
+          </div>
+        )}
+
+      {d.refunds.length > 0 && (
+        <>
+          <h2 className="a-subtitle">Refunds</h2>
+          <ul className="a-plain" aria-label="Refunds">
+            {d.refunds.map((r) => (
+              <li key={r.id}>
+                {formatINR(r.amount)} ·{' '}
+                {r.status === 'refunded' ? `paid, refund note ${r.number}` : 'waiting for you to pay'}{' '}
+                {r.status === 'pending' && (
+                  <button type="button" className="btn btn--ghost" onClick={() => setOpen({ refund: r })}>
+                    Mark as refunded
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {d.reschedules.length > 0 && (
+        <>
+          <h2 className="a-subtitle">Requests for new dates</h2>
+          <ul className="a-plain" aria-label="Requests for new dates">
+            {d.reschedules.map((q) => (
+              <li key={q.id}>
+                {q.days.map((x) => dayText(x.date)).join(', ')} · {q.status === 'open' ? 'open' : q.status}
+                {q.note ? ` · ${q.note}` : ''}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       <h2 className="a-subtitle">Payments</h2>
       {d.payments.length === 0 ? (
         <p className="muted">No payments yet.</p>
@@ -227,6 +308,33 @@ export function BookingDetail({ id }: { id: string }) {
       )}
       {open && typeof open === 'object' && 'reject' in open && (
         <RejectDialog pay={open.reject} onClose={() => setOpen(null)} onDone={done} />
+      )}
+      {open === 'cancel' && (
+        <CancelDialog
+          bookingId={d.id}
+          customer={d.customer.name}
+          asRequest={d.status === 'cancellation_requested'}
+          suggestion={
+            d.cancellation?.suggestion ?? {
+              days: 0,
+              pct: 0,
+              amount: 0,
+              paid: d.paid,
+              refundable: d.paid,
+              firstEventDay: d.days[0]?.date ?? null,
+            }
+          }
+          onClose={() => setOpen(null)}
+          onDone={done}
+        />
+      )}
+      {open && typeof open === 'object' && 'refund' in open && (
+        <RefundPaidDialog
+          refundId={open.refund.id}
+          amount={open.refund.amount}
+          onClose={() => setOpen(null)}
+          onDone={done}
+        />
       )}
       {open === 'cash' && <CashDialog d={d} onClose={() => setOpen(null)} onDone={done} />}
       {open === 'price' && <PriceDialog d={d} onClose={() => setOpen(null)} onDone={done} />}

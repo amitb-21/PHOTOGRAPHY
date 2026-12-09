@@ -52,3 +52,24 @@ export const quoteRequestBody = z.object({
   turnstileToken: z.string().min(1).max(4096),
 });
 export type QuoteRequestBody = z.infer<typeof quoteRequestBody>;
+
+/** The customer asks to cancel. */
+export const cancelBody = z.object({
+  reason: z.string().trim().min(3, 'Please tell us why (at least 3 characters)').max(300),
+});
+export type CancelBody = z.infer<typeof cancelBody>;
+
+/** The customer asks for new dates. The studio checks them and answers; nothing moves by itself. */
+export const rescheduleBody = z.object({
+  days: z
+    .array(
+      z.object({
+        date: z.string().refine(isDay, 'must be a real YYYY-MM-DD day'),
+        label: z.string().trim().max(40).default(''),
+      }),
+    )
+    .min(1, 'Choose at least one day')
+    .max(10),
+  note: z.string().trim().max(300).default(''),
+});
+export type RescheduleBody = z.infer<typeof rescheduleBody>;

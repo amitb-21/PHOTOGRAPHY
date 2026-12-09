@@ -356,6 +356,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/bookings/adminRepository.ts` | SQL for the owner's side: queue, lists, detail, verify with receipt number in one batch, reject, price and advance changes, quote requests |
 | `apps/api/src/modules/bookings/adminService.ts` | Verify / reject / cash with receipts and GST, billing adjustments, custom advance, quote requests, owner-made bookings |
 | `apps/api/src/modules/bookings/place.ts` | Writes a planned booking through the capacity guard (customers and the owner share it) |
+| `apps/api/src/modules/bookings/cancel.test.ts` | Tests for cancellation, refunds and reschedule requests |
 | `apps/api/src/modules/bookings/admin.test.ts` | Tests for the owner's side |
 | `apps/api/src/modules/bookings/service.ts` | Create a booking (price check, limits, holds), quote requests, expire holds |
 | `apps/api/src/modules/bookings/routes.ts` | `POST /bookings`, `POST /quote-requests`, `GET /bookings/:code`, `POST /bookings/:code/payments`, `PUT …/payments/:id/screenshot` (public, live) |
@@ -499,6 +500,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/admin/screens/BookingDetail.tsx` | One booking: mark received / not received, record cash, change price, change advance, share link, log |
 | `apps/web/src/admin/screens/NewBooking.tsx` | The owner makes a booking (from a quote request or a phone enquiry) with agreed total and advance |
 | `apps/web/src/admin/screens/QuoteRequests.tsx` | Quote requests: make a booking, WhatsApp, decline |
+| `apps/web/src/admin/screens/CancelDialogs.tsx` | Approve / direct cancellation with refund amount, and mark a refund paid |
 | `apps/web/src/admin/screens/bookingParts.ts` | Shapes, words and links (wa.me, booking link) shared by the bookings screens |
 | `apps/web/src/admin/screens/PaymentSettings.tsx` | Payments and bookings: methods, UPI and bank details, holds, refund tiers, prefixes, GST |
 | `apps/web/src/admin/screens/More.tsx` | More menu |

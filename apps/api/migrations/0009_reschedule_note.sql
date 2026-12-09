@@ -1,0 +1,1 @@
+ALTER TABLE `reschedule_requests` ADD `note` text DEFAULT '' NOT NULL;

@@ -263,3 +263,59 @@ test.describe('bookings: cash, price, advance, and bookings made by the owner', 
     await expect(page.getByRole('heading', { level: 1, name: 'New booking' })).toBeVisible();
   });
 });
+
+test.describe('bookings: cancellation and refund', () => {
+  test('a customer asks to cancel; the owner approves, the dates are freed, then marks the refund paid', async ({
+    page,
+    api,
+  }, info) => {
+    const pkg = await shop(api, unique(info, 'Cancel'));
+    const { code } = await customerBooks(page, pkg, day());
+    const queue = await api<{ items: { paymentId: string; code: string }[] }>('GET', '/payments/queue');
+    await api('POST', `/payments/${queue.items.find((i) => i.code === code)!.paymentId}/verify`);
+    const ask = await page.request.post(`/api/bookings/${code}/cancel`, {
+      headers: { 'CF-Connecting-IP': uniqueIp() },
+      data: { reason: 'Family emergency' },
+    });
+    expect(ask.status(), await ask.text()).toBe(200);
+
+    await page.goto('/admin/bookings');
+    const requests = page.getByRole('list', { name: 'Cancellation requests' });
+    await expect(requests).toContainText('Family emergency');
+    await requests.getByRole('link', { name: new RegExp(code) }).click();
+    await expect(page.getByRole('heading', { name: 'The customer asked to cancel' })).toBeVisible();
+    await scan(page, 'cancellation request');
+    await button(page, 'Approve the cancellation').click();
+    const dialog = page.getByRole('dialog', { name: 'Approve the cancellation' });
+    await dialog.getByLabel('Refund amount (₹)').fill('10000');
+    await dialog.getByRole('button', { name: 'Cancel the booking' }).click();
+    await expect(notice(page).first()).toContainText(/Cancelled\. The dates are free again/);
+    await expect(page.getByRole('list', { name: 'Refunds' })).toContainText('waiting for you to pay');
+
+    await button(page, 'Mark as refunded').click();
+    await page
+      .getByRole('dialog', { name: 'Refund paid' })
+      .getByRole('button', { name: 'Yes, it is paid' })
+      .click();
+    await expect(notice(page).first()).toContainText(/Refund note \S+ issued/);
+    await expect(page.getByRole('list', { name: 'Refunds' })).toContainText(/paid, refund note/);
+  });
+
+  test('a customer asks for new dates; the owner sees it and can decline', async ({ page, api }, info) => {
+    const pkg = await shop(api, unique(info, 'Move'));
+    const { code } = await customerBooks(page, pkg, day());
+    const queue = await api<{ items: { paymentId: string; code: string }[] }>('GET', '/payments/queue');
+    await api('POST', `/payments/${queue.items.find((i) => i.code === code)!.paymentId}/verify`);
+    const want = day();
+    const res = await page.request.post(`/api/bookings/${code}/reschedule-requests`, {
+      headers: { 'CF-Connecting-IP': uniqueIp() },
+      data: { days: [{ date: want }], note: 'Venue changed' },
+    });
+    expect(res.status(), await res.text()).toBe(201);
+    await page.goto('/admin/bookings');
+    const list = page.getByRole('list', { name: 'Requests for new dates' });
+    await expect(list).toContainText('Venue changed');
+    await list.getByRole('button', { name: 'Decline' }).first().click();
+    await expect(notice(page).first()).toContainText('Request declined');
+  });
+});

@@ -35,6 +35,7 @@ export interface BookingFull {
   quoteRequestId: string | null;
   statusBeforeCancelRequest: string | null;
   cancelReason: string | null;
+  cancelRequestedAt: string | null;
   createdAt: string;
   customerId: string;
   customerName: string;
@@ -142,7 +143,7 @@ export function createAdminRepository(db: D1Database) {
                 b.advance_mode AS advanceMode, b.advance_value AS advanceValue, b.payment_method AS paymentMethod,
                 b.hold_expires_at AS holdExpiresAt, b.refund_policy_snapshot AS refundPolicySnapshot,
                 b.lines_snapshot AS linesSnapshot, b.notes, b.quote_request_id AS quoteRequestId,
-                b.status_before_cancel_request AS statusBeforeCancelRequest, b.cancel_reason AS cancelReason,
+                b.status_before_cancel_request AS statusBeforeCancelRequest, b.cancel_reason AS cancelReason, b.cancel_requested_at AS cancelRequestedAt,
                 b.created_at AS createdAt, c.id AS customerId, c.name AS customerName, c.phone AS customerPhone, c.email AS customerEmail
            FROM bookings b JOIN customers c ON c.id = b.customer_id JOIN packages p ON p.id = b.package_id WHERE b.id = ?`,
         id,
@@ -390,6 +391,172 @@ export function createAdminRepository(db: D1Database) {
             ]
           : []),
       ]);
+    },
+
+    // ---------------------------------------------------------------- cancellations and refunds
+    cancellationQueue: () =>
+      all<{
+        id: string;
+        code: string;
+        customerName: string;
+        customerPhone: string;
+        cancelReason: string | null;
+        cancelRequestedAt: string | null;
+        statusBefore: string | null;
+        firstDate: string | null;
+      }>(
+        `SELECT b.id, b.code, c.name AS customerName, c.phone AS customerPhone, b.cancel_reason AS cancelReason, b.cancel_requested_at AS cancelRequestedAt,
+                b.cancel_requested_at AS cancelRequestedAt, b.status_before_cancel_request AS statusBefore,
+                (SELECT MIN(date) FROM booking_days WHERE booking_id = b.id AND state != 'released') AS firstDate
+           FROM bookings b JOIN customers c ON c.id = b.customer_id
+          WHERE b.status = 'cancellation_requested' ORDER BY b.cancel_requested_at, b.rowid`,
+      ),
+    async firstDay(bookingId: string) {
+      return (
+        (
+          await one<{ d: string | null }>(
+            "SELECT MIN(date) AS d FROM booking_days WHERE booking_id = ? AND state != 'released'",
+            bookingId,
+          )
+        )?.d ?? null
+      );
+    },
+    /** Refunds already asked for (pending) or paid: what can no longer be refunded again. */
+    async refundCommitted(bookingId: string) {
+      return (await one<{ n: number }>(
+        "SELECT COALESCE(SUM(amount), 0) AS n FROM refunds WHERE booking_id = ? AND status IN ('pending','refunded')",
+        bookingId,
+      ))!.n;
+    },
+    async waitingPayments(bookingId: string) {
+      return (await one<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM payments WHERE booking_id = ? AND status = 'submitted'",
+        bookingId,
+      ))!.n;
+    },
+    /**
+     * Cancels a booking: status, released days and the pending refund record, in one batch. The days are free for other
+     * customers at once. `from` is the status it was read in; if it changed, nothing is written.
+     */
+    async finalizeCancel(c: {
+      bookingId: string;
+      from: string;
+      reason: string | null;
+      refund: { id: string; suggested: number; amount: number } | null;
+      now: Date;
+    }): Promise<boolean> {
+      const iso = c.now.toISOString();
+      const stmts = [
+        db
+          .prepare(
+            `UPDATE bookings SET status = 'cancelled', cancelled_at = ?1, updated_at = ?1, status_before_cancel_request = NULL,
+                    cancel_reason = COALESCE(NULLIF(?2, ''), cancel_reason) WHERE id = ?3 AND status = ?4`,
+          )
+          .bind(iso, c.reason ?? '', c.bookingId, c.from),
+        db
+          .prepare(
+            "UPDATE booking_days SET state = 'released' WHERE booking_id = ? AND EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status = 'cancelled' AND cancelled_at = ?)",
+          )
+          .bind(c.bookingId, c.bookingId, iso),
+        ...(c.refund
+          ? [
+              db
+                .prepare(
+                  `INSERT INTO refunds (id, booking_id, suggested_amount, amount, status)
+                   SELECT ?, ?, ?, ?, 'pending' WHERE EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status = 'cancelled' AND cancelled_at = ?)`,
+                )
+                .bind(c.refund.id, c.bookingId, c.refund.suggested, c.refund.amount, c.bookingId, iso),
+            ]
+          : []),
+      ];
+      const res = await db.batch(stmts);
+      return (res[0]!.meta.changes ?? 0) === 1;
+    },
+    async declineCancellation(bookingId: string, restoreTo: string, now: Date) {
+      const iso = now.toISOString();
+      const res = await db
+        .prepare(
+          `UPDATE bookings SET status = ?, status_before_cancel_request = NULL, cancel_reason = NULL, cancel_requested_at = NULL, updated_at = ?
+            WHERE id = ? AND status = 'cancellation_requested'`,
+        )
+        .bind(restoreTo, iso, bookingId)
+        .run();
+      return (res.meta.changes ?? 0) === 1;
+    },
+    refundList: (status?: string) =>
+      all(
+        `SELECT r.id, r.number, r.suggested_amount AS suggestedAmount, r.amount, r.method, r.utr, r.status, r.refunded_at AS refundedAt,
+                r.created_at AS createdAt, b.id AS bookingId, b.code, c.name AS customerName, c.phone AS customerPhone
+           FROM refunds r JOIN bookings b ON b.id = r.booking_id JOIN customers c ON c.id = b.customer_id
+          ${status ? 'WHERE r.status = ?' : ''} ORDER BY r.created_at DESC, r.rowid DESC LIMIT 200`,
+        ...(status ? [status] : []),
+      ),
+    refund: (id: string) =>
+      one<{ id: string; bookingId: string; status: string; amount: number }>(
+        'SELECT id, booking_id AS bookingId, status, amount FROM refunds WHERE id = ?',
+        id,
+      ),
+    /** Marks a refund paid and gives it the next refund-note number in the same batch (see verify for the numbering rule). */
+    async markRefundPaid(p: {
+      refundId: string;
+      number: string;
+      nextFy: string;
+      nextNo: number;
+      method: string;
+      utr: string | null;
+      note: string | null;
+      paidOn: string;
+      now: Date;
+    }): Promise<VerifyResult> {
+      try {
+        await db.batch([
+          db
+            .prepare('UPDATE settings SET refund_fy = ?, next_refund_no = ? WHERE id = 1')
+            .bind(p.nextFy, p.nextNo),
+          db
+            .prepare(
+              "UPDATE refunds SET status = 'refunded', number = ?, method = ?, utr = ?, note = ?, refunded_at = ? WHERE id = ? AND status = 'pending'",
+            )
+            .bind(p.number, p.method, p.utr, p.note, p.paidOn, p.refundId),
+          db
+            .prepare(
+              "INSERT INTO capacity_guard (ok) SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM refunds WHERE id = ? AND status = 'refunded' AND number = ?)",
+            )
+            .bind(p.refundId, p.number),
+        ]);
+        return { ok: true };
+      } catch (err) {
+        const msg =
+          String((err as Error)?.message ?? err) + String((err as { cause?: unknown })?.cause ?? '');
+        if (/refunds\.number/i.test(msg)) return { ok: false, reason: 'number_taken' };
+        if (/capacity_guard/i.test(msg)) return { ok: false, reason: 'already_done' };
+        throw err;
+      }
+    },
+
+    // ---------------------------------------------------------------- reschedule requests
+    rescheduleRequests: (status: string) =>
+      all<{ days: string } & Record<string, unknown>>(
+        `SELECT q.id, q.proposed_days AS days, q.note, q.status, q.created_at AS createdAt, q.decided_at AS decidedAt,
+                b.id AS bookingId, b.code, c.name AS customerName, c.phone AS customerPhone,
+                (SELECT MIN(date) FROM booking_days WHERE booking_id = b.id AND state != 'released') AS firstDate
+           FROM reschedule_requests q JOIN bookings b ON b.id = q.booking_id JOIN customers c ON c.id = b.customer_id
+          WHERE q.status = ? ORDER BY q.created_at DESC, q.rowid DESC LIMIT 200`,
+        status,
+      ),
+    reschedulesOf: (bookingId: string) =>
+      all<{ days: string } & Record<string, unknown>>(
+        'SELECT id, proposed_days AS days, note, status, created_at AS createdAt, decided_at AS decidedAt FROM reschedule_requests WHERE booking_id = ? ORDER BY created_at DESC',
+        bookingId,
+      ),
+    async declineReschedule(id: string, now: Date) {
+      const res = await db
+        .prepare(
+          "UPDATE reschedule_requests SET status = 'declined', decided_at = ? WHERE id = ? AND status = 'open'",
+        )
+        .bind(now.toISOString(), id)
+        .run();
+      return (res.meta.changes ?? 0) === 1;
     },
 
     // ---------------------------------------------------------------- quote requests

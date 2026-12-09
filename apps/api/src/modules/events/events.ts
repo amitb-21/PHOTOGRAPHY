@@ -14,6 +14,14 @@ export interface DomainEvents {
   'booking.adjusted': { bookingId: string };
   /** The owner set a custom advance on one booking: the customer is told the new amount. */
   'booking.advance_changed': { bookingId: string };
+  /** The customer asked to cancel a booking that has a payment in it. */
+  'booking.cancel_requested': { bookingId: string };
+  /** The owner said no to a cancellation request; the booking is as before. */
+  'booking.cancel_declined': { bookingId: string };
+  /** The owner marked a refund as paid (with its refund-note number). */
+  'refund.paid': { bookingId: string; refundId: string };
+  /** The customer asked for new dates; the owner is told. */
+  'reschedule.requested': { bookingId: string; requestId: string };
   'booking.confirmed': { bookingId: string };
   'booking.cancelled': { bookingId: string };
   'payment.verified': { bookingId: string; paymentId: string };

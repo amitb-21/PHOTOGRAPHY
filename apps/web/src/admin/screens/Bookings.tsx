@@ -3,16 +3,131 @@ import { useState } from 'react';
 import { Link } from 'wouter';
 import { api } from '../api';
 import { useResource } from '../queries';
-import { Loading, Title } from '../ui';
+import { Loading, Title, useFeedback } from '../ui';
+import { RefundPaidDialog } from './CancelDialogs';
 import {
   dayText,
   METHOD_LABEL,
   STATUS_LABEL,
   waitedText,
   type BookingRow,
+  type CancelItem,
+  type RefundRow,
+  type RescheduleItem,
   type QueueItem,
   type QuoteRequest,
 } from './bookingParts';
+
+function CancelAndRefunds() {
+  const { say, fail } = useFeedback();
+  const cancels = useResource(['cancellation-requests'], () =>
+    api<{ items: CancelItem[] }>('GET', '/cancellation-requests'),
+  );
+  const refunds = useResource(['refunds', 'pending'], () =>
+    api<{ items: RefundRow[] }>('GET', '/refunds?status=pending'),
+  );
+  const resched = useResource(['reschedule-requests'], () =>
+    api<{ items: RescheduleItem[] }>('GET', '/reschedule-requests'),
+  );
+  const [paying, setPaying] = useState<RefundRow | null>(null);
+  const reloadAll = async () => {
+    await Promise.all([cancels.reload(), refunds.reload(), resched.reload()]);
+  };
+  return (
+    <>
+      {cancels.data && cancels.data.items.length > 0 && (
+        <>
+          <h2 className="a-subtitle">Cancellation requests</h2>
+          <ul className="a-list" aria-label="Cancellation requests">
+            {cancels.data.items.map((c) => (
+              <li key={c.id}>
+                <Link className="a-item" href={`/bookings/${c.id}`}>
+                  <strong>
+                    {c.customerName} · {dayText(c.firstDate)}
+                  </strong>
+                  <span className="muted">
+                    {c.code} · {c.cancelReason}
+                  </span>
+                  <span>
+                    Policy refund {formatINR(c.suggestion.amount)} of {formatINR(c.suggestion.paid)} paid
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {refunds.data && refunds.data.items.length > 0 && (
+        <>
+          <h2 className="a-subtitle">Refunds to pay</h2>
+          <ul className="a-list" aria-label="Refunds to pay">
+            {refunds.data.items.map((r) => (
+              <li key={r.id} className="a-item">
+                <strong>
+                  {r.customerName} · {formatINR(r.amount)}
+                </strong>
+                <span className="muted">{r.code}</span>
+                <button type="button" className="btn btn--ghost" onClick={() => setPaying(r)}>
+                  Mark as refunded
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {resched.data && resched.data.items.length > 0 && (
+        <>
+          <h2 className="a-subtitle">Requests for new dates</h2>
+          <ul className="a-list" aria-label="Requests for new dates">
+            {resched.data.items.map((q) => (
+              <li key={q.id} className="a-item">
+                <strong>
+                  {q.customerName} · now {dayText(q.firstDate)}
+                </strong>
+                <span className="muted">
+                  {q.code} · wants {q.days.map((x) => dayText(x.date)).join(', ')}
+                  {q.note ? ` · ${q.note}` : ''}
+                </span>
+                <span className="a-row">
+                  <Link className="btn btn--ghost" href={`/bookings/${q.bookingId}`}>
+                    Open the booking
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={async () => {
+                      try {
+                        await api('POST', `/reschedule-requests/${q.id}/decline`, {});
+                        await reloadAll();
+                        say('Request declined.');
+                      } catch (err) {
+                        fail(err);
+                      }
+                    }}
+                  >
+                    Decline
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {paying && (
+        <RefundPaidDialog
+          refundId={paying.id}
+          amount={paying.amount}
+          onClose={() => setPaying(null)}
+          onDone={async (t) => {
+            setPaying(null);
+            await reloadAll();
+            say(t);
+          }}
+        />
+      )}
+    </>
+  );
+}
 
 const STATUSES = Object.entries(STATUS_LABEL);
 
@@ -69,6 +184,8 @@ export function Bookings() {
           ))}
         </ul>
       )}
+
+      <CancelAndRefunds />
 
       <h2 className="a-subtitle">All bookings</h2>
       <div className="a-field">

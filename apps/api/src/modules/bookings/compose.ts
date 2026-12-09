@@ -43,6 +43,7 @@ export const bookingsFromEnv = (
     instructions: (m, amount, ref) => payments.instructions(m, amount, ref),
     checkReference: (m, input) => payments.checkReference(m, input),
     bucket: env.PROOFS,
+    bookingWindow: () => packages.bookingWindow(),
   });
 };
 
@@ -60,6 +61,7 @@ export const bookingsAdminFromEnv = (
     clock,
     events,
     receiptContext: () => payments.receiptContext(),
+    refundContext: () => payments.refundContext(),
     documentType,
     terms: () => payments.bookingTerms(),
     priceSelection: (body) => packages.quote(body, { admin: true }),

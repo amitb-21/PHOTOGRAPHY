@@ -86,6 +86,16 @@ export function createPaymentsService({ repo, now = () => new Date() }: Payments
       };
     },
 
+    /** What numbering a refund note needs: the next number and the studio's details. */
+    async refundContext() {
+      const s = await repo.settings();
+      return {
+        prefix: s.refundPrefix,
+        counter: { fy: s.refundFy, next: s.nextRefundNo },
+        studio: await repo.studio(),
+      };
+    },
+
     /** How to pay (UPI link, bank details…) for one method, or null when that method is off. Booking code never asks which method it is. */
     async instructions(methodId: string, amount: number, reference: string) {
       const registry = createPaymentRegistry(methodsFrom(await repo.settings()));

@@ -1,13 +1,23 @@
 import {
   checkQuote,
   derivePaymentStatus,
+  inWindow,
+  parseRefundTiers,
+  suggestRefund,
+  todayIST,
   maskPhone,
   nextAmountDue,
   normalizeBookingCode,
   transition,
   type BookingStatus,
 } from '@studio/booking-core';
-import type { CreateBookingBody, QuoteRequestBody, SubmitPaymentBody } from '@studio/shared';
+import type {
+  CancelBody,
+  CreateBookingBody,
+  QuoteRequestBody,
+  RescheduleBody,
+  SubmitPaymentBody,
+} from '@studio/shared';
 import { nanoid } from 'nanoid';
 import type { Clock } from '../../lib/clock';
 import { ApiError } from '../../lib/http';
@@ -19,7 +29,10 @@ import {
   BOOKINGS_HOLD_EXPIRED,
   BOOKINGS_HUMAN_CHECK_FAILED,
   BOOKINGS_NOT_FOUND,
+  BOOKINGS_NOT_CANCELLABLE,
   BOOKINGS_NOT_PAYABLE,
+  BOOKINGS_NOT_RESCHEDULABLE,
+  BOOKINGS_RESCHEDULE_OPEN,
   BOOKINGS_PAY_AT_STUDIO,
   BOOKINGS_PAYMENT_PENDING,
   BOOKINGS_UTR_USED,
@@ -94,6 +107,8 @@ export interface BookingsServiceDeps {
   instructions: (methodId: string, amount: number, reference: string) => Promise<Instructions | null>;
   checkReference: (methodId: string, input: string | undefined) => Promise<ReferenceAnswer>;
   bucket: Pick<R2Bucket, 'put' | 'get'>;
+  /** The dates that can be booked now (lead days and horizon). */
+  bookingWindow: () => Promise<{ first: string; last: string }>;
 }
 
 /** Most bookings still waiting for their first payment, for one phone number or one visitor. */
@@ -298,7 +313,105 @@ export function createBookingsService(deps: BookingsServiceDeps) {
           createdAt: p.createdAt,
         })),
         instructions: canPay && method ? await deps.instructions(method, next.amount, b.code) : null,
+        quoteTotal: b.estimateTotal,
+        adjustment: total - b.estimateTotal,
+        cancellation: ['cancellation_requested', 'cancelled'].includes(b.status)
+          ? { reason: b.cancelReason, requestedAt: b.cancelRequestedAt }
+          : null,
+        canCancel: (['pending_payment', 'payment_submitted', 'confirmed'] as string[]).includes(b.status),
+        // What the policy would give back today, from the tiers frozen on this booking. The owner decides the real amount.
+        refundPreview:
+          (['payment_submitted', 'confirmed'] as string[]).includes(b.status) &&
+          figures.verifiedPaid - figures.refunded > 0
+            ? await (async () => {
+                const first = await repo.firstDay(b.id);
+                return first
+                  ? suggestRefund({
+                      firstEventDay: first,
+                      today: todayIST(now),
+                      verifiedPaid: figures.verifiedPaid - figures.refunded,
+                      tiers: parseRefundTiers(b.refundPolicySnapshot),
+                    })
+                  : null;
+              })()
+            : null,
+        refunds: await repo.refundsOf(b.id),
+        canReschedule: (['payment_submitted', 'confirmed'] as string[]).includes(b.status),
+        reschedule: await (async () => {
+          const open = await repo.openReschedule(b.id);
+          return open ? { requestedAt: open.createdAt, days: JSON.parse(open.days) } : null;
+        })(),
       };
+    },
+
+    /**
+     * The customer cancels. Nothing paid yet: cancelled at once and the dates are released. A payment is in:
+     * a request the owner decides (with a refund from the booking's own tiers). Nothing is refunded here.
+     */
+    async cancel(rawCode: string, body: CancelBody, ip: string) {
+      await limit(deps.payLimiter, ip);
+      const b = await load(rawCode);
+      const now = clock.now();
+      const event = b.status === 'pending_payment' ? 'cancel_unpaid' : 'request_cancellation';
+      const t = transition(b.status as BookingStatus, event);
+      if (!t.ok)
+        throw new ApiError(
+          409,
+          BOOKINGS_NOT_CANCELLABLE,
+          'This booking cannot be cancelled online. Please contact the studio.',
+        );
+      if (b.status === 'pending_payment') {
+        if (!(await repo.cancelUnpaid(b.id, body.reason, now)))
+          throw new ApiError(
+            409,
+            BOOKINGS_NOT_CANCELLABLE,
+            'This booking changed while you were sending. Please refresh.',
+          );
+        await events.emit('booking.cancelled', { bookingId: b.id });
+        return { status: 'cancelled' as const };
+      }
+      if (!(await repo.requestCancellation(b.id, b.status, body.reason, now)))
+        throw new ApiError(
+          409,
+          BOOKINGS_NOT_CANCELLABLE,
+          'This booking changed while you were sending. Please refresh.',
+        );
+      await events.emit('booking.cancel_requested', { bookingId: b.id });
+      return { status: 'cancellation_requested' as const };
+    },
+
+    /** The customer proposes new dates. Stored and the owner is told; the owner checks availability and moves it (Phase 4). */
+    async requestReschedule(rawCode: string, body: RescheduleBody, ip: string) {
+      await limit(deps.payLimiter, ip);
+      const b = await load(rawCode);
+      if (!['payment_submitted', 'confirmed'].includes(b.status))
+        throw new ApiError(
+          409,
+          BOOKINGS_NOT_RESCHEDULABLE,
+          'New dates can only be asked for on a booking that is paid for.',
+        );
+      const window = await deps.bookingWindow();
+      const dates = [...new Set(body.days.map((d) => d.date))].sort();
+      const outside = dates.find((d) => !inWindow(d, window));
+      if (outside)
+        throw new ApiError(
+          400,
+          BOOKINGS_NOT_RESCHEDULABLE,
+          `Dates can be asked for from ${window.first} to ${window.last}. ${outside} is outside that.`,
+        );
+      const id = nanoid();
+      const days = dates.map((date) => ({
+        date,
+        label: body.days.find((d) => d.date === date)?.label ?? '',
+      }));
+      if (!(await repo.insertReschedule(id, b.id, days, body.note)))
+        throw new ApiError(
+          409,
+          BOOKINGS_RESCHEDULE_OPEN,
+          'You already asked for new dates. The studio will get back to you.',
+        );
+      await events.emit('reschedule.requested', { bookingId: b.id, requestId: id });
+      return { ok: true as const };
     },
 
     /**

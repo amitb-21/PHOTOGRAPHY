@@ -45,6 +45,9 @@ export interface BookingRecord {
   linesSnapshot: string | null;
   customerName: string;
   customerPhone: string;
+  statusBeforeCancelRequest: string | null;
+  cancelReason: string | null;
+  cancelRequestedAt: string | null;
 }
 export interface PaymentRecord {
   id: string;
@@ -156,7 +159,9 @@ export function createBookingsRepository(db: D1Database) {
           `SELECT b.id, b.code, b.status, p.name AS packageName, b.estimate_total AS estimateTotal, b.final_total AS finalTotal,
                   b.advance_due AS advanceDue, b.payment_method AS paymentMethod, b.hold_expires_at AS holdExpiresAt,
                   b.refund_policy_snapshot AS refundPolicySnapshot, b.lines_snapshot AS linesSnapshot,
-                  c.name AS customerName, c.phone AS customerPhone
+                  c.name AS customerName, c.phone AS customerPhone,
+                  b.status_before_cancel_request AS statusBeforeCancelRequest, b.cancel_reason AS cancelReason,
+                  b.cancel_requested_at AS cancelRequestedAt
              FROM bookings b JOIN customers c ON c.id = b.customer_id JOIN packages p ON p.id = b.package_id
             WHERE b.code = ?`,
         )
@@ -267,6 +272,78 @@ export function createBookingsRepository(db: D1Database) {
             .first<{ key: string | null }>()
         )?.key ?? null
       );
+    },
+
+    /** Unpaid booking cancelled by the customer: cancelled and its days released together. */
+    async cancelUnpaid(bookingId: string, reason: string, now: Date): Promise<boolean> {
+      const iso = now.toISOString();
+      const [res] = await db.batch([
+        db
+          .prepare(
+            "UPDATE bookings SET status = 'cancelled', cancel_reason = ?, cancelled_at = ?, updated_at = ? WHERE id = ? AND status = 'pending_payment'",
+          )
+          .bind(reason, iso, iso, bookingId),
+        db
+          .prepare(
+            "UPDATE booking_days SET state = 'released' WHERE booking_id = ? AND EXISTS (SELECT 1 FROM bookings WHERE id = ? AND status = 'cancelled')",
+          )
+          .bind(bookingId, bookingId),
+      ]);
+      return (res!.meta.changes ?? 0) === 1;
+    },
+    async requestCancellation(bookingId: string, from: string, reason: string, now: Date): Promise<boolean> {
+      const iso = now.toISOString();
+      const res = await db
+        .prepare(
+          "UPDATE bookings SET status = 'cancellation_requested', status_before_cancel_request = ?, cancel_reason = ?, cancel_requested_at = ?, updated_at = ? WHERE id = ? AND status = ?",
+        )
+        .bind(from, reason, iso, iso, bookingId, from)
+        .run();
+      return (res.meta.changes ?? 0) === 1;
+    },
+    async firstDay(bookingId: string) {
+      return (
+        (
+          await db
+            .prepare("SELECT MIN(date) AS d FROM booking_days WHERE booking_id = ? AND state != 'released'")
+            .bind(bookingId)
+            .first<{ d: string | null }>()
+        )?.d ?? null
+      );
+    },
+    refundsOf: async (bookingId: string) =>
+      (
+        await db
+          .prepare(
+            'SELECT id, number, amount, status, method, refunded_at AS refundedAt FROM refunds WHERE booking_id = ? ORDER BY created_at, rowid',
+          )
+          .bind(bookingId)
+          .all<{
+            id: string;
+            number: string | null;
+            amount: number;
+            status: string;
+            method: string | null;
+            refundedAt: string | null;
+          }>()
+      ).results,
+    openReschedule: (bookingId: string) =>
+      db
+        .prepare(
+          "SELECT id, proposed_days AS days, created_at AS createdAt FROM reschedule_requests WHERE booking_id = ? AND status = 'open'",
+        )
+        .bind(bookingId)
+        .first<{ id: string; days: string; createdAt: string }>(),
+    /** One open request per booking: the conditional insert makes two at once safe. */
+    async insertReschedule(id: string, bookingId: string, days: unknown, note: string): Promise<boolean> {
+      const res = await db
+        .prepare(
+          `INSERT INTO reschedule_requests (id, booking_id, proposed_days, note, status)
+           SELECT ?1, ?2, ?3, ?4, 'open' WHERE NOT EXISTS (SELECT 1 FROM reschedule_requests WHERE booking_id = ?2 AND status = 'open')`,
+        )
+        .bind(id, bookingId, JSON.stringify(days), note)
+        .run();
+      return (res.meta.changes ?? 0) === 1;
     },
 
     /** The dates (of those asked) that cannot take another booking right now. */

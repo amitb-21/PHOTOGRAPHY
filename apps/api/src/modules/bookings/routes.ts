@@ -2,11 +2,15 @@ import { Hono, type Context } from 'hono';
 import {
   adjustmentBody,
   adminCreateBookingBody,
+  cancelApproveBody,
+  refundPaidBody,
   advanceBody,
+  cancelBody,
   cashPaymentBody,
   createBookingBody,
   quoteRequestBody,
   rejectPaymentBody,
+  rescheduleBody,
   submitPaymentBody,
 } from '@studio/shared';
 import type { AppEnv } from '../../env';
@@ -51,6 +55,25 @@ bookingsAdminRoutes.post('/bookings/:id/adjustments', async (c) =>
 bookingsAdminRoutes.put('/bookings/:id/advance', async (c) =>
   c.json(await admin(c).setAdvance(c.req.param('id'), await parseBody(c, advanceBody), c.get('adminId'))),
 );
+bookingsAdminRoutes.get('/cancellation-requests', async (c) => c.json(await admin(c).cancellationRequests()));
+bookingsAdminRoutes.post('/bookings/:id/cancel', async (c) => {
+  const body = await parseBody(c, cancelApproveBody);
+  return c.json(await admin(c).cancel(c.req.param('id'), body, c.get('adminId')));
+});
+bookingsAdminRoutes.post('/bookings/:id/cancel/decline', async (c) =>
+  c.json(await admin(c).declineCancellation(c.req.param('id'))),
+);
+bookingsAdminRoutes.get('/refunds', async (c) => c.json(await admin(c).refunds(c.req.query('status'))));
+bookingsAdminRoutes.post('/refunds/:id/paid', async (c) => {
+  const body = await parseBody(c, refundPaidBody);
+  return c.json(await admin(c).markRefunded(c.req.param('id'), body));
+});
+bookingsAdminRoutes.get('/reschedule-requests', async (c) =>
+  c.json(await admin(c).rescheduleRequests(c.req.query('status') ?? 'open')),
+);
+bookingsAdminRoutes.post('/reschedule-requests/:id/decline', async (c) =>
+  c.json(await admin(c).declineReschedule(c.req.param('id'))),
+);
 bookingsAdminRoutes.get('/quote-requests', async (c) =>
   c.json({ items: await admin(c).quoteRequests(c.req.query('status') || undefined) }),
 );
@@ -94,6 +117,23 @@ bookingsLiveRoutes.post('/quote-requests', async (c) => {
 bookingsLiveRoutes.get('/bookings/:code', async (c) =>
   c.json(await bookingsFromEnv(c.env, c.get('events')).view(c.req.param('code'), clientIp(c.req.raw))),
 );
+bookingsLiveRoutes.post('/bookings/:code/cancel', async (c) => {
+  const body = await parseBody(c, cancelBody);
+  return c.json(
+    await bookingsFromEnv(c.env, c.get('events')).cancel(c.req.param('code'), body, clientIp(c.req.raw)),
+  );
+});
+bookingsLiveRoutes.post('/bookings/:code/reschedule-requests', async (c) => {
+  const body = await parseBody(c, rescheduleBody);
+  return c.json(
+    await bookingsFromEnv(c.env, c.get('events')).requestReschedule(
+      c.req.param('code'),
+      body,
+      clientIp(c.req.raw),
+    ),
+    201,
+  );
+});
 bookingsLiveRoutes.post('/bookings/:code/payments', async (c) => {
   const body = await parseBody(c, submitPaymentBody);
   return c.json(

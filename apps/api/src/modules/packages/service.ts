@@ -318,6 +318,11 @@ export function createPackagesService({ repo, events, clock }: PackagesServiceDe
         advance: settings.advance,
       };
     },
+    /** The dates that can be booked right now (lead days and horizon), for checks made by other modules. */
+    async bookingWindow() {
+      const s = await repo.pricingSettings();
+      return bookingWindow(todayIST(clock.now()), s.minLeadDays, s.maxHorizonMonths);
+    },
     async availability(q: { package: string; from: string; to: string }) {
       const dates = q.from <= q.to ? dayRange(q.from, q.to) : [];
       if (!dates.length) throw invalid('from must not be after to');

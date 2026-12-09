@@ -47,3 +47,15 @@ export const adminCreateBookingBody = estimateBody.extend({
   notes: z.string().trim().max(500).default(''),
 });
 export type AdminCreateBookingBody = z.infer<typeof adminCreateBookingBody>;
+
+/** The owner approves a cancellation (or cancels directly). `refundAmount` defaults to the suggestion; 0 means no refund. */
+export const cancelApproveBody = z.object({
+  refundAmount: z.number().int().min(0).max(1_000_000_000_00).optional(),
+  reason: z.string().trim().max(300).default(''),
+});
+export const refundPaidBody = z.object({
+  method: z.enum(PAYMENT_METHODS),
+  utr: z.string().trim().max(40).default(''),
+  paidOn: z.string().refine(isDay, 'must be a real YYYY-MM-DD day'),
+  note: z.string().trim().max(200).default(''),
+});

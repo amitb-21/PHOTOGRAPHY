@@ -71,6 +71,15 @@ export type Detail = {
     receiptNumber: string | null;
     waitedMinutes: number | null;
   }[];
+  cancellation: { reason: string | null; requestedAt: string | null; suggestion: RefundSuggestion } | null;
+  refunds: {
+    id: string;
+    number: string | null;
+    amount: number;
+    status: 'pending' | 'refunded';
+    method: string | null;
+  }[];
+  reschedules: { id: string; note: string; status: string; days: { date: string; label: string }[] }[];
   changes: {
     id: string;
     kind: 'price' | 'advance';
@@ -80,6 +89,50 @@ export type Detail = {
     before: Record<string, unknown>;
     after: Record<string, unknown>;
   }[];
+};
+
+export type RefundSuggestion = {
+  days: number;
+  pct: number;
+  amount: number;
+  paid: number;
+  refundable: number;
+  firstEventDay: string | null;
+};
+export type RefundRow = {
+  id: string;
+  number: string | null;
+  suggestedAmount: number;
+  amount: number;
+  method: string | null;
+  utr: string | null;
+  status: 'pending' | 'refunded';
+  refundedAt: string | null;
+  bookingId: string;
+  code: string;
+  customerName: string;
+};
+export type CancelItem = {
+  id: string;
+  code: string;
+  customerName: string;
+  customerPhone: string;
+  cancelReason: string | null;
+  cancelRequestedAt: string | null;
+  firstDate: string | null;
+  suggestion: RefundSuggestion;
+};
+export type RescheduleItem = {
+  id: string;
+  note: string;
+  status: string;
+  createdAt: string;
+  bookingId: string;
+  code: string;
+  customerName: string;
+  customerPhone: string;
+  firstDate: string | null;
+  days: { date: string; label: string }[];
 };
 
 export type QuoteRequest = {
