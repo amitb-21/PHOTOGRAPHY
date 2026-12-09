@@ -1,0 +1,1 @@
+ALTER TABLE `date_blocks` ADD `max_bookings` integer;

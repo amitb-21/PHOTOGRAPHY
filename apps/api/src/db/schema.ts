@@ -1,4 +1,13 @@
-import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import {
+  check,
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
 
 /** Conventions (docs/DATA_MODEL.md): ids = nanoid text, timestamps = UTC ISO text, event days = 'YYYY-MM-DD' text, booleans = 0/1, money = integer paise. */
@@ -24,6 +33,16 @@ export const settings = sqliteTable('settings', {
   mapsUrl: text('maps_url').notNull().default(''),
   rebuildPending: integer('rebuild_pending').notNull().default(0),
   lastRebuildAt: text('last_rebuild_at'),
+  /** Phase 2. Booking window (SPEC §3). */
+  minLeadDays: integer('min_lead_days').notNull().default(7),
+  maxHorizonMonths: integer('max_horizon_months').notNull().default(18),
+  /** JSON [{ name, price }]; price is integer paise, or null for a zone the studio quotes by hand. */
+  travelZones: text('travel_zones').notNull().default('[]'),
+  /** +1 on any change that can alter a price (packages, add-ons, advance, travel zones, extra-hour and extra-day rates). */
+  priceVersion: integer('price_version').notNull().default(1),
+  /** 'percent' (advanceValue = whole percent) or 'fixed' (advanceValue = paise). Default 25 percent. */
+  advanceMode: text('advance_mode').notNull().default('percent'),
+  advanceValue: integer('advance_value').notNull().default(25),
 });
 
 export const adminUsers = sqliteTable('admin_users', {
@@ -162,3 +181,166 @@ export const testimonials = sqliteTable('testimonials', {
   sortOrder: integer('sort_order').notNull().default(0),
   visible: integer('visible').notNull().default(1),
 });
+
+// ---------------------------------------------------------------- Phase 2: tiers, teams, packages, add-ons, blocks
+
+/** A team tier (e.g. Premium, Standard). Capacity per date = active teams in the tier. */
+export const tiers = sqliteTable('tiers', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+
+/** Teams are deactivated, never deleted: old bookings may point at them. */
+export const teams = sqliteTable(
+  'teams',
+  {
+    id: text('id').primaryKey(),
+    tierId: text('tier_id')
+      .notNull()
+      .references(() => tiers.id, { onDelete: 'restrict' }),
+    name: text('name').notNull(),
+    active: integer('active').notNull().default(1),
+  },
+  (t) => [index('teams_tier_idx').on(t.tierId, t.active)],
+);
+
+/** Money columns are integer paise. The base price covers the first event day and includedHours on it. */
+export const packages = sqliteTable(
+  'packages',
+  {
+    id: text('id').primaryKey(),
+    categoryId: text('category_id')
+      .notNull()
+      .references(() => categories.id, { onDelete: 'restrict' }),
+    tierId: text('tier_id')
+      .notNull()
+      .references(() => tiers.id, { onDelete: 'restrict' }),
+    name: text('name').notNull(),
+    basePrice: integer('base_price').notNull(),
+    /** Price of each further event day (same included hours). */
+    extraDayPrice: integer('extra_day_price').notNull().default(0),
+    /** Price of each hour beyond includedHours, per event day. */
+    extraHourPrice: integer('extra_hour_price').notNull().default(0),
+    includedHours: integer('included_hours').notNull(),
+    inclusions: text('inclusions').notNull().default('[]'), // JSON string[]
+    advanceModeOverride: text('advance_mode_override'),
+    advanceValueOverride: integer('advance_value_override'),
+    visible: integer('visible').notNull().default(1),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [index('packages_category_idx').on(t.categoryId, t.visible, t.sortOrder)],
+);
+
+/** pricingType: flat | per_hour | per_unit | per_day (see packages/shared/src/pricing.ts). */
+export const addons = sqliteTable('addons', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  pricingType: text('pricing_type').notNull(),
+  unitPrice: integer('unit_price').notNull(),
+  visible: integer('visible').notNull().default(1),
+  sortOrder: integer('sort_order').notNull().default(0),
+});
+
+/** Which packages offer an add-on. An add-on with no rows here is offered with every package. */
+export const packageAddons = sqliteTable(
+  'package_addons',
+  {
+    packageId: text('package_id')
+      .notNull()
+      .references(() => packages.id, { onDelete: 'cascade' }),
+    addonId: text('addon_id')
+      .notNull()
+      .references(() => addons.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.packageId, t.addonId] })],
+);
+
+/** The owner closes a tier on a date (holiday, own event), or lowers how many bookings it takes that day. */
+export const dateBlocks = sqliteTable(
+  'date_blocks',
+  {
+    id: text('id').primaryKey(),
+    tierId: text('tier_id')
+      .notNull()
+      .references(() => tiers.id, { onDelete: 'cascade' }),
+    date: text('date').notNull(), // YYYY-MM-DD (IST)
+    reason: text('reason').notNull().default(''),
+    /** null = the tier is closed that day. A number = at most this many bookings that day (never above the active teams). */
+    maxBookings: integer('max_bookings'),
+  },
+  (t) => [uniqueIndex('date_blocks_unique').on(t.tierId, t.date)],
+);
+
+// ---------------------------------------------------------------- Phase 2: tables that capacity reads (Phase 3 writes them)
+
+export const customers = sqliteTable('customers', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  phone: text('phone').notNull(),
+  email: text('email').notNull(),
+  createdAt: createdAt(),
+});
+
+export const bookings = sqliteTable(
+  'bookings',
+  {
+    id: text('id').primaryKey(),
+    code: text('code').notNull().unique(),
+    customerId: text('customer_id')
+      .notNull()
+      .references(() => customers.id, { onDelete: 'restrict' }),
+    packageId: text('package_id')
+      .notNull()
+      .references(() => packages.id, { onDelete: 'restrict' }),
+    packagePrice: integer('package_price').notNull(), // frozen at creation
+    priceVersion: integer('price_version').notNull(),
+    status: text('status').notNull().default('pending_payment'),
+    estimateTotal: integer('estimate_total').notNull(),
+    finalTotal: integer('final_total'),
+    advanceDue: integer('advance_due').notNull(),
+    paymentMethod: text('payment_method'),
+    holdExpiresAt: text('hold_expires_at'),
+    refundPolicySnapshot: text('refund_policy_snapshot'),
+    statusBeforeCancelRequest: text('status_before_cancel_request'),
+    cancelReason: text('cancel_reason'),
+    cancelRequestedAt: text('cancel_requested_at'),
+    cancelledAt: text('cancelled_at'),
+    notes: text('notes'),
+    createdAt: createdAt(),
+    updatedAt: text('updated_at')
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (t) => [index('bookings_status_hold_idx').on(t.status, t.holdExpiresAt)],
+);
+
+/** One row per distinct date per booking = one team slot (DATA_MODEL.md). */
+export const bookingDays = sqliteTable(
+  'booking_days',
+  {
+    id: text('id').primaryKey(),
+    bookingId: text('booking_id')
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    date: text('date').notNull(),
+    eventLabels: text('event_labels').notNull().default('[]'),
+    hours: integer('hours').notNull(),
+    tierId: text('tier_id')
+      .notNull()
+      .references(() => tiers.id, { onDelete: 'restrict' }),
+    teamId: text('team_id').references(() => teams.id, { onDelete: 'set null' }),
+    state: text('state').notNull().default('held'), // held | confirmed | released
+  },
+  (t) => [
+    uniqueIndex('booking_days_booking_date').on(t.bookingId, t.date),
+    index('booking_days_slot_idx').on(t.date, t.tierId, t.state),
+  ],
+);
+
+/** Atomic capacity check (DATA_MODEL.md): a batch inserts 0 here when a date is over capacity, the CHECK fails, the batch rolls back. */
+export const capacityGuard = sqliteTable('capacity_guard', { ok: integer('ok').notNull() }, () => [
+  check('capacity_guard_ok', sql`ok = 1`),
+]);

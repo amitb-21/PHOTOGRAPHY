@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { Env } from './env';
 import { auth } from './routes/auth';
 import { dev } from './routes/dev';
+import { live } from './routes/live';
 import { adminApi } from './routes/admin';
 import { publicApi } from './routes/public';
 import { originCheck } from './lib/session';
@@ -12,6 +13,7 @@ export function createApp() {
   app.get('/api/health', (c) => c.json({ ok: true }));
 
   app.route('/api/public', publicApi);
+  app.route('/api', live);
 
   // Admin responses are never cached anywhere (registered first so even early 401/403 answers get it).
   app.use('/api/admin/*', async (c, next) => {

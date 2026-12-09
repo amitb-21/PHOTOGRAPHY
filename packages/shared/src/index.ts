@@ -5,3 +5,7 @@ export * from './schemas';
 export * from './public';
 export * from './contact';
 export * from './video';
+export * from './window';
+export * from './capacity';
+export * from './pricing';
+export * from './catalog';

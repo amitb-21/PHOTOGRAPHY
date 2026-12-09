@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import type { Env } from '../env';
+import { loadPricingSettings, visiblePackages } from '../lib/catalog';
 import { coverFrom, mediaBase, publicPhoto } from '../lib/media';
 
 /** Read-only content for the static build and for client fetches. Published/visible rows only; never admin fields. */
@@ -155,4 +156,37 @@ publicApi.get('/videos', async (c) => {
       ORDER BY v.sort_order, v.rowid`,
   ).all();
   return c.json({ videos: results });
+});
+
+// Packages for the static /packages page. The page replaces its prices from /api/prices after load.
+publicApi.get('/packages', async (c) => {
+  const [settings, packages] = await Promise.all([loadPricingSettings(c.env), visiblePackages(c.env)]);
+  const { results: addons } = await c.env.DB.prepare(
+    `SELECT id, name, description, pricing_type AS pricingType, unit_price AS unitPrice FROM addons
+      WHERE visible = 1 ORDER BY sort_order, rowid`,
+  ).all<{ id: string }>();
+  const { results: links } = await c.env.DB.prepare(
+    'SELECT addon_id AS addonId, package_id AS packageId FROM package_addons',
+  ).all<{ addonId: string; packageId: string }>();
+  const linked = new Map<string, Set<string>>();
+  for (const l of links) linked.set(l.addonId, (linked.get(l.addonId) ?? new Set()).add(l.packageId));
+  return c.json({
+    packages: packages.map((p) => ({
+      id: p.id,
+      name: p.name,
+      category: { slug: p.categorySlug, name: p.categoryName },
+      basePrice: p.basePrice,
+      extraDayPrice: p.extraDayPrice,
+      extraHourPrice: p.extraHourPrice,
+      includedHours: p.includedHours,
+      inclusions: p.inclusions,
+      addonIds: addons.filter((a) => !linked.has(a.id) || linked.get(a.id)!.has(p.id)).map((a) => a.id),
+    })),
+    addons,
+    travelZones: settings.travelZones,
+    advance: settings.advance,
+    minLeadDays: settings.minLeadDays,
+    maxHorizonMonths: settings.maxHorizonMonths,
+    priceVersion: settings.priceVersion,
+  });
 });

@@ -3,7 +3,7 @@ import type { Env } from '../env';
 /** Next sort_order = max + 1 within an optional scope. Table and column names are code constants, never user input. */
 export async function nextSort(
   env: Env,
-  table: 'categories' | 'stories' | 'photos' | 'videos' | 'testimonials',
+  table: 'categories' | 'stories' | 'photos' | 'videos' | 'testimonials' | 'tiers' | 'packages' | 'addons',
   where = '1=1',
   ...binds: unknown[]
 ) {
