@@ -167,6 +167,21 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | 8 | `pages/design-options/*` no longer animate | They bind but have no `data-effect`; they are on the removal list |
 | 9 | Known lint warning | `IntroCover.astro` unused eslint-disable; fix in Phase 5 |
 
+## Phase 3 decisions (2026-12-09)
+
+| # | Decision | Detail |
+|---|---|---|
+| 1 | Reschedule | Customer request in Phase 3 (stored, owner emailed); the admin's atomic move is Phase 4 |
+| 2 | Billing adjustments (#13) | Percent or fixed discount, reason required, never below what is already paid, GST on the discounted total. Quote and adjusted total are both kept; every change is logged in `booking_changes` |
+| 3 | GST (#4) | Both modes built; receipt mode by default (no GSTIN → "Payment receipt", GSTIN → "Tax invoice") |
+| 4 | Limits | At most 2 unpaid bookings per phone and 2 per IP, whichever is hit first. The IP is stored only as a hash. Admin-created bookings are exempt |
+| 5 | Balance payments | From the booking page through the same UTR form, amount fixed by the server; sending a balance link is Phase 4 |
+| 6 | QR code | Small, MIT-licensed, browser-only library, lazy-loaded on the payment step only |
+| 7 | Turnstile | Built against Cloudflare's published test keys; real keys are listed in NEEDS_OWNER_ACCOUNT.md. No Cloudflare account is created |
+| 8 | Booking code | Prefix from settings + 8 characters from an unambiguous alphabet (no 0/O/1/I/L), e.g. `AS-7K3M9QX2`. `GET /api/bookings/:code` is rate-limited; the public page shows only the last 4 digits of the phone |
+| 9 | Custom advance per booking (owner, A) | The settings advance stays the default. The owner can override it on any one booking (percent or fixed), logged with who, when and why; never below what is already paid, never above the total; the customer's page shows it at once; an event emails the customer |
+| 10 | Custom / on-request bookings (owner, B) | "Request a custom quote" on /book makes a quote request: no hold, no payment, owner emailed. The owner creates a booking from it (or from scratch) with a custom total and advance, through the same capacity guard, with a hold of the hours set in settings (`hold_hours.admin`, default 48). The customer gets the booking link by email; the admin gets a WhatsApp share link. Admin-created bookings skip Turnstile and the 2-unpaid limit, but not the guard or the state machine |
+
 ## Open (ask the user before building the affected part)
 
 | # | Question | Default if unanswered | Blocks |

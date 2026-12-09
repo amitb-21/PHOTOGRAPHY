@@ -54,26 +54,21 @@ Motion
 
 ## Phase 3 — Booking and payments
 
-Backend
-- [ ] Migrations: customers, bookings, booking_days, booking_addons, payments, receipts
-- [ ] `POST /api/bookings` with atomic capacity + holds; concurrency test
-- [ ] Screenshot upload through the Worker (`PUT /api/bookings/:code/screenshot`, ≤ 5 MB) with a **mandatory magic-byte check** (JPEG `FF D8 FF`, PNG `89 50 4E 47 0D 0A 1A 0A`, WebP `RIFF....WEBP`) done on the first bytes while streaming; anything else → 415; the R2 content type is **set by the server from the detected type** (never the client header); served with `X-Content-Type-Options: nosniff`; test: wrong bytes with an image header are rejected. UTR submission
-- [ ] Admin verify/reject; cash entry; receipt numbering (atomic); GST calc
-- [ ] Hourly cron to expire holds
-- [ ] Turnstile on public POSTs; WAF rate rule; Workers Rate Limiting binding per endpoint; max active holds per phone/IP
-- [ ] Cancellation requests (customer), admin approve/decline/direct cancel, slot release, refund records + refund note PDF; refund policy tiers in settings (pure `refund.ts` with tests)
-- [ ] Advance: percent or fixed, per-package override
-- [ ] **Billing adjustments (owner request 2026-12-09):** at billing the owner can change the price of a booking by hand: add a discount and make custom changes (extra charges, a different total). Each adjustment is stored on the booking with who made it, when and a reason; the customer's quote and the adjusted total are both kept; receipts show the discount. Pure function in `booking-core` with tests. Open points in DECISIONS.md #13
+Plan approved 2026-12-09 (with the owner's changes A and B). Built in steps; every step ends with unit tests, desktop Chromium e2e (1 worker), lint, `map:check`, PROJECT_MAP.md, a commit and a push to `phase-3`.
 
-Front end
-- [ ] `/book` flow: package → days → add-ons → details → payment method → instructions (UPI link/QR, bank details with copy)
-- [ ] `/booking/?c=<code>`: status, UTR form (amount fixed by server), receipts, pay balance, cancel
-- [ ] Receipt PDF in browser (pdf-lib)
+- [ ] **3.1 Foundations.** Migration `0007`: settings columns (UPI, bank, enabled methods, hold hours, refund tiers, receipt/refund/booking prefixes and counters, GST), booking columns (source, quote link, advance snapshot, lines snapshot, IP hash), tables `booking_addons`, `payments`, `receipts`, `refunds`, `reschedule_requests`, `quote_requests`, `booking_changes` (audit log). Pure, tested code in `booking-core`: refund suggestion and tier validation, advance override rules (**A**), FY receipt numbering, GST, derived payment status, billing adjustments, booking code and phone masking.
+- [ ] **3.2 Settings.** API + admin screen "Payments & bookings": UPI / bank / cash on or off, UPI ID and name, bank details, default advance (mode + value, default 25%), hold hours, refund tiers, booking window, receipt prefix, GST. Public site endpoint exposes only what the public may see. Placeholder UPI and bank details in seed data only.
+- [ ] **3.3 Creating bookings** (module `bookings`). `POST /api/bookings`: price version + `expectedTotal` → `409 price_changed`; prices, advance, hold hours and refund tiers frozen; capacity guard in one D1 batch (`409 slot_taken`, nothing written); expired holds never count; Turnstile port, rate limits, at most 2 unpaid bookings per phone and per IP; server-side state machine; hourly hold-expiry cron. Booking codes: 8 characters from an unambiguous alphabet with the prefix from settings (e.g. `AS-7K3M9QX2`). **B:** `POST /api/quote-requests` (public, Turnstile, rate limit): a custom quote request that holds no capacity, takes no payment, emails the owner.
+- [ ] **3.4 Customer payments.** `GET /api/bookings/:code` (rate-limited, phone masked to the last 4 digits), screenshot upload with the mandatory magic-byte check, UTR submission with the amount fixed by the server, payment instructions (UPI link + QR, bank details).
+- [ ] **3.5 Admin side.** Bookings list and detail, verification queue, verify / reject / cash entry, atomic receipt numbering, billing adjustments (discount, extra charge, total override, reason required, logged). **A:** custom advance on any one booking (percent or fixed), stored with who, when and why in `booking_changes`; never below what is already paid, never above the total; the new amount shows on the customer's page at once; fires an event (email to the customer). **B:** quote requests list; create a booking from a request or from scratch (phone enquiry) with a custom total and custom advance, through the same guard batch (`409 slot_taken`), holding the date for the hold hours in settings; the customer gets the `/booking/?c=<code>` link by email, the admin gets a WhatsApp share button (a plain `wa.me` link). Admin-created bookings skip Turnstile and the 2-unpaid limit but not the guard or the state machine.
+- [ ] **3.6 Cancellation, refunds, reschedule requests.** Customer cancel request (immediate from `pending_payment`, otherwise `cancellation_requested` with the suggested refund from the booking's frozen tiers); admin approve / change amount / decline / direct cancel; days released at once; refund record, "refunded" with UTR, refund-note number. Reschedule: customer request stored and owner emailed; the admin's atomic move is Phase 4.
+- [ ] **3.7 Emails** through the Mailer port (console mailer in dev and tests, Resend in Phase 5): customer and owner mails from SPEC §9, triggered by events; a failing mail never fails the request.
+- [ ] **3.8 Front end.** `/book` (package → days → add-ons → details → payment method → instructions; `price_changed` and `slot_taken` handled; **B:** "Request a custom quote": event type, dates, location, notes, contact), `/booking/?c=<code>` (status, UTR form, balance, cancel, receipts), receipt and refund-note PDFs in the browser (pdf-lib), UPI QR lazy-loaded on the payment step only, petals on confirmation.
+- [ ] **3.9 Done-when e2e, audits** (a11y, perf, UX), docs and status.
 
-Motion
-- [ ] Petals on confirmation
+Also in this phase: per-package advance override (`advance_mode_override`), balance payments from the booking page through the same UTR form (the amount is fixed by the server). Sending a balance link is Phase 4.
 
-**Done when:** a booking goes request → UTR submitted → owner verifies → receipt downloads, with no manual workarounds; expired holds release.
+**Done when:** a booking goes request → UTR submitted → owner verifies → receipt downloads, with no manual workarounds; expired holds release; a custom-quote request becomes a held booking that the customer pays through the same flow.
 
 ## Phase 4 — Dashboard
 
