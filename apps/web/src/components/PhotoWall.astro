@@ -3,7 +3,7 @@
 // every story is listed properly below.
 import type { PublicPhoto } from '@studio/shared';
 import { rowsOf } from '../lib/wall';
-import Pic from './Pic.astro';
+import Pic from '@studio/ui/Pic.astro';
 
 const { photos, title } = Astro.props as { photos: PublicPhoto[]; title: string };
 // a dozen pictures are enough to fill the wall, and each one is a download

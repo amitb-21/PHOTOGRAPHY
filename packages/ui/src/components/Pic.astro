@@ -2,7 +2,7 @@
 // A photo. By default it keeps its own shape (never cropped). With `cover` it fills a slot of a fixed
 // shape and the focal point decides what stays in view. width and height are always set (no layout shift).
 import type { PublicPhoto } from '@studio/shared';
-import { objectPosition } from '@studio/media';
+import { picFrame, picImageStyle, picLoading } from '../pic';
 
 interface Props {
   photo: PublicPhoto;
@@ -28,10 +28,10 @@ const {
   style,
   ...rest
 } = Astro.props;
-const frame = [ratio && `aspect-ratio:${ratio}`, style].filter(Boolean).join(';');
+const { loading, fetchpriority } = picLoading(eager, priority);
 ---
 
-<figure {...rest} class:list={['pic', { cover }, cls]} style={frame || undefined}>
+<figure {...rest} class:list={['pic', { cover }, cls]} style={picFrame(ratio, style)}>
   <img
     src={photo.src}
     srcset={photo.srcset}
@@ -39,9 +39,9 @@ const frame = [ratio && `aspect-ratio:${ratio}`, style].filter(Boolean).join(';'
     width={photo.width}
     height={photo.height}
     alt={alt ?? photo.alt}
-    loading={eager || priority ? 'eager' : 'lazy'}
-    fetchpriority={priority ? 'high' : undefined}
+    loading={loading}
+    fetchpriority={fetchpriority}
     decoding="async"
-    style={cover ? `object-position:${objectPosition(photo.focalX, photo.focalY)}` : undefined}
+    style={picImageStyle(cover, photo.focalX, photo.focalY)}
   />
 </figure>

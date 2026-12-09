@@ -29,6 +29,7 @@ F["worker.ts"]
 end
 end
 G["shared"]
+H["ui"]
 end
 3-->B
 3-->G
@@ -49,6 +50,7 @@ C-->G
 D-->A
 D-->G
 F-->D
+H-->B
 
 style 8 fill:lime,color:black
 style 9 fill:lime,color:black

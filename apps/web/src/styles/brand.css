@@ -1,0 +1,22 @@
+/* The studio's brand: colours (and, in fonts-v2.css, typefaces). This is the one place to restyle the site;
+   the components and base styles in @studio/ui only read these names. Light and dark come from light-dark(). */
+:root {
+  --bg: light-dark(#f5f3ee, #0b1020);
+  --tint: light-dark(#efe6d4, #121933);
+  --ink: light-dark(#141b2d, #ece7dd);
+  --muted: light-dark(#5f6573, #9097a8);
+  --accent: light-dark(#1f2d4d, #d4bc8a);
+  --on-accent: light-dark(#f5f3ee, #0b1020);
+  --rule: light-dark(rgb(20 27 45 / 0.15), rgb(236 231 221 / 0.16));
+  /* fixed in both themes: bands, prints and details */
+  --cream: #f5f3ee;
+  --paper: #fbfaf6;
+  --navy: #1f2d4d;
+  --midnight: #0b1020;
+  --ivory: #ece7dd;
+  --muted-d: #9097a8;
+  --champagne: #c2a878;
+  --champagne-d: #d4bc8a;
+  --marigold: #e8a33d;
+  --lightbox: #0a0a0b;
+}

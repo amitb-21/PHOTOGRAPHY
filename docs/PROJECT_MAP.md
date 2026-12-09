@@ -17,10 +17,11 @@ Modules hold no studio-specific names, colours or copy; those live in one site c
 | Module | Folder | Imports | Imported by |
 |---|---|---|---|
 | `pkg-booking-core` | `packages/booking-core/` | none | `api-packages`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
-| `pkg-media` | `packages/media/` | `pkg-shared` | `web-admin`, `web-lib` |
+| `pkg-media` | `packages/media/` | `pkg-shared` | `pkg-ui`, `web-admin`, `web-lib` |
 | `pkg-motion` | `packages/motion/` | none | `web-motion`, `web-scripts` |
 | `pkg-payments` | `packages/payments/` | none | none |
 | `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-media`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-estimator`, `web-lib` |
+| `pkg-ui` | `packages/ui/` | `pkg-media` | none |
 | `api-auth` | `apps/api/src/modules/auth/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts` |
 | `api-events` | `apps/api/src/modules/events/` | none | `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/env.ts` |
 | `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
@@ -178,6 +179,20 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `packages/motion/README.md` | Purpose, public API, options, how to copy |
 | `packages/motion/package.json`, `packages/motion/tsconfig.json` | Package manifest and TypeScript settings |
 
+### Design base: `packages/ui/src` (module, see its README.md)
+
+| File | Purpose |
+|---|---|
+| `packages/ui/src/index.ts` | Public entry point: the helpers behind `Pic` |
+| `packages/ui/src/pic.ts` | Photo frame, crop and loading rules |
+| `packages/ui/src/pic.test.ts` | Unit tests |
+| `packages/ui/src/tokens.css` | Type scale, spacing, light/dark switching |
+| `packages/ui/src/base.css` | Reset, accessibility helpers, photo frame |
+| `packages/ui/src/components/Pic.astro` | A photo with srcset, fixed size and focal-point crop |
+| `packages/ui/src/components/Icons.astro` | WhatsApp and phone icons |
+| `packages/ui/README.md` | Purpose, public API, what the app must provide, how to copy |
+| `packages/ui/package.json`, `packages/ui/tsconfig.json` | Package manifest and TypeScript settings |
+
 ### Payment methods: `packages/payments/src` (module, see its README.md)
 
 | File | Purpose |
@@ -331,11 +346,9 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/components/Film.astro` | Click-to-load film |
 | `apps/web/src/components/Footer.astro` | Footer |
 | `apps/web/src/components/Header.astro` | Header and navigation |
-| `apps/web/src/components/Icons.astro` | Icons |
 | `apps/web/src/components/IntroCover.astro` | Covers first paint for the intro |
 | `apps/web/src/components/Lightbox.astro` | Full-screen photo viewer markup |
 | `apps/web/src/components/PhotoWall.astro` | Portfolio opening wall |
-| `apps/web/src/components/Pic.astro` | A photo with srcset and focal crop |
 | `apps/web/src/components/Reels.astro` | Films opening strips |
 | `apps/web/src/components/StoryCard.astro` | Story card |
 | `apps/web/src/components/ViewSwitch.astro` | Portfolio / films switch |
@@ -343,7 +356,8 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/data/booking-demo.ts` | Demo booking numbers |
 | `apps/web/src/data/photos.ts` | Placeholder artwork list |
 | `apps/web/src/styles/global.css` | Base styles and tokens |
-| `apps/web/src/styles/site.css` | Public site styles |
+| `apps/web/src/styles/site.css` | Public site styles (imports the ui tokens and base, then brand.css) |
+| `apps/web/src/styles/brand.css` | The studio's colours: the one place to restyle the site |
 | `apps/web/src/styles/lightbox.css` | Viewer styles |
 | `apps/web/src/styles/fonts-v2.css` | Self-hosted fonts |
 | `apps/web/src/lib/api.ts` | Build-time API client |
