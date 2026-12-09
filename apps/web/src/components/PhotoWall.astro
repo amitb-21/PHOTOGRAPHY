@@ -15,7 +15,15 @@ const columns = rowsOf(photos.slice(0, 12), 5, 4);
     {columns.map((column, c) => (
       <div class="column" data-wall-column>
         {column.map((p, i) => (
-          <Pic photo={p} alt="" cover ratio="3 / 4" sizes="22vw" eager={(c === 1 || c === 2) && i === 1} />
+          <Pic
+            photo={p}
+            alt=""
+            cover
+            ratio="3 / 4"
+            sizes="(max-width: 599px) 34vw, 22vw"
+            priority={(c === 1 || c === 2) && i === 1}
+            eager={c < 4 && i < 3}
+          />
         ))}
       </div>
     ))}

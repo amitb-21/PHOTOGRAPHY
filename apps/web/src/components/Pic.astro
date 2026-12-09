@@ -10,11 +10,24 @@ interface Props {
   ratio?: string;
   sizes?: string;
   eager?: boolean;
+  /** the picture that is likely the biggest on first view */
+  priority?: boolean;
   alt?: string;
   class?: string;
   style?: string;
 }
-const { photo, cover, ratio, sizes = '100vw', eager, alt, class: cls, style, ...rest } = Astro.props;
+const {
+  photo,
+  cover,
+  ratio,
+  sizes = '100vw',
+  eager,
+  priority,
+  alt,
+  class: cls,
+  style,
+  ...rest
+} = Astro.props;
 const frame = [ratio && `aspect-ratio:${ratio}`, style].filter(Boolean).join(';');
 ---
 
@@ -26,7 +39,8 @@ const frame = [ratio && `aspect-ratio:${ratio}`, style].filter(Boolean).join(';'
     width={photo.width}
     height={photo.height}
     alt={alt ?? photo.alt}
-    loading={eager ? 'eager' : 'lazy'}
+    loading={eager || priority ? 'eager' : 'lazy'}
+    fetchpriority={priority ? 'high' : undefined}
     decoding="async"
     style={cover ? `object-position:${objectPosition(photo.focalX, photo.focalY)}` : undefined}
   />

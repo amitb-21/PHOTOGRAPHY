@@ -9,7 +9,7 @@ import { setScrollWeight } from './scroll';
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
 // small screens get a lighter focus pull: a heavy blur costs them noticeably more
-const SOFT = phoneMQ.matches ? 'blur(8px) brightness(1.2)' : 'blur(22px) brightness(1.3)';
+const SOFT = phoneMQ.matches ? 'blur(4px) brightness(1.15)' : 'blur(22px) brightness(1.3)';
 const SHARP = 'blur(0px) brightness(1)';
 
 /** E3: a photo arrives huge, soft and tilted, then settles and focuses. */

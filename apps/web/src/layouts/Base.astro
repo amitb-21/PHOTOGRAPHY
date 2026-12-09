@@ -46,6 +46,7 @@ const desc = description || site.tagline;
         href={preload.src}
         imagesrcset={preload.srcset}
         imagesizes={preload.sizes}
+        fetchpriority="high"
       />
     )}
     <!-- Theme before first paint. Only sets an attribute, never hides content. -->
