@@ -62,9 +62,7 @@
       "indexes": {
         "admin_users_email_unique": {
           "name": "admin_users_email_unique",
-          "columns": [
-            "email"
-          ],
+          "columns": ["email"],
           "isUnique": true
         }
       },
@@ -117,9 +115,7 @@
       "indexes": {
         "categories_slug_unique": {
           "name": "categories_slug_unique",
-          "columns": [
-            "slug"
-          ],
+          "columns": ["slug"],
           "isUnique": true
         }
       },
@@ -156,10 +152,7 @@
       "indexes": {
         "login_failures_subject_idx": {
           "name": "login_failures_subject_idx",
-          "columns": [
-            "subject",
-            "at"
-          ],
+          "columns": ["subject", "at"],
           "isUnique": false
         }
       },
@@ -218,9 +211,7 @@
       "indexes": {
         "reset_token_hash_idx": {
           "name": "reset_token_hash_idx",
-          "columns": [
-            "token_hash"
-          ],
+          "columns": ["token_hash"],
           "isUnique": true
         }
       },
@@ -229,12 +220,8 @@
           "name": "password_reset_tokens_admin_id_admin_users_id_fk",
           "tableFrom": "password_reset_tokens",
           "tableTo": "admin_users",
-          "columnsFrom": [
-            "admin_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["admin_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -340,18 +327,12 @@
       "indexes": {
         "photos_story_idx": {
           "name": "photos_story_idx",
-          "columns": [
-            "story_id",
-            "sort_order"
-          ],
+          "columns": ["story_id", "sort_order"],
           "isUnique": false
         },
         "photos_status_idx": {
           "name": "photos_status_idx",
-          "columns": [
-            "status",
-            "created_at"
-          ],
+          "columns": ["status", "created_at"],
           "isUnique": false
         }
       },
@@ -360,12 +341,8 @@
           "name": "photos_story_id_stories_id_fk",
           "tableFrom": "photos",
           "tableTo": "stories",
-          "columnsFrom": [
-            "story_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["story_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -410,16 +387,12 @@
       "indexes": {
         "sessions_expires_idx": {
           "name": "sessions_expires_idx",
-          "columns": [
-            "expires_at"
-          ],
+          "columns": ["expires_at"],
           "isUnique": false
         },
         "sessions_admin_idx": {
           "name": "sessions_admin_idx",
-          "columns": [
-            "admin_id"
-          ],
+          "columns": ["admin_id"],
           "isUnique": false
         }
       },
@@ -428,12 +401,8 @@
           "name": "sessions_admin_id_admin_users_id_fk",
           "tableFrom": "sessions",
           "tableTo": "admin_users",
-          "columnsFrom": [
-            "admin_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["admin_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -664,27 +633,17 @@
       "indexes": {
         "stories_slug_unique": {
           "name": "stories_slug_unique",
-          "columns": [
-            "slug"
-          ],
+          "columns": ["slug"],
           "isUnique": true
         },
         "stories_category_idx": {
           "name": "stories_category_idx",
-          "columns": [
-            "category_id",
-            "published",
-            "sort_order"
-          ],
+          "columns": ["category_id", "published", "sort_order"],
           "isUnique": false
         },
         "stories_featured_idx": {
           "name": "stories_featured_idx",
-          "columns": [
-            "featured",
-            "published",
-            "sort_order"
-          ],
+          "columns": ["featured", "published", "sort_order"],
           "isUnique": false
         }
       },
@@ -693,12 +652,8 @@
           "name": "stories_category_id_categories_id_fk",
           "tableFrom": "stories",
           "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -818,9 +773,7 @@
       "indexes": {
         "videos_order_idx": {
           "name": "videos_order_idx",
-          "columns": [
-            "sort_order"
-          ],
+          "columns": ["sort_order"],
           "isUnique": false
         }
       },
@@ -829,12 +782,8 @@
           "name": "videos_story_id_stories_id_fk",
           "tableFrom": "videos",
           "tableTo": "stories",
-          "columnsFrom": [
-            "story_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["story_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -842,12 +791,8 @@
           "name": "videos_category_id_categories_id_fk",
           "tableFrom": "videos",
           "tableTo": "categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["category_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }

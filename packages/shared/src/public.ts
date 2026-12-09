@@ -35,6 +35,8 @@ export const publicCategorySchema = z.object({
   name: z.string(),
   slug: z.string(),
   storyCount: z.number().int(),
+  /** The owner's chosen photo for the category, or null. */
+  cover: publicPhotoSchema.nullable(),
 });
 
 export const publicStorySchema = z.object({

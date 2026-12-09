@@ -11,7 +11,7 @@ Conventions: `id` = text (ULID/nanoid) unless noted. Money = integer **paise**. 
 | `sessions` | id (sha256 of the cookie token), admin_id, expires_at, created_at | Cookie session; the token itself is never stored |
 | `password_reset_tokens` | admin_id, token_hash (unique), expires_at (30 min), used_at | Single use |
 | `login_failures` | subject (`ip:` / `email:`), at | Failed logins only; cleared on success; hourly cron deletes rows older than 1 h |
-| `categories` | name, slug (unique), sort_order, visible | Event types |
+| `categories` | name, slug (unique), sort_order, visible, cover_photo_id (nullable, no FK; cleared in code when the photo is deleted) | Event types |
 | `stories` | category_id, title, slug (unique), venue, event_date, description, cover_photo_id, sort_order, published, featured, created_at, updated_at | One page per event |
 | `photos` | story_id (nullable), r2_key_base, width, height, alt, sort_order, status (`pending`/`ready`), focal_x, focal_y, chapter (nullable), created_at | `id` = the upload `photoBase` (nanoid). Sizes stored as `<base>-640.webp`, `-1280`, `-2048`. `pending` = slot issued, uploads allowed (width/height are 0 until complete); `ready` = registered, uploads refused. Pending rows older than 24 h are deleted by the hourly cron with their R2 objects. Public and admin lists show `ready` only. `focal_x`/`focal_y` (0–1, default 0.5 / 0.35) say what stays in view when a fixed-shape slot crops. `chapter` is `haldi`, `mehendi`, `sangeet`, `pheras`, `reception` or null (checked by the API schema) |
 | `videos` | story_id or category_id, provider (youtube/vimeo), url, title, sort_order | |

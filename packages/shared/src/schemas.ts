@@ -50,6 +50,8 @@ export const categoryInput = z.object({
     .max(80)
     .optional(),
   visible: z.boolean().default(true),
+  /** undefined leaves the cover as it is; null removes it. */
+  coverPhotoId: id.nullish(),
 });
 export const storyInput = z.object({
   categoryId: id,

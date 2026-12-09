@@ -104,6 +104,8 @@ export const categories = sqliteTable('categories', {
   slug: text('slug').notNull().unique(),
   sortOrder: integer('sort_order').notNull().default(0),
   visible: integer('visible').notNull().default(1),
+  /** A photo of one of this category's stories. No FK (photos reference stories); cleared in code when the photo is deleted. */
+  coverPhotoId: text('cover_photo_id'),
 });
 
 export const stories = sqliteTable(

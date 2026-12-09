@@ -34,7 +34,7 @@ export { freeSlug };
 // ---------------------------------------------------------------- categories
 content.get('/categories', async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT c.id, c.name, c.slug, c.sort_order AS sortOrder, c.visible,
+    `SELECT c.id, c.name, c.slug, c.sort_order AS sortOrder, c.visible, c.cover_photo_id AS coverPhotoId,
             (SELECT COUNT(*) FROM stories s WHERE s.category_id = c.id) AS storyCount
        FROM categories c ORDER BY c.sort_order, c.name`,
   ).all<{ visible: number }>();
@@ -73,11 +73,51 @@ content.put('/categories/:id', async (c) => {
       .first();
     if (clash) return c.json(errorBody('slug_taken', 'That slug is already used'), 409);
   }
-  await c.env.DB.prepare('UPDATE categories SET name = ?, slug = COALESCE(?, slug), visible = ? WHERE id = ?')
-    .bind(p.data.name, p.data.slug ?? null, flag(p.data.visible), id)
+  if (p.data.coverPhotoId) {
+    const ok = await c.env.DB.prepare(
+      `SELECT 1 FROM photos p JOIN stories s ON s.id = p.story_id
+        WHERE p.id = ? AND p.status = 'ready' AND s.category_id = ?`,
+    )
+      .bind(p.data.coverPhotoId, id)
+      .first();
+    if (!ok)
+      return c.json(
+        errorBody('invalid_request', "coverPhotoId: choose a photo from one of this category's stories"),
+        400,
+      );
+  }
+  await c.env.DB.prepare(
+    `UPDATE categories SET name = ?, slug = COALESCE(?, slug), visible = ?,
+       cover_photo_id = CASE WHEN ? THEN ? ELSE cover_photo_id END WHERE id = ?`,
+  )
+    .bind(
+      p.data.name,
+      p.data.slug ?? null,
+      flag(p.data.visible),
+      p.data.coverPhotoId === undefined ? 0 : 1,
+      p.data.coverPhotoId ?? null,
+      id,
+    )
     .run();
   if (old.visible === 1 || p.data.visible) await requestRebuild(c.env, { ctx: execCtx(c) });
   return c.json({ ok: true });
+});
+
+// Every ready photo of the category's stories, for the owner to edit them in one place.
+content.get('/categories/:id/photos', async (c) => {
+  const id = c.req.param('id');
+  if (!(await c.env.DB.prepare('SELECT 1 FROM categories WHERE id = ?').bind(id).first()))
+    return c.json(notFound('Category'), 404);
+  const { results } = await c.env.DB.prepare(
+    `SELECT p.id, p.story_id AS storyId, s.title AS storyTitle, p.width, p.height, p.alt,
+            p.focal_x AS focalX, p.focal_y AS focalY, p.chapter
+       FROM photos p JOIN stories s ON s.id = p.story_id
+      WHERE s.category_id = ? AND p.status = 'ready'
+      ORDER BY s.sort_order, s.created_at, p.sort_order, p.created_at`,
+  )
+    .bind(id)
+    .all();
+  return c.json({ photos: results });
 });
 
 content.delete('/categories/:id', async (c) => {

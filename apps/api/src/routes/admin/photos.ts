@@ -186,6 +186,7 @@ photos.delete('/photos/:id', async (c) => {
   await c.env.BUCKET.delete(photoKeys(row.base));
   await c.env.DB.batch([
     c.env.DB.prepare('UPDATE stories SET cover_photo_id = NULL WHERE cover_photo_id = ?').bind(id),
+    c.env.DB.prepare('UPDATE categories SET cover_photo_id = NULL WHERE cover_photo_id = ?').bind(id),
     c.env.DB.prepare('UPDATE settings SET about_photo_id = NULL WHERE about_photo_id = ?').bind(id),
     c.env.DB.prepare('DELETE FROM photos WHERE id = ?').bind(id),
   ]);

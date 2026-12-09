@@ -25,7 +25,10 @@ const lead = details.find((d) => d.cover);
 const hero = lead?.cover ? bySlot([lead.cover, ...lead.photos]) : null;
 const heroSizes = '100vw';
 
-const coverOf = (slug: string) => stories.find((s) => s.category.slug === slug && s.cover)?.cover;
+// the photo the owner chose for a category, else the cover of its first story
+const coverOf = (slug: string) =>
+  categories.find((c) => c.slug === slug)?.cover ??
+  stories.find((s) => s.category.slug === slug && s.cover)?.cover;
 const marquee = categories.flatMap((c) => {
   const cover = coverOf(c.slug);
   return cover ? [{ name: c.name, cover }] : [];

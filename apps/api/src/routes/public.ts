@@ -92,7 +92,16 @@ publicApi.get('/categories', async (c) => {
             (SELECT COUNT(*) FROM stories s WHERE s.category_id = c.id AND s.published = 1) AS storyCount
        FROM categories c WHERE c.visible = 1 ORDER BY c.sort_order, c.name`,
   ).all<{ id: string; name: string; slug: string; storyCount: number }>();
-  return c.json({ categories: results });
+  // the chosen cover counts only while it is a ready photo of a published story in the same category
+  const { results: covers } = await c.env.DB.prepare(
+    `SELECT c.id AS cid, p.id, p.width, p.height, p.alt, p.focal_x AS focalX, p.focal_y AS focalY, p.chapter
+       FROM categories c
+       JOIN photos p ON p.id = c.cover_photo_id AND p.status = 'ready'
+       JOIN stories s ON s.id = p.story_id AND s.category_id = c.id AND s.published = 1
+      WHERE c.visible = 1`,
+  ).all<{ cid: string } & Parameters<typeof publicPhoto>[1]>();
+  const cover = new Map(covers.map((r) => [r.cid, publicPhoto(c.env, r)]));
+  return c.json({ categories: results.map((r) => ({ ...r, cover: cover.get(r.id) ?? null })) });
 });
 
 publicApi.get('/stories', async (c) => {

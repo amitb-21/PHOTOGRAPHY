@@ -8,7 +8,13 @@ import { Check, Field, Loading, Submit, Title, useDraft, useFeedback, useFocusEr
 import { uploads } from '../upload/browser';
 import { Photos, type Photo } from './Photos';
 
-export type Category = { id: string; name: string; visible: boolean; storyCount: number };
+export type Category = {
+  id: string;
+  name: string;
+  visible: boolean;
+  storyCount: number;
+  coverPhotoId: string | null;
+};
 export type StoryRow = {
   id: string;
   categoryId: string;
@@ -158,7 +164,7 @@ function StoryFields({
     if (!name.trim()) return;
     try {
       const { id } = await api<{ id: string }>('POST', '/categories', { name: name.trim() });
-      onCategoryAdded({ id, name: name.trim(), visible: true, storyCount: 0 });
+      onCategoryAdded({ id, name: name.trim(), visible: true, storyCount: 0, coverPhotoId: null });
       set({ categoryId: id });
       setName('');
     } catch (err) {
