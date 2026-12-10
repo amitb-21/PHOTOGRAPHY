@@ -11,7 +11,7 @@ Phase 1 is built and tested locally. Everything below needs a real account (the 
 | 5 | Bot Fight Mode | Cloudflare zone | none | Enabled |
 | 6 | WAF rate-limiting rule on `/api/*` | Cloudflare zone (Free plan includes 1 rule) | none | Rule active (e.g. 100 req/min per IP) |
 | 7 | Workers Rate Limiting binding | Cloudflare account | In-memory limiter with the same interface | Binding `LOGIN_LIMITER` exists and `429` shows up in a manual test |
-| 8 | Resend: account, domain DNS, API key | Resend, domain | Mail goes to a stub outbox (`/api/dev/outbox`, console) | `wrangler secret put RESEND_API_KEY`; `MAIL_FROM` set; the password-reset email arrives |
+| 8 | Resend: account, domain DNS, API key | Resend, domain | Mail goes to a stub outbox (`/api/dev/outbox`, console) | `wrangler secret put RESEND_API_KEY`, set `SITE_URL` (public site address, for email links); `MAIL_FROM` set; the password-reset email arrives |
 | 9 | R2 bucket + custom domain `img.<domain>` | Cloudflare, domain | `/media/*` dev route reads the local R2 binding | `PUBLIC_MEDIA_URL` set to the custom domain; photos load from it |
 | 10 | D1 database, secrets, cron triggers, first admin | Cloudflare account | Local D1, `pnpm --filter api admin:create` | `wrangler d1 create studio`, real `database_id` in the production env, `db:migrate:remote`, `admin:create -- <email> --remote` |
 | 11 | `nosniff` on the R2 custom domain | Cloudflare zone | The dev `/media/*` route already sends it | A Transform Rule (response header) sets `X-Content-Type-Options: nosniff` on `img.<domain>`; checked with `curl -I` |

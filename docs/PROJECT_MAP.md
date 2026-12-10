@@ -16,23 +16,24 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 <!-- deps:begin -->
 | Module | Folder | Imports | Imported by |
 |---|---|---|---|
-| `pkg-booking-core` | `packages/booking-core/` | none | `api-bookings`, `api-packages`, `api-payments`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
+| `pkg-booking-core` | `packages/booking-core/` | none | `api-bookings`, `api-notifications`, `api-packages`, `api-payments`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
 | `pkg-media` | `packages/media/` | `pkg-shared` | `pkg-ui`, `web-admin`, `web-lib` |
 | `pkg-motion` | `packages/motion/` | none | `web-motion`, `web-scripts` |
 | `pkg-payments` | `packages/payments/` | none | `api-payments` |
 | `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-bookings`, `api-media`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-estimator`, `web-lib` |
 | `pkg-ui` | `packages/ui/` | `pkg-media` | none |
 | `api-auth` | `apps/api/src/modules/auth/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts` |
-| `api-bookings` | `apps/api/src/modules/bookings/` | `api-core`, `api-events`, `api-packages`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
-| `api-events` | `apps/api/src/modules/events/` | none | `api-bookings`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts`, `apps/api/src/env.ts` |
+| `api-bookings` | `apps/api/src/modules/bookings/` | `api-core`, `api-events`, `api-packages`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-notifications`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
+| `api-events` | `apps/api/src/modules/events/` | none | `api-bookings`, `api-notifications`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts`, `apps/api/src/env.ts` |
 | `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
+| `api-notifications` | `apps/api/src/modules/notifications/` | `api-bookings`, `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-ordering` | `apps/api/src/modules/ordering/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
 | `api-packages` | `apps/api/src/modules/packages/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-bookings`, `apps/api/src/app.ts` |
 | `api-payments` | `apps/api/src/modules/payments/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-payments`, `pkg-shared` | `api-bookings`, `apps/api/src/app.ts` |
 | `api-portfolio` | `apps/api/src/modules/portfolio/` | `api-core`, `api-events`, `api-media`, `apps/api/src/env.ts`, `pkg-shared` | `api-studio`, `apps/api/src/app.ts` |
 | `api-rebuild` | `apps/api/src/modules/rebuild/` | `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-studio` | `apps/api/src/modules/studio/` | `api-core`, `api-events`, `api-media`, `api-portfolio`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
-| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-bookings`, `api-media`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
+| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-bookings`, `api-media`, `api-notifications`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
 | `api-routes` | `apps/api/src/routes/` | `api-auth`, `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts` |
 | `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-media`, `pkg-shared` | none |
 | `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | none |
@@ -82,6 +83,7 @@ at build time) → page script (`apps/web/src/scripts/main.ts`) adds motion. No 
 `PUT /api/admin/packages/:id` → `app.ts` (`requireAdmin` from `modules/auth`) → `modules/packages/routes.ts` (validates with a
 Zod schema from `packages/shared`) → `service.ts` → `repository.ts` → D1 (`packages`) → `bumpPriceVersion` → event
 `site.changed` → `modules/rebuild` (asks for a site rebuild).
+Booking events (`booking.created`, `quote.requested`, `payment.submitted`, `payment.rejected`, `payment.verified`, `booking.confirmed`, `booking.adjusted`, `booking.advance_changed`, `booking.cancelled`, `booking.cancel_requested`, `booking.cancel_declined`, `refund.paid`, `reschedule.requested`) → `modules/notifications` (email through the Mailer port).
 
 **Photo upload:** browser → `admin/upload/Uploader.tsx` → `packages/media` `queue.ts` → image worker
 (`worker.ts`, `render.ts`: resize and WebP in the browser) → `PUT /api/admin/uploads/:photoBase/:size` →
@@ -304,6 +306,12 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/auth/crypto.ts` | Password hashing and token helpers (WebCrypto) |
 | `apps/api/src/modules/auth/crypto.test.ts` | Unit tests |
 | `apps/api/src/modules/auth/auth.test.ts` | Sign-in, lockout, reset, session tests |
+| `apps/api/src/modules/notifications/index.ts` | Public exports of the notifications module |
+| `apps/api/src/modules/notifications/compose.ts` | Wires the notifications service to the Worker |
+| `apps/api/src/modules/notifications/repository.ts` | Read-only SQL for the emails |
+| `apps/api/src/modules/notifications/service.ts` | Event listeners that send the mails, and the daily reminder |
+| `apps/api/src/modules/notifications/templates.ts` | The words of every email, customer and owner |
+| `apps/api/src/modules/notifications/notifications.test.ts` | Tests for every email and the daily reminder |
 | `apps/api/src/modules/rebuild/index.ts` | Public entry point of the rebuild module (see its README.md) |
 | `apps/api/src/modules/rebuild/errors.ts` | Error codes this module raises |
 | `apps/api/src/modules/rebuild/repository.ts` | All SQL for the module |

@@ -27,22 +27,23 @@ G["routes.ts"]
 H["service.ts"]
 end
 I["events"]
-J["packages"]
-K["payments"]
+J["notifications"]
+K["packages"]
+L["payments"]
 end
 end
 end
 end
-subgraph L["packages"]
-M["booking-core"]
-N["shared"]
+subgraph M["packages"]
+N["booking-core"]
+O["shared"]
 end
 3-->5
 3-->6
 3-->D
 3-->I
-3-->J
 3-->K
+3-->L
 4-->5
 4-->D
 4-->I
@@ -55,37 +56,41 @@ A-->C
 A-->E
 A-->F
 A-->H
-A-->M
 A-->N
+A-->O
 B-->5
 B-->6
 B-->I
-B-->J
 B-->K
+B-->L
 B-->9
 B-->A
 B-->F
 B-->H
-B-->M
+B-->N
+D-->A
 D-->B
 D-->G
 D-->H
 E-->6
 E-->C
 E-->F
-E-->M
+E-->N
 G-->5
 G-->6
 G-->B
 G-->H
-G-->N
+G-->O
 H-->6
 H-->I
 H-->C
 H-->E
 H-->F
-H-->M
 H-->N
+H-->O
+J-->5
+J-->6
+J-->D
 
 style 9 fill:lime,color:black
 style A fill:lime,color:black

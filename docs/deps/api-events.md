@@ -20,10 +20,11 @@ subgraph 8["events"]
 A["events.ts"]
 B["index.ts"]
 end
-C["ordering"]
-D["packages"]
-E["portfolio"]
-F["studio"]
+C["notifications"]
+D["ordering"]
+E["packages"]
+F["portfolio"]
+G["studio"]
 end
 end
 end
@@ -33,18 +34,19 @@ end
 4-->5
 4-->B
 5-->B
-7-->5
 7-->B
+7-->5
 A-->9
 B-->9
 B-->A
 C-->B
-D-->5
 D-->B
 E-->5
 E-->B
 F-->5
 F-->B
+G-->5
+G-->B
 
 style 9 fill:lime,color:black
 style A fill:lime,color:black

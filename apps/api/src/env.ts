@@ -14,6 +14,8 @@ export interface Env {
   /** SECRET. Pages deploy hook URL (production: wrangler secret) or the local watcher URL (.dev.vars). Never in wrangler.toml. */
   REBUILD_HOOK_URL?: string;
   PUBLIC_MEDIA_URL?: string;
+  /** The public site's address (https://…), for links in emails. Falls back to the first allowed origin. */
+  SITE_URL?: string;
   EMAIL_MODE?: string;
   RESEND_API_KEY?: string;
   MAIL_FROM?: string;

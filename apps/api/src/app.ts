@@ -3,6 +3,7 @@ import type { AppEnv } from './env';
 import { ApiError, publicCache } from './lib/http';
 import { authRoutes, originCheck } from './modules/auth';
 import { createDomainBus } from './modules/events';
+import { notificationsFromEnv } from './modules/notifications';
 import { requireAdmin } from './modules/auth';
 import { bookingsAdminRoutes, bookingsLiveRoutes } from './modules/bookings';
 import { orderingRoutes } from './modules/ordering';
@@ -30,6 +31,7 @@ export function createApp() {
         return undefined; // no ExecutionContext (tests, scripts)
       }
     })();
+    notificationsFromEnv(c.env).listen(events, ctx ? (p) => ctx.waitUntil(p) : undefined);
     events.on('site.changed', async () => {
       await rebuildFromEnv(c.env).request(ctx ? (p) => ctx.waitUntil(p) : undefined);
     });
