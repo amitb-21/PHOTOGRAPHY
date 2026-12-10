@@ -16,7 +16,7 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 <!-- deps:begin -->
 | Module | Folder | Imports | Imported by |
 |---|---|---|---|
-| `pkg-booking-core` | `packages/booking-core/` | none | `api-bookings`, `api-notifications`, `api-packages`, `api-payments`, `pkg-shared`, `web-admin`, `web-booking`, `web-documents`, `web-estimator`, `web-lib`, `web-scripts` |
+| `pkg-booking-core` | `packages/booking-core/` | none | `api-bookings`, `api-dashboard`, `api-notifications`, `api-packages`, `api-payments`, `pkg-shared`, `web-admin`, `web-booking`, `web-documents`, `web-estimator`, `web-lib`, `web-scripts` |
 | `pkg-media` | `packages/media/` | `pkg-shared` | `pkg-ui`, `web-admin`, `web-lib` |
 | `pkg-motion` | `packages/motion/` | none | `web-motion`, `web-scripts` |
 | `pkg-payments` | `packages/payments/` | none | `api-payments` |
@@ -24,6 +24,7 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `pkg-ui` | `packages/ui/` | `pkg-media` | none |
 | `api-auth` | `apps/api/src/modules/auth/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts` |
 | `api-bookings` | `apps/api/src/modules/bookings/` | `api-core`, `api-events`, `api-packages`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-notifications`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
+| `api-dashboard` | `apps/api/src/modules/dashboard/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts` |
 | `api-events` | `apps/api/src/modules/events/` | none | `api-bookings`, `api-notifications`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts`, `apps/api/src/env.ts` |
 | `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
 | `api-notifications` | `apps/api/src/modules/notifications/` | `api-bookings`, `api-core`, `api-events`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
@@ -33,7 +34,7 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `api-portfolio` | `apps/api/src/modules/portfolio/` | `api-core`, `api-events`, `api-media`, `apps/api/src/env.ts`, `pkg-shared` | `api-studio`, `apps/api/src/app.ts` |
 | `api-rebuild` | `apps/api/src/modules/rebuild/` | `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-studio` | `apps/api/src/modules/studio/` | `api-core`, `api-events`, `api-media`, `api-portfolio`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
-| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-bookings`, `api-media`, `api-notifications`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
+| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-bookings`, `api-dashboard`, `api-media`, `api-notifications`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
 | `api-routes` | `apps/api/src/routes/` | `api-auth`, `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts` |
 | `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-media`, `pkg-shared`, `web-booking`, `web-documents` | none |
 | `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | `web-booking` |
@@ -365,6 +366,15 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/bookings/repository.ts` | All SQL: the guarded booking batch, unpaid counts, hold expiry, quote requests |
 | `apps/api/src/modules/bookings/adminRepository.ts` | SQL for the owner's side: queue, lists, detail, verify with receipt number in one batch, reject, price and advance changes, quote requests |
 | `apps/api/src/modules/bookings/adminService.ts` | Verify / reject / cash with receipts and GST, billing adjustments, custom advance, quote requests, owner-made bookings |
+| `apps/api/src/modules/dashboard/index.ts` | Public API of the dashboard module |
+| `apps/api/src/modules/dashboard/routes.ts` | Summary and revenue routes |
+| `apps/api/src/modules/dashboard/service.ts` | Puts the owner’s figures together |
+| `apps/api/src/modules/dashboard/repository.ts` | Read-only SQL for the figures |
+| `apps/api/src/modules/dashboard/compose.ts` | Wires the dashboard to the Worker |
+| `apps/api/src/modules/dashboard/README.md` | What the figures mean |
+| `apps/api/src/modules/dashboard/dashboard.test.ts` | Money and event figures |
+| `packages/booking-core/src/dashboard.ts` | Splitting money by team, months, financial year |
+| `packages/booking-core/src/dashboard.test.ts` | Tests for the dashboard arithmetic |
 | `apps/api/src/modules/bookings/documents.ts` | Data for receipt and refund-note PDFs |
 | `apps/api/src/modules/bookings/customerSnapshot.test.ts` | Each booking keeps its own name and email |
 | `apps/api/src/modules/bookings/place.ts` | Writes a planned booking through the capacity guard (customers and the owner share it) |

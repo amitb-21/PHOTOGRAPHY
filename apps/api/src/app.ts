@@ -6,6 +6,7 @@ import { createDomainBus } from './modules/events';
 import { notificationsFromEnv } from './modules/notifications';
 import { requireAdmin } from './modules/auth';
 import { bookingsAdminRoutes, bookingsLiveRoutes } from './modules/bookings';
+import { dashboardRoutes } from './modules/dashboard';
 import { orderingRoutes } from './modules/ordering';
 import { paymentsLiveRoutes, paymentsRoutes } from './modules/payments';
 import { packagesLiveRoutes, packagesPublicRoutes, packagesRoutes } from './modules/packages';
@@ -71,6 +72,7 @@ export function createApp() {
   admin.route('/', paymentsRoutes);
   admin.route('/', bookingsAdminRoutes);
   admin.route('/', rebuildRoutes);
+  admin.route('/', dashboardRoutes);
   app.route('/api/admin', admin);
 
   // Dev-only routes (/media/*, /api/dev/*) check ENV themselves and 404 outside development.

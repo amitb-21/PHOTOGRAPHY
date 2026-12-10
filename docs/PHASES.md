@@ -74,7 +74,7 @@ Also in this phase: per-package advance override (`advance_mode_override`), bala
 
 Plan approved 2026-12-10 (answers in DECISIONS.md → Phase 4). Built on branch `phase-4`; every step ends with unit tests, desktop Chromium e2e, lint, map:check, PROJECT_MAP.md, a commit and a push.
 
-- [ ] **4.1 Money and event figures (API).** Received, waiting to be checked, balance due, refunds owed; per month and per team; upcoming events; revenue by month.
+- [x] **4.1 Money and event figures (API).** Received, waiting to be checked, balance due, refunds owed; per month and per team; upcoming events; revenue by month.
 - [ ] **4.2 Dashboard screen.** Summary cards, upcoming events, revenue chart, badges, refunds list. It becomes the admin home.
 - [ ] **4.3 Teams and calendar.** Assign a team to a booked day; calendar of teams, holds, bookings, closed and limited dates.
 - [ ] **4.4 Admin reschedule.** Atomic move through the capacity guard, directly or from a request; customer emailed.
