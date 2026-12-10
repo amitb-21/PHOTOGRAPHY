@@ -28,6 +28,7 @@ export type BookingRow = {
   firstDate: string | null;
   total: number;
   paid: number;
+  paymentStatus: 'unpaid' | 'partly_paid' | 'advance_paid' | 'fully_paid';
   createdAt: string;
 };
 

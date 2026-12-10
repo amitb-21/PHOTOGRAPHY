@@ -195,7 +195,8 @@ export function createAdminService(deps: AdminServiceDeps) {
         };
       });
     },
-    list: (f: { status?: string; q?: string; limit: number; offset: number }) => repo.list(f),
+    list: (f: Parameters<typeof repo.list>[0]) => repo.list(f),
+    ledger: (f: Parameters<typeof repo.ledger>[0]) => repo.ledger(f),
 
     /** The owner's "send balance reminder" button; nothing is sent on its own (DECISIONS #24). */
     async balanceReminder(bookingId: string) {

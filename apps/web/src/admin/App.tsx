@@ -17,6 +17,7 @@ import { useResource } from './queries';
 import { Dates } from './screens/Dates';
 import { Enquiries } from './screens/Enquiries';
 import { Films } from './screens/Films';
+import { Ledger } from './screens/Ledger';
 import { Account, More } from './screens/More';
 import { Packages } from './screens/Packages';
 import { BookingDetail } from './screens/BookingDetail';
@@ -38,7 +39,7 @@ const TABS = [
   { href: '/categories', label: 'Categories', match: /^\/categories/ },
   { href: '/films', label: 'Films', match: /^\/films/ },
   { href: '/calendar', label: 'Calendar', match: /^\/calendar/ },
-  { href: '/bookings', label: 'Bookings', match: /^\/(bookings|quotes)/ },
+  { href: '/bookings', label: 'Bookings', match: /^\/(bookings|quotes|ledger)/ },
   { href: '/packages', label: 'Packages', match: /^\/(packages|addons|teams|dates|pricing)/ },
   { href: '/more', label: 'More', match: /^\/(more|enquiries|settings|payments|testimonials|account)/ },
 ];
@@ -107,6 +108,7 @@ function Screens({
           <Route path="/bookings/new" component={NewBooking} />
           <Route path="/bookings/:id">{({ id }) => <BookingDetail key={id} id={id!} />}</Route>
           <Route path="/quotes" component={QuoteRequests} />
+          <Route path="/ledger" component={Ledger} />
           <Route path="/enquiries" component={Enquiries} />
           <Route path="/packages" component={Packages} />
           <Route path="/addons" component={Addons} />

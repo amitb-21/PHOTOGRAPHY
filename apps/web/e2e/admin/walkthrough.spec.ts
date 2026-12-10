@@ -36,6 +36,7 @@ const SCREENS = [
   ['calendar', '/admin/calendar', 'Calendar'],
   ['bookings', '/admin/bookings', 'Bookings'],
   ['quote-requests', '/admin/quotes', 'Quote requests'],
+  ['ledger', '/admin/ledger', 'Payments ledger'],
   ['enquiries', '/admin/enquiries', 'Enquiries'],
   ['new-booking', '/admin/bookings/new', 'New booking'],
   ['packages', '/admin/packages', 'Packages'],

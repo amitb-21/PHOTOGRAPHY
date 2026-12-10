@@ -1,4 +1,5 @@
 import { addDays, todayIST } from '@studio/booking-core';
+import { readFile } from 'node:fs/promises';
 import { phoneLayout, scan, uniqueIp, unique } from '../app';
 import { collectErrors } from '../helpers';
 import { button, expect, link, notice, test } from './fixtures';
@@ -422,5 +423,29 @@ test.describe('bookings: cancellation and refund', () => {
     await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\/919876543210\?text=/);
     await button(page, 'Email a balance reminder').click();
     await expect(notice(page).first()).toContainText('Reminder on its way');
+  });
+
+  test('the ledger shows the money and downloads it for Excel', async ({ page, api }, info) => {
+    const pkg = await shop(api, unique(info, 'Ledger'));
+    const { code, utr } = await customerBooks(page, pkg, day());
+    const queue = await api<{ items: { paymentId: string; code: string }[] }>('GET', '/payments/queue');
+    await api('POST', `/payments/${queue.items.find((i) => i.code === code)!.paymentId}/verify`);
+
+    await page.goto('/admin/ledger');
+    await expect(page.getByRole('list', { name: 'Payments' })).toContainText(code);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      button(page, 'Download for Excel (CSV)').click(),
+    ]);
+    expect(file.suggestedFilename()).toMatch(/^payments-.*\.csv$/);
+    const text = (await readFile(await file.path())).toString('utf8');
+    expect(text.startsWith('\ufeffDate,Mode,')).toBe(true);
+    expect(text).toContain(code);
+    expect(text).toContain(`\t${utr}`);
+
+    await page.goto('/admin/bookings');
+    await page.getByLabel('Payment', { exact: true }).selectOption('advance_paid');
+    await page.getByLabel('Search by code, name or phone').fill(code);
+    await expect(page.getByRole('list', { name: 'Bookings' })).toContainText('Advance paid');
   });
 });

@@ -1,3 +1,4 @@
+import { isDay } from '@studio/booking-core';
 import { Hono, type Context } from 'hono';
 import {
   adjustmentBody,
@@ -23,6 +24,12 @@ import { SCREENSHOT_MAX_BYTES } from './service';
 
 /** Admin routes (the caller mounts them behind the sign-in check). */
 export const bookingsAdminRoutes = new Hono<AppEnv>();
+/** Optional `from` and `to` days from the address; anything that is not a real day is refused. */
+function dayRange(q: Record<string, string>) {
+  for (const d of [q.from, q.to])
+    if (d && !isDay(d)) throw new ApiError(400, 'COMMON_BAD_REQUEST', 'Dates must look like 2027-01-31.');
+  return { from: q.from || undefined, to: q.to || undefined };
+}
 const admin = (c: Context<AppEnv>) => bookingsAdminFromEnv(c.env, c.get('events'));
 
 bookingsAdminRoutes.get('/payments/queue', async (c) => c.json({ items: await admin(c).queue() }));
@@ -38,8 +45,21 @@ bookingsAdminRoutes.get('/bookings', async (c) => {
   const limit = Math.min(100, Math.max(1, Number(q.limit) || 50));
   const offset = Math.max(0, Number(q.offset) || 0);
   return c.json(
-    await admin(c).list({ status: q.status || undefined, q: q.q?.trim() || undefined, limit, offset }),
+    await admin(c).list({
+      status: q.status || undefined,
+      q: q.q?.trim() || undefined,
+      payment: q.payment || undefined,
+      ...dayRange(q),
+      limit,
+      offset,
+    }),
   );
+});
+bookingsAdminRoutes.get('/payments', async (c) => {
+  const q = c.req.query();
+  const limit = Math.min(200, Math.max(1, Number(q.limit) || 50));
+  const offset = Math.max(0, Number(q.offset) || 0);
+  return c.json(await admin(c).ledger({ status: q.status || undefined, ...dayRange(q), limit, offset }));
 });
 bookingsAdminRoutes.post('/bookings', async (c) =>
   c.json(await admin(c).createBooking(await parseBody(c, adminCreateBookingBody)), 201),
