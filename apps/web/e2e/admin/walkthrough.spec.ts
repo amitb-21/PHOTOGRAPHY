@@ -28,7 +28,8 @@ function watch(page: Page) {
 }
 
 const SCREENS = [
-  ['stories', '/admin/', 'Stories'],
+  ['home', '/admin/', 'Home'],
+  ['stories', '/admin/stories', 'Stories'],
   ['new-story', '/admin/stories/new', 'New story'],
   ['categories', '/admin/categories', 'Categories'],
   ['films', '/admin/films', 'Films'],
@@ -87,7 +88,7 @@ test.describe('admin walkthrough', () => {
   }) => {
     void api;
     await page.goto('/admin/');
-    await expect(page.getByRole('heading', { level: 1, name: 'Stories' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
     await page.context().clearCookies();
     await link(page, 'Categories').click();
     await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();

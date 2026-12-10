@@ -473,6 +473,12 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/documents/picturePdf.ts` | The fallback for other scripts: the page drawn as a picture |
 | `apps/web/src/documents/fonts.ts` | Fetches the font files for the text PDF |
 | `apps/web/src/documents/pdf.test.ts` | Text can be extracted; other scripts use the fallback |
+| `apps/web/src/admin/screens/Dashboard.tsx` | Admin home: figures, waiting items, teams, upcoming events, refunds |
+| `apps/web/src/admin/screens/RevenueChart.tsx` | Money received by month, bars and table |
+| `apps/web/src/admin/screens/summary.ts` | Shape of the dashboard figures and the tab count |
+| `apps/web/src/admin/lib/months.ts` | Month stepping and the chart scale |
+| `apps/web/src/admin/lib/months.test.ts` | Tests for months and scale |
+| `apps/web/e2e/admin/dashboard.spec.ts` | Dashboard browser test |
 | `apps/web/src/admin/screens/AdminDocuments.tsx` | The owner’s receipt and refund-note downloads |
 | `apps/web/src/lib/site.ts` | The API client for this build |
 | `apps/web/src/lib/embed.ts` | Click-to-load video players |

@@ -3,7 +3,8 @@ import { collectErrors } from '../helpers';
 import { button, expect, link, ownStory, test, filePicker, galleryFiles } from './fixtures';
 
 const SCREENS = [
-  { path: '/admin/', h1: 'Stories' },
+  { path: '/admin/', h1: 'Home' },
+  { path: '/admin/stories', h1: 'Stories' },
   { path: '/admin/stories/new', h1: 'New story' },
   { path: '/admin/categories', h1: 'Categories' },
   { path: '/admin/films', h1: 'Films' },
@@ -82,7 +83,7 @@ test.describe('signing in', () => {
     await expect(page.getByRole('alert').filter({ hasText: 'Wrong email or password' })).toBeVisible();
     await page.getByLabel('Password').fill(password);
     await button(page, 'Sign in').click();
-    await expect(page.getByRole('heading', { name: 'Stories' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 
     await link(page, 'More').click();
     await button(page, 'Sign out').click();

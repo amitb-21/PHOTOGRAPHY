@@ -10,6 +10,9 @@ import { FeedbackProvider } from './ui';
 import { Login, ResetPassword, type Brand } from './screens/Auth';
 import { Addons } from './screens/Addons';
 import { Categories } from './screens/Categories';
+import { Dashboard } from './screens/Dashboard';
+import { waitingCount, type Summary } from './screens/summary';
+import { useResource } from './queries';
 import { Dates } from './screens/Dates';
 import { Films } from './screens/Films';
 import { Account, More } from './screens/More';
@@ -28,7 +31,8 @@ import { uploads } from './upload/browser';
 import { isActive, overallProgress } from '@studio/media';
 
 const TABS = [
-  { href: '/', label: 'Stories', match: /^\/($|stories)/ },
+  { href: '/', label: 'Home', match: /^\/$/ },
+  { href: '/stories', label: 'Stories', match: /^\/stories/ },
   { href: '/categories', label: 'Categories', match: /^\/categories/ },
   { href: '/films', label: 'Films', match: /^\/films/ },
   { href: '/bookings', label: 'Bookings', match: /^\/(bookings|quotes)/ },
@@ -42,6 +46,12 @@ function Nav({ studioName }: { studioName: string }) {
   const active = items.filter(isActive);
   const { done, total } = overallProgress(items);
   const storyId = active[0]?.storyId;
+  // counted again on every screen change, so it follows what the owner just did
+  const summary = useResource(['summary', 'badge'], () => api<Summary>('GET', '/summary'));
+  useEffect(() => {
+    void summary.reload();
+  }, [location]);
+  const waiting = summary.data ? waitingCount(summary.data) : 0;
   return (
     <div className="a-bottom">
       {active.length > 0 && total > 0 && (
@@ -57,6 +67,12 @@ function Nav({ studioName }: { studioName: string }) {
         {TABS.map((t) => (
           <Link key={t.href} href={t.href} aria-current={t.match.test(location) ? 'page' : undefined}>
             {t.label}
+            {t.href === '/' && waiting > 0 && (
+              <span className="a-count">
+                {waiting}
+                <span className="sr-only"> waiting</span>
+              </span>
+            )}
           </Link>
         ))}
       </nav>
@@ -77,7 +93,8 @@ function Screens({
     <div className="a-shell">
       <main className="a-main" id="main">
         <Switch>
-          <Route path="/" component={Stories} />
+          <Route path="/" component={Dashboard} />
+          <Route path="/stories" component={Stories} />
           <Route path="/stories/new" component={NewStory} />
           <Route path="/stories/:id">{({ id }) => <Story key={id} id={id!} />}</Route>
           <Route path="/categories" component={Categories} />

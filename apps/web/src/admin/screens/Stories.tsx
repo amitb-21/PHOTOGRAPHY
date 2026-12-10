@@ -289,7 +289,7 @@ export function NewStory() {
 
   return (
     <>
-      <Link className="a-back" href="/">
+      <Link className="a-back" href="/stories">
         ‹ All stories
       </Link>
       <Title>New story</Title>
@@ -342,7 +342,7 @@ export function Story({ id }: { id: string }) {
   );
   return (
     <>
-      <Link className="a-back" href="/">
+      <Link className="a-back" href="/stories">
         ‹ All stories
       </Link>
       {!data ? (
@@ -425,7 +425,7 @@ function Editor({
     await act(async () => {
       await api('DELETE', `/stories/${story.id}`);
       clear();
-      navigate('/', { replace: true });
+      navigate('/stories', { replace: true });
       void saved(story.published);
     });
   };

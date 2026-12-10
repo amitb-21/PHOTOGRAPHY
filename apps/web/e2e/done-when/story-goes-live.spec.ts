@@ -9,7 +9,7 @@ test('a story published in the admin appears on the public site', async ({ page,
   const title = unique(info, 'Live');
   const files = await galleryFiles();
 
-  await page.goto('/admin/');
+  await page.goto('/admin/stories');
   await link(page, 'New story').click();
   await page.getByLabel('Title').fill(title);
   await page.getByRole('combobox', { name: 'Category' }).selectOption({ label: 'Weddings' });
