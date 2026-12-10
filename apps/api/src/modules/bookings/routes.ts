@@ -8,6 +8,7 @@ import {
   cancelBody,
   cashPaymentBody,
   teamAssignBody,
+  adminRescheduleBody,
   createBookingBody,
   quoteRequestBody,
   rejectPaymentBody,
@@ -17,7 +18,7 @@ import {
 import type { AppEnv } from '../../env';
 import { ApiError, parseBody } from '../../lib/http';
 import { clientIp } from '../../lib/ratelimit';
-import { bookingsAdminFromEnv, bookingsFromEnv } from './compose';
+import { bookingsAdminFromEnv, rescheduleFromEnv, bookingsFromEnv } from './compose';
 import { SCREENSHOT_MAX_BYTES } from './service';
 
 /** Admin routes (the caller mounts them behind the sign-in check). */
@@ -47,6 +48,11 @@ bookingsAdminRoutes.get('/bookings/:id', async (c) => c.json(await admin(c).deta
 bookingsAdminRoutes.patch('/booking-days/:id', async (c) => {
   const body = await parseBody(c, teamAssignBody);
   return c.json(await admin(c).assignTeam(c.req.param('id'), body.teamId));
+});
+bookingsAdminRoutes.post('/bookings/:id/reschedule', async (c) => {
+  const body = await parseBody(c, adminRescheduleBody);
+  const move = rescheduleFromEnv(c.env, c.get('events'));
+  return c.json(await move(c.req.param('id'), body, c.get('adminId')));
 });
 bookingsAdminRoutes.get('/bookings/:id/documents', async (c) =>
   c.json(await admin(c).documents(c.req.param('id'))),

@@ -119,6 +119,16 @@ export const cancelDeclined = (b: BookingFacts): Mail => ({
     sign(b),
 });
 
+export const rescheduled = (b: BookingFacts, from: string[]): Mail => ({
+  subject: `Your new dates (${b.code})`,
+  text:
+    head(b) +
+    `We moved your booking. It is now ${about(b)}. It was on ${dayList(from)} before.\n\n` +
+    `The price and what you have paid stay as they are. If these dates are not what you expected, ` +
+    `please reply to this email or call us.\n\n${b.link}` +
+    sign(b),
+});
+
 export const rescheduleDeclined = (b: BookingFacts): Mail => ({
   subject: `Your dates stay as they were (${b.code})`,
   text:

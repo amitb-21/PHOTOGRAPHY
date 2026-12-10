@@ -180,6 +180,12 @@ export function createNotifications(deps: NotificationsDeps) {
             await send('reschedule.declined', [f.b.customerEmail], t.rescheduleDeclined(f.facts));
         }),
       );
+      events.on('booking.rescheduled', ({ bookingId, from }) =>
+        run(async () => {
+          const f = await facts(bookingId);
+          if (f) await send('booking.rescheduled', [f.b.customerEmail], t.rescheduled(f.facts, from));
+        }),
+      );
       events.on('refund.paid', ({ bookingId, refundId }) =>
         run(async () => {
           const [f, r] = await Promise.all([facts(bookingId), repo.refund(refundId)]);

@@ -378,4 +378,31 @@ test.describe('bookings: cancellation and refund', () => {
     await list.getByRole('button', { name: 'Decline' }).first().click();
     await expect(notice(page).first()).toContainText('Request declined');
   });
+
+  test('the owner moves a booking to the dates the customer asked for', async ({ page, api }, info) => {
+    const pkg = await shop(api, unique(info, 'Shift'));
+    const { code } = await customerBooks(page, pkg, day());
+    const queue = await api<{ items: { paymentId: string; code: string; bookingId: string }[] }>(
+      'GET',
+      '/payments/queue',
+    );
+    const mine = queue.items.find((i) => i.code === code)!;
+    await api('POST', `/payments/${mine.paymentId}/verify`);
+    const want = day();
+    const res = await page.request.post(`/api/bookings/${code}/reschedule-requests`, {
+      headers: { 'CF-Connecting-IP': uniqueIp() },
+      data: { days: [{ date: want }], note: 'Venue changed', phone: '98765 43210' },
+    });
+    expect(res.status(), await res.text()).toBe(201);
+
+    await page.goto(`/admin/bookings/${mine.bookingId}`);
+    await button(page, 'Move to these dates').click();
+    const dialog = page.getByRole('dialog', { name: 'Move to new dates' });
+    await expect(dialog.getByLabel(/^New date for /)).toHaveValue(want);
+    await scan(page, 'move dialog');
+    await dialog.getByRole('button', { name: 'Move the booking' }).click();
+    await expect(notice(page).first()).toContainText('Moved.');
+    await expect(page.getByRole('list', { name: 'Changes' })).toContainText('Dates:');
+    await expect(page.getByRole('list', { name: 'Requests for new dates' })).toContainText('accepted');
+  });
 });

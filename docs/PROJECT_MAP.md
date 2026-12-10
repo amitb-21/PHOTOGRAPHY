@@ -376,6 +376,8 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/dashboard/dashboard.test.ts` | Money and event figures |
 | `packages/booking-core/src/dashboard.ts` | Splitting money by team, months, financial year |
 | `packages/booking-core/src/dashboard.test.ts` | Tests for the dashboard arithmetic |
+| `apps/api/src/modules/bookings/reschedule.ts` | The owner moves a booking: one atomic batch |
+| `apps/api/src/modules/bookings/reschedule.test.ts` | Reschedule rules, race and refund |
 | `apps/api/src/modules/bookings/teamDays.ts` | Team assignment on booked days |
 | `apps/api/src/modules/bookings/teamDays.test.ts` | Team assignment rules |
 | `apps/api/src/modules/bookings/documents.ts` | Data for receipt and refund-note PDFs |
@@ -477,6 +479,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/documents/fonts.ts` | Fetches the font files for the text PDF |
 | `apps/web/src/documents/pdf.test.ts` | Text can be extracted; other scripts use the fallback |
 | `apps/web/src/admin/screens/Calendar.tsx` | Owner calendar: teams, holds, bookings, closed dates |
+| `apps/web/src/admin/screens/MoveDates.tsx` | Move-to-new-dates dialog |
 | `apps/web/src/admin/screens/DayTeams.tsx` | Team picker on a booking’s dates |
 | `apps/web/src/admin/screens/Dashboard.tsx` | Admin home: figures, waiting items, teams, upcoming events, refunds |
 | `apps/web/src/admin/screens/RevenueChart.tsx` | Money received by month, bars and table |

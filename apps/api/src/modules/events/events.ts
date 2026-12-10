@@ -24,6 +24,8 @@ export interface DomainEvents {
   'reschedule.requested': { bookingId: string; requestId: string };
   /** The owner said no to new dates; the customer is told the booking stays where it was. */
   'reschedule.declined': { bookingId: string };
+  /** The owner moved the booking to other dates (`from` = what it had): the customer is told. */
+  'booking.rescheduled': { bookingId: string; from: string[] };
   'booking.confirmed': { bookingId: string };
   'booking.cancelled': { bookingId: string };
   'payment.verified': { bookingId: string; paymentId: string };

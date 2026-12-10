@@ -90,7 +90,7 @@ export type Detail = {
   reschedules: { id: string; note: string; status: string; days: { date: string; label: string }[] }[];
   changes: {
     id: string;
-    kind: 'price' | 'advance';
+    kind: 'price' | 'advance' | 'dates';
     reason: string;
     createdAt: string;
     adminEmail: string | null;

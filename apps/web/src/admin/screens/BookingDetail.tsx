@@ -8,6 +8,7 @@ import { toPaise, toRupeeText } from './catalog';
 import { CancelDialog, RefundPaidDialog } from './CancelDialogs';
 import { AdminDocuments } from './AdminDocuments';
 import { DayTeams } from './DayTeams';
+import { MoveDatesDialog, type MoveFrom } from './MoveDates';
 import {
   bookingLink,
   dayText,
@@ -26,6 +27,7 @@ type Which =
   | 'price'
   | 'advance'
   | 'cancel'
+  | { move: MoveFrom }
   | { refund: Detail['refunds'][number] }
   | { verify: Pay }
   | { reject: Pay };
@@ -45,6 +47,9 @@ export function BookingDetail({ id }: { id: string }) {
   const canMoney = ['pending_payment', 'payment_submitted', 'confirmed', 'completed'].includes(d.status);
   const canAdjust = !['cancelled', 'expired', 'cancellation_requested'].includes(d.status);
   const canAdvance = ['pending_payment', 'payment_submitted', 'confirmed'].includes(d.status);
+  const canMove =
+    ['pending_payment', 'payment_submitted', 'confirmed'].includes(d.status) &&
+    !(d.status === 'pending_payment' && d.holdOver);
   const done = async (text: string) => {
     setOpen(null);
     await reload();
@@ -180,6 +185,11 @@ export function BookingDetail({ id }: { id: string }) {
             Record cash received
           </button>
         )}
+        {canMove && (
+          <button type="button" className="btn btn--ghost" onClick={() => setOpen({ move: { dates: [] } })}>
+            Move to new dates
+          </button>
+        )}
         {canAdjust && (
           <button type="button" className="btn btn--ghost" onClick={() => setOpen('price')}>
             Change the price
@@ -258,6 +268,15 @@ export function BookingDetail({ id }: { id: string }) {
               <li key={q.id}>
                 {q.days.map((x) => dayText(x.date)).join(', ')} · {q.status === 'open' ? 'open' : q.status}
                 {q.note ? ` · ${q.note}` : ''}
+                {q.status === 'open' && canMove && (
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={() => setOpen({ move: { requestId: q.id, dates: q.days.map((x) => x.date) } })}
+                  >
+                    Move to these dates
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -292,11 +311,14 @@ export function BookingDetail({ id }: { id: string }) {
           <ul className="a-plain" aria-label="Changes">
             {d.changes.map((c) => (
               <li key={c.id}>
-                {c.kind === 'price'
-                  ? `Price: ${formatINR(Number(c.before.total))} → ${formatINR(Number(c.after.total))}`
-                  : `Advance: ${formatINR(Number(c.before.advanceDue))} → ${formatINR(Number(c.after.advanceDue))}`}
+                {c.kind === 'dates'
+                  ? `Dates: ${(c.before.dates as string[]).map(dayText).join(', ')} → ${(c.after.dates as string[]).map(dayText).join(', ')}`
+                  : c.kind === 'price'
+                    ? `Price: ${formatINR(Number(c.before.total))} → ${formatINR(Number(c.after.total))}`
+                    : `Advance: ${formatINR(Number(c.before.advanceDue))} → ${formatINR(Number(c.after.advanceDue))}`}
                 {' · '}
-                {c.reason} · {c.adminEmail ?? 'owner'} · {new Date(c.createdAt).toLocaleString('en-IN')}
+                {c.reason ? `${c.reason} · ` : ''}
+                {c.adminEmail ?? 'owner'} · {new Date(c.createdAt).toLocaleString('en-IN')}
               </li>
             ))}
           </ul>
@@ -335,6 +357,9 @@ export function BookingDetail({ id }: { id: string }) {
           onClose={() => setOpen(null)}
           onDone={done}
         />
+      )}
+      {open && typeof open === 'object' && 'move' in open && (
+        <MoveDatesDialog d={d} from={open.move} onClose={() => setOpen(null)} onDone={done} />
       )}
       {open === 'cash' && <CashDialog d={d} onClose={() => setOpen(null)} onDone={done} />}
       {open === 'price' && <PriceDialog d={d} onClose={() => setOpen(null)} onDone={done} />}
