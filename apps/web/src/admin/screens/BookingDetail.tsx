@@ -1,4 +1,4 @@
-import { formatINR } from '@studio/booking-core';
+import { formatINR, todayIST } from '@studio/booking-core';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'wouter';
 import { api } from '../api';
@@ -49,6 +49,12 @@ export function BookingDetail({ id }: { id: string }) {
   const canMoney = ['pending_payment', 'payment_submitted', 'confirmed', 'completed'].includes(d.status);
   const canAdjust = !['cancelled', 'expired', 'cancellation_requested'].includes(d.status);
   const canAdvance = ['pending_payment', 'payment_submitted', 'confirmed'].includes(d.status);
+  // the owner may mark it done from the last event day, India time
+  const lastDay = d.days
+    .map((x) => x.date)
+    .sort()
+    .at(-1);
+  const tooEarly = d.status === 'confirmed' && !!lastDay && lastDay > todayIST();
   const canMove =
     ['pending_payment', 'payment_submitted', 'confirmed'].includes(d.status) &&
     !(d.status === 'pending_payment' && d.holdOver);
@@ -193,7 +199,13 @@ export function BookingDetail({ id }: { id: string }) {
           </button>
         )}
         {d.status === 'confirmed' && (
-          <button type="button" className="btn btn--ghost" onClick={() => setOpen('complete')}>
+          <button
+            type="button"
+            className="btn btn--ghost"
+            disabled={tooEarly}
+            aria-describedby={tooEarly ? 'complete-from' : undefined}
+            onClick={() => setOpen('complete')}
+          >
             Mark as completed
           </button>
         )}
@@ -208,6 +220,11 @@ export function BookingDetail({ id }: { id: string }) {
           </button>
         )}
       </div>
+      {tooEarly && (
+        <p className="a-hint" id="complete-from">
+          You can mark it completed from {dayText(lastDay!)}.
+        </p>
+      )}
 
       <BalanceReminder d={d} />
 

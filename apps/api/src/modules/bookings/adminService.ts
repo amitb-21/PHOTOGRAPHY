@@ -218,7 +218,14 @@ export function createAdminService(deps: AdminServiceDeps) {
 
     async markCompleted(bookingId: string) {
       if (!(await repo.booking(bookingId))) throw notFound('Booking');
-      if (!(await repo.complete(bookingId, clock.now())))
+      const result = await repo.complete(bookingId, clock.now());
+      if (result === 'early')
+        throw new ApiError(
+          409,
+          'BOOKINGS_TOO_EARLY',
+          'A booking can be marked completed from its last event day.',
+        );
+      if (result !== 'done')
         throw new ApiError(409, 'BOOKINGS_WRONG_STATE', 'Only a confirmed booking can be marked completed.');
       return { status: 'completed' as const };
     },
