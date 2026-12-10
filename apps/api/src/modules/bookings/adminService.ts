@@ -197,6 +197,24 @@ export function createAdminService(deps: AdminServiceDeps) {
     },
     list: (f: { status?: string; q?: string; limit: number; offset: number }) => repo.list(f),
 
+    /** The owner's "send balance reminder" button; nothing is sent on its own (DECISIONS #24). */
+    async balanceReminder(bookingId: string) {
+      const b = await repo.booking(bookingId);
+      if (!b) throw notFound('Booking');
+      const [figures, payments] = await Promise.all([repo.figures(b.id), repo.payments(b.id)]);
+      const balance = (b.finalTotal ?? b.estimateTotal) - figures.verifiedPaid;
+      if (!['confirmed', 'completed'].includes(b.status) || balance <= 0)
+        throw new ApiError(409, BOOKINGS_NOT_PAYABLE, 'There is no balance to ask for on this booking.');
+      if (payments.some((p) => p.status === 'submitted'))
+        throw new ApiError(
+          409,
+          BOOKINGS_NOT_PAYABLE,
+          'A payment is waiting for you to check. Check it first.',
+        );
+      await events.emit('balance.reminder', { bookingId, balance });
+      return { balance };
+    },
+
     async assignTeam(dayId: string, teamId: string | null) {
       const result = await repo.assignTeam(dayId, teamId);
       if (result === 'not_found')

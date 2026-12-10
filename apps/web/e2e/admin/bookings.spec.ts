@@ -405,4 +405,22 @@ test.describe('bookings: cancellation and refund', () => {
     await expect(page.getByRole('list', { name: 'Changes' })).toContainText('Dates:');
     await expect(page.getByRole('list', { name: 'Requests for new dates' })).toContainText('accepted');
   });
+
+  test('a booking that owes money can be reminded by email or WhatsApp', async ({ page, api }, info) => {
+    const pkg = await shop(api, unique(info, 'Owes'));
+    const { code } = await customerBooks(page, pkg, day());
+    const queue = await api<{ items: { paymentId: string; code: string; bookingId: string }[] }>(
+      'GET',
+      '/payments/queue',
+    );
+    const mine = queue.items.find((i) => i.code === code)!;
+    await api('POST', `/payments/${mine.paymentId}/verify`);
+
+    await page.goto(`/admin/bookings/${mine.bookingId}`);
+    await expect(page.getByRole('heading', { name: /^Balance due/ })).toBeVisible();
+    const whatsapp = page.getByRole('link', { name: 'Remind on WhatsApp' });
+    await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\/919876543210\?text=/);
+    await button(page, 'Email a balance reminder').click();
+    await expect(notice(page).first()).toContainText('Reminder on its way');
+  });
 });

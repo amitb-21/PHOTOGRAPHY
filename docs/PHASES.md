@@ -78,7 +78,7 @@ Plan approved 2026-12-10 (answers in DECISIONS.md → Phase 4). Built on branch 
 - [x] **4.2 Dashboard screen.** Summary cards, upcoming events, revenue chart, badges, refunds list. It becomes the admin home.
 - [x] **4.3 Teams and calendar.** Assign a team to a booked day; calendar of teams, holds, bookings, closed and limited dates.
 - [x] **4.4 Admin reschedule.** Atomic move through the capacity guard, directly or from a request; customer emailed.
-- [ ] **4.5 Balance.** "Send balance reminder" email and a WhatsApp share of the booking link.
+- [x] **4.5 Balance.** "Send balance reminder" email and a WhatsApp share of the booking link.
 - [ ] **4.6 Enquiries.** Contact-page form (Turnstile, rate limit), owner email, admin list.
 - [ ] **4.7 Bookings table, ledger, CSV.** Payment-status and date filters; payments ledger; CSV made in the browser.
 - [ ] **4.8 Completed bookings and settings.** Daily job and a manual action; check every SPEC §7 setting is editable.

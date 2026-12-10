@@ -54,6 +54,9 @@ bookingsAdminRoutes.post('/bookings/:id/reschedule', async (c) => {
   const move = rescheduleFromEnv(c.env, c.get('events'));
   return c.json(await move(c.req.param('id'), body, c.get('adminId')));
 });
+bookingsAdminRoutes.post('/bookings/:id/balance-reminder', async (c) =>
+  c.json(await admin(c).balanceReminder(c.req.param('id'))),
+);
 bookingsAdminRoutes.get('/bookings/:id/documents', async (c) =>
   c.json(await admin(c).documents(c.req.param('id'))),
 );

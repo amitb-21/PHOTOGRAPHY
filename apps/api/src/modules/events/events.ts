@@ -26,6 +26,8 @@ export interface DomainEvents {
   'reschedule.declined': { bookingId: string };
   /** The owner moved the booking to other dates (`from` = what it had): the customer is told. */
   'booking.rescheduled': { bookingId: string; from: string[] };
+  /** The owner asked for the balance: the customer is emailed the amount and the booking link. */
+  'balance.reminder': { bookingId: string; balance: number };
   'booking.confirmed': { bookingId: string };
   'booking.cancelled': { bookingId: string };
   'payment.verified': { bookingId: string; paymentId: string };

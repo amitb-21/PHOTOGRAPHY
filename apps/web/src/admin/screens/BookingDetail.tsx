@@ -8,6 +8,7 @@ import { toPaise, toRupeeText } from './catalog';
 import { CancelDialog, RefundPaidDialog } from './CancelDialogs';
 import { AdminDocuments } from './AdminDocuments';
 import { DayTeams } from './DayTeams';
+import { BalanceReminder } from './BalanceReminder';
 import { MoveDatesDialog, type MoveFrom } from './MoveDates';
 import {
   bookingLink,
@@ -201,6 +202,8 @@ export function BookingDetail({ id }: { id: string }) {
           </button>
         )}
       </div>
+
+      <BalanceReminder d={d} />
 
       {d.cancellation && (
         <section className="a-panel" aria-label="Cancellation request">

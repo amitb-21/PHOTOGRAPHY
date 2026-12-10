@@ -186,6 +186,16 @@ export function createNotifications(deps: NotificationsDeps) {
           if (f) await send('booking.rescheduled', [f.b.customerEmail], t.rescheduled(f.facts, from));
         }),
       );
+      events.on('balance.reminder', ({ bookingId, balance }) =>
+        run(async () => {
+          const f = await facts(bookingId);
+          if (!f) return;
+          const pay = f.b.paymentMethod
+            ? await deps.instructions(f.b.paymentMethod, balance, f.b.code).catch(() => null)
+            : null;
+          await send('balance.reminder', [f.b.customerEmail], t.balanceReminder(f.facts, balance, pay));
+        }),
+      );
       events.on('refund.paid', ({ bookingId, refundId }) =>
         run(async () => {
           const [f, r] = await Promise.all([facts(bookingId), repo.refund(refundId)]);

@@ -129,6 +129,17 @@ export const rescheduled = (b: BookingFacts, from: string[]): Mail => ({
     sign(b),
 });
 
+export const balanceReminder = (b: BookingFacts, balance: number, pay: HowToPay | null): Mail => ({
+  subject: `Balance for your booking (${b.code})`,
+  text:
+    head(b) +
+    `This is a reminder about ${about(b)}.\n\nBalance to pay: ${formatINR(balance)}\n` +
+    howToPay(pay) +
+    `\nAfter paying, send us the payment reference on your booking page:\n${b.link}\n\n` +
+    `If you have already paid, thank you; please tell us so we can match it.` +
+    sign(b),
+});
+
 export const rescheduleDeclined = (b: BookingFacts): Mail => ({
   subject: `Your dates stay as they were (${b.code})`,
   text:
