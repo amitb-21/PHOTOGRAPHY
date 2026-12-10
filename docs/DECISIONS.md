@@ -235,7 +235,15 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 
 | # | Topic | Decision |
 |---|---|---|
-| 38 | Photo selection | Required, no longer optional. Brief of 2026-12-11; plan in PHASES.md, to be approved before coding. How photos are served is not decided yet |
+| 38 | Photo selection | Required, no longer optional. Brief of 2026-12-11; plan in PHASES.md, to be approved before coding. Served straight from storage (#39) |
+| 39 | Serving gallery photos | Straight from R2 through the CDN, not through the Worker. **Trade-off:** viewing 1,000 photos costs no Worker requests (the 100,000 a day also run booking), but anyone who has a photo's exact address can open it without the PIN, and a cached copy can outlive a delete until it expires. Safeguards: galleries in their own bucket or prefix on the owner's custom domain (never `r2.dev` in production; local serving in dev); object keys with at least 128 random bits; no bucket listing; `X-Robots-Tag: noindex`; `Referrer-Policy: no-referrer` on gallery pages; cache about 1 day; on delete, purge the cached URLs with the Cloudflare cache purge API (token is a secret; a failed purge is logged and the delete carries on) |
+| 40 | Gallery previews | A 2048 px preview and a thumbnail of about 400 px (about 30 KB) for the grid |
+| 41 | Which file is which | Folder plus file name; the selection kit keeps the relative path. Originals are matched by name without the extension, so a JPG and a RAW (CR2, CR3, NEF, ARW and so on) of the same name are both copied |
+| 42 | Gallery PIN | 6 digits, stored encrypted so it can be sent again |
+| 43 | Resubmitted selection | The one extra-photo charge is recalculated, never below what is already paid |
+| 44 | Upload resume, ZIP, old spec | The owner picks the same folder again and uploaded photos are skipped; the ZIP comes in parts of 200 photos; no deadline, comments or auto-delete |
+| 45 | Launch | The site may go live before Phase 6 is finished |
+| 46 | Payment and screenshot uploads | Also keep their 10-minute windows in D1 (10 payment submissions, 5 screenshots), as #37 |
 
 ## Open (ask the user before building the affected part)
 
