@@ -7,3 +7,4 @@ export * from './catalog';
 export * from './payments';
 export * from './bookings';
 export * from './bookingsAdmin';
+export * from './enquiries';

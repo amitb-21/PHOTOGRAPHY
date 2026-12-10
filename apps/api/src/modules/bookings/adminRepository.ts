@@ -1,4 +1,8 @@
 /** All SQL for the owner's side: lists, detail, verifying money (with receipt numbers), adjustments, quote requests. */
+import { derivePaymentStatus } from '@studio/booking-core';
+import { ledger, type LedgerFilter } from './ledger';
+import { completeOne } from './completion';
+import { assignTeam, daysWithTeams, fillOnlyFreeTeam } from './teamDays';
 export interface QueueRow {
   paymentId: string;
   bookingId: string;
@@ -55,6 +59,18 @@ export interface ReceiptWrite {
   nextNo: number;
 }
 
+/** Verified money minus refunds paid out. */
+const NET = `((SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'verified')
+      - (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = b.id AND status = 'refunded'))`;
+const TOTAL = 'COALESCE(b.final_total, b.estimate_total)';
+/** The same four answers as derivePaymentStatus, as SQL, so the list can be filtered before paging. */
+const PAYMENT_IS: Record<string, string> = {
+  unpaid: `${NET} <= 0`,
+  fully_paid: `${NET} > 0 AND ${NET} >= ${TOTAL}`,
+  advance_paid: `${NET} > 0 AND ${NET} < ${TOTAL} AND ${NET} >= b.advance_due`,
+  partly_paid: `${NET} > 0 AND ${NET} < ${TOTAL} AND ${NET} < b.advance_due`,
+};
+
 export interface VerifyPlan {
   /** An existing submitted payment, or a new one (cash the owner received). */
   payment:
@@ -103,7 +119,17 @@ export function createAdminRepository(db: D1Database) {
            FROM payments p JOIN bookings b ON b.id = p.booking_id JOIN customers c ON c.id = b.customer_id
           WHERE p.status = 'submitted' ORDER BY p.created_at, p.rowid`,
       ),
-    async list(f: { status?: string; q?: string; limit: number; offset: number }) {
+    ledger: (f: LedgerFilter) => ledger(db, f),
+    complete: (bookingId: string, now: Date) => completeOne(db, bookingId, now),
+    async list(f: {
+      status?: string;
+      q?: string;
+      payment?: string;
+      from?: string;
+      to?: string;
+      limit: number;
+      offset: number;
+    }) {
       const where: string[] = [];
       const b: unknown[] = [];
       if (f.status) {
@@ -117,13 +143,23 @@ export function createAdminRepository(db: D1Database) {
         const like = `%${f.q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
         b.push(like, like, like);
       }
+      if (f.payment && PAYMENT_IS[f.payment]) where.push(PAYMENT_IS[f.payment]!);
+      if (f.from || f.to) {
+        // any event day inside the range
+        where.push(
+          'EXISTS (SELECT 1 FROM booking_days d WHERE d.booking_id = b.id AND d.date BETWEEN ? AND ?)',
+        );
+        b.push(f.from ?? '0000-01-01', f.to ?? '9999-12-31');
+      }
       const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
-      const items = await all(
+      const items = await all<{ total: number; advanceDue: number; verifiedPaid: number; refunded: number }>(
         `SELECT b.id, b.code, b.status, b.source, p.name AS packageName, b.customer_name AS customerName, c.phone AS customerPhone,
                 (SELECT MIN(date) FROM booking_days WHERE booking_id = b.id) AS firstDate,
                 COALESCE(b.final_total, b.estimate_total) AS total,
                 (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'verified') AS paid,
-                b.created_at AS createdAt
+                (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'verified') AS verifiedPaid,
+                (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = b.id AND status = 'refunded') AS refunded,
+                b.advance_due AS advanceDue, b.created_at AS createdAt
            FROM bookings b JOIN customers c ON c.id = b.customer_id JOIN packages p ON p.id = b.package_id
            ${w} ORDER BY b.created_at DESC, b.rowid DESC LIMIT ? OFFSET ?`,
         ...b,
@@ -134,7 +170,7 @@ export function createAdminRepository(db: D1Database) {
         `SELECT COUNT(*) AS n FROM bookings b JOIN customers c ON c.id = b.customer_id ${w}`,
         ...b,
       ))!.n;
-      return { items, total };
+      return { items: items.map((x) => ({ ...x, paymentStatus: derivePaymentStatus(x) })), total };
     },
 
     // ---------------------------------------------------------------- one booking
@@ -150,11 +186,8 @@ export function createAdminRepository(db: D1Database) {
            FROM bookings b JOIN customers c ON c.id = b.customer_id JOIN packages p ON p.id = b.package_id WHERE b.id = ?`,
         id,
       ),
-    days: (bookingId: string) =>
-      all<{ date: string; hours: number; state: string }>(
-        'SELECT date, hours, state FROM booking_days WHERE booking_id = ? ORDER BY date',
-        bookingId,
-      ),
+    days: (bookingId: string) => daysWithTeams(db, bookingId),
+    assignTeam: (dayId: string, teamId: string | null) => assignTeam(db, dayId, teamId),
     payments: (bookingId: string) =>
       all<{ hasScreenshot: number; status: string; createdAt: string } & Record<string, unknown>>(
         `SELECT p.id, p.method, p.kind, p.amount, p.utr, p.status, p.paid_on AS paidOn, p.note,
@@ -278,6 +311,7 @@ export function createAdminRepository(db: D1Database) {
                     "UPDATE booking_days SET state = 'confirmed' WHERE booking_id = ? AND state = 'held'",
                   )
                   .bind(v.bookingId),
+                fillOnlyFreeTeam(db, v.bookingId),
               ]
             : []),
         );

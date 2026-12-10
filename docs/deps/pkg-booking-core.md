@@ -12,86 +12,89 @@ subgraph 1["api"]
 subgraph 2["src"]
 subgraph 3["modules"]
 4["bookings"]
-5["notifications"]
-6["packages"]
-7["payments"]
+5["dashboard"]
+6["notifications"]
+7["packages"]
+8["payments"]
 end
 end
 end
-subgraph 8["web"]
-subgraph 9["src"]
-A["admin"]
-B["booking"]
-C["documents"]
-D["estimator"]
-E["lib"]
-F["scripts"]
+subgraph 9["web"]
+subgraph A["src"]
+B["admin"]
+C["booking"]
+D["documents"]
+E["estimator"]
+F["lib"]
+G["scripts"]
 end
 end
 end
-subgraph G["packages"]
-subgraph H["booking-core"]
-subgraph I["src"]
-J["adjustments.ts"]
-K["advance.ts"]
-L["bookingCode.ts"]
-M["bookingStatus.ts"]
-N["capacity.ts"]
-O["dates.ts"]
-P["gst.ts"]
-Q["index.ts"]
-R["money.ts"]
-S["paymentStatus.ts"]
-T["phone.ts"]
-U["priceVersion.ts"]
-V["pricing.ts"]
-W["receiptNumber.ts"]
-X["refund.ts"]
-Y["window.ts"]
+subgraph H["packages"]
+subgraph I["booking-core"]
+subgraph J["src"]
+K["adjustments.ts"]
+L["advance.ts"]
+M["bookingCode.ts"]
+N["bookingStatus.ts"]
+O["capacity.ts"]
+P["dashboard.ts"]
+Q["dates.ts"]
+R["gst.ts"]
+S["index.ts"]
+T["money.ts"]
+U["paymentStatus.ts"]
+V["phone.ts"]
+W["priceVersion.ts"]
+X["pricing.ts"]
+Y["receiptNumber.ts"]
+Z["refund.ts"]
+10["window.ts"]
 end
 end
-Z["shared"]
+11["shared"]
 end
-4-->Q
-5-->Q
-6-->Q
-7-->Q
-A-->Q
-B-->Q
-B-->D
-B-->C
-C-->Q
-D-->Q
-E-->Q
-F-->Q
-J-->R
-K-->R
-K-->V
-P-->R
-Q-->J
-Q-->K
-Q-->L
-Q-->M
-Q-->N
-Q-->O
-Q-->P
-Q-->R
-Q-->S
-Q-->T
-Q-->U
-Q-->V
-Q-->W
-Q-->X
-Q-->Y
+4-->S
+5-->S
+6-->S
+7-->S
+8-->S
+B-->S
+C-->S
+C-->E
+C-->D
+D-->S
+E-->S
+F-->S
+G-->S
+K-->T
+L-->T
+L-->X
+R-->T
+S-->K
+S-->L
+S-->M
+S-->N
+S-->O
+S-->P
+S-->Q
 S-->R
-V-->R
-W-->O
-X-->O
-X-->R
-Y-->O
+S-->T
+S-->U
+S-->V
+S-->W
+S-->X
+S-->Y
+S-->Z
+S-->10
+U-->T
+X-->T
+Y-->Q
 Z-->Q
+Z-->T
+10-->Q
+11-->S
 
-style J fill:lime,color:black
 style K fill:lime,color:black
 style L fill:lime,color:black
 style M fill:lime,color:black
@@ -107,4 +110,6 @@ style V fill:lime,color:black
 style W fill:lime,color:black
 style X fill:lime,color:black
 style Y fill:lime,color:black
+style Z fill:lime,color:black
+style 10 fill:lime,color:black
 ```

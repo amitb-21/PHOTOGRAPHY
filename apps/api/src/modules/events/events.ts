@@ -6,6 +6,8 @@ export interface DomainEvents {
   'booking.created': { bookingId: string };
   /** A customer asked for a custom quote (nothing is held). */
   'quote.requested': { quoteRequestId: string };
+  /** Someone sent the contact form: the owner is told. */
+  'enquiry.received': { enquiryId: string };
   /** A customer said they paid (UTR, maybe a screenshot): the owner must check it. */
   'payment.submitted': { bookingId: string; paymentId: string };
   /** The owner rejected a payment: the customer is told why. */
@@ -24,6 +26,10 @@ export interface DomainEvents {
   'reschedule.requested': { bookingId: string; requestId: string };
   /** The owner said no to new dates; the customer is told the booking stays where it was. */
   'reschedule.declined': { bookingId: string };
+  /** The owner moved the booking to other dates (`from` = what it had): the customer is told. */
+  'booking.rescheduled': { bookingId: string; from: string[] };
+  /** The owner asked for the balance: the customer is emailed the amount and the booking link. */
+  'balance.reminder': { bookingId: string; balance: number };
   'booking.confirmed': { bookingId: string };
   'booking.cancelled': { bookingId: string };
   'payment.verified': { bookingId: string; paymentId: string };

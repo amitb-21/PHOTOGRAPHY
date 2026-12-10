@@ -94,6 +94,17 @@ export function createNotifications(deps: NotificationsDeps) {
             );
         }),
       );
+      events.on('enquiry.received', ({ enquiryId }) =>
+        run(async () => {
+          const [e, studio] = await Promise.all([repo.enquiry(enquiryId), repo.studio()]);
+          if (e)
+            await send(
+              'enquiry.received',
+              studio.ownerEmails,
+              t.ownerEnquiry(e, `${deps.adminUrl}/enquiries`),
+            );
+        }),
+      );
       events.on('payment.submitted', ({ bookingId, paymentId }) =>
         run(async () => {
           const [f, p] = await Promise.all([facts(bookingId), repo.payment(paymentId)]);
@@ -178,6 +189,22 @@ export function createNotifications(deps: NotificationsDeps) {
           // nothing "stays" on a booking that has since ended
           if (f && !['cancelled', 'expired'].includes(f.b.status))
             await send('reschedule.declined', [f.b.customerEmail], t.rescheduleDeclined(f.facts));
+        }),
+      );
+      events.on('booking.rescheduled', ({ bookingId, from }) =>
+        run(async () => {
+          const f = await facts(bookingId);
+          if (f) await send('booking.rescheduled', [f.b.customerEmail], t.rescheduled(f.facts, from));
+        }),
+      );
+      events.on('balance.reminder', ({ bookingId, balance }) =>
+        run(async () => {
+          const f = await facts(bookingId);
+          if (!f) return;
+          const pay = f.b.paymentMethod
+            ? await deps.instructions(f.b.paymentMethod, balance, f.b.code).catch(() => null)
+            : null;
+          await send('balance.reminder', [f.b.customerEmail], t.balanceReminder(f.facts, balance, pay));
         }),
       );
       events.on('refund.paid', ({ bookingId, refundId }) =>

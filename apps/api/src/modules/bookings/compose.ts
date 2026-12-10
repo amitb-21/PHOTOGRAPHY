@@ -17,6 +17,7 @@ import { packagesFromEnv } from '../packages';
 import { paymentsFromEnv } from '../payments';
 import { createAdminRepository } from './adminRepository';
 import { createAdminService } from './adminService';
+import { createReschedule } from './reschedule';
 import { createBookingsRepository } from './repository';
 import { createBookingsService } from './service';
 
@@ -74,3 +75,6 @@ export const bookingsAdminFromEnv = (
     random: (n) => crypto.getRandomValues(new Uint8Array(n)),
   });
 };
+
+export const rescheduleFromEnv = (env: Env, events: EventBus<DomainEvents>, clock: Clock = systemClock) =>
+  createReschedule({ db: env.DB, clock, events });

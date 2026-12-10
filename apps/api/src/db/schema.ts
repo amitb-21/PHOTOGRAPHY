@@ -427,6 +427,26 @@ export const quoteRequests = sqliteTable(
   (t) => [index('quote_requests_status_idx').on(t.status, t.createdAt)],
 );
 
+/** The contact page's form (SPEC 1, 7). */
+export const enquiries = sqliteTable(
+  'enquiries',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    phone: text('phone').notNull(),
+    email: text('email').notNull().default(''),
+    eventType: text('event_type').notNull(),
+    date: text('date').notNull().default(''), // YYYY-MM-DD, or empty when not known
+    venue: text('venue').notNull().default(''),
+    budget: text('budget').notNull().default(''),
+    message: text('message').notNull().default(''),
+    status: text('status').notNull().default('new'), // new | contacted | converted
+    ipHash: text('ip_hash'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('enquiries_status_idx').on(t.status, t.createdAt)],
+);
+
 export const payments = sqliteTable(
   'payments',
   {

@@ -193,6 +193,19 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 
 Added during 3.2: the advance and the booking window stay editable only in **Rules** (one place); the "Payments and bookings" screen shows them as a summary with a link. The IP hash is an **HMAC-SHA256 with `IP_HASH_SECRET`** (a plain hash of an IPv4 address can be brute-forced); a missing secret is an error, never an unkeyed fallback. Public booking options come from a live endpoint (`/api/payment-options`) so a payment-method change needs no site rebuild and the public site endpoint never carries payment details.
 
+## Phase 4 decisions (2026-12-10)
+
+| # | Topic | Decision |
+|---|---|---|
+| 20 | Assigning teams (owner) | By hand. When exactly one team of the booked tier is free on a date, it is filled in and saved when the booking is confirmed; the owner can still change it. A team is set only on confirmed days and never on two bookings of one date. Unassigned days show "No team yet" |
+| 21 | Money by month | "Received" counts in the month the money was received (day checked, or the cash date). Booking value and balance due count in the month of the first event day. Only confirmed business counts (confirmed, completed, or asking to cancel); unpaid holds do not. Waiting payments and refunds owed are everything open now |
+| 22 | Money by team | A booking's value and balance are split equally across its days; days without a team are an "Unassigned" row |
+| 23 | Revenue year | Financial year, April to March, like receipt numbers |
+| 24 | Balance reminder | Sent only when the owner presses the button; nothing automatic. A balance can be paid on a confirmed or completed booking |
+| 25 | Reschedule (owner) | Same number of days; price unchanged unless the owner changes it; a full or closed date is refused. The frozen refund tiers stay, but days-before-event are counted from the NEW first event date. Old and new dates are logged in `booking_changes`. A booking can be moved while held, waiting for a payment check, or confirmed (not after it is cancelled, done or its hold ran out); moving closes every open request for it (own call in 4.4) |
+| 26 | Enquiries | name, phone, optional email, event type, date, venue, budget, message. Without JavaScript the contact page shows WhatsApp, phone and email instead of the form |
+| 27 | Admin home | The dashboard replaces Stories as the first screen; Stories gets its own menu item |
+
 ## Open (ask the user before building the affected part)
 
 | # | Question | Default if unanswered | Blocks |

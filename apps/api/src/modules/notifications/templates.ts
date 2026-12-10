@@ -119,6 +119,27 @@ export const cancelDeclined = (b: BookingFacts): Mail => ({
     sign(b),
 });
 
+export const rescheduled = (b: BookingFacts, from: string[]): Mail => ({
+  subject: `Your new dates (${b.code})`,
+  text:
+    head(b) +
+    `We moved your booking. It is now ${about(b)}. It was on ${dayList(from)} before.\n\n` +
+    `The price and what you have paid stay as they are. If these dates are not what you expected, ` +
+    `please reply to this email or call us.\n\n${b.link}` +
+    sign(b),
+});
+
+export const balanceReminder = (b: BookingFacts, balance: number, pay: HowToPay | null): Mail => ({
+  subject: `Balance for your booking (${b.code})`,
+  text:
+    head(b) +
+    `This is a reminder about ${about(b)}.\n\nBalance to pay: ${formatINR(balance)}\n` +
+    howToPay(pay) +
+    `\nAfter paying, send us the payment reference on your booking page:\n${b.link}\n\n` +
+    `If you have already paid, thank you; please tell us so we can match it.` +
+    sign(b),
+});
+
 export const rescheduleDeclined = (b: BookingFacts): Mail => ({
   subject: `Your dates stay as they were (${b.code})`,
   text:
@@ -155,6 +176,15 @@ export const ownerQuoteRequest = (
 ): Mail => ({
   subject: `New quote request: ${q.name}, ${q.eventType}`,
   text: `${q.name} asked for a custom quote for ${q.eventType}${q.location ? ` in ${q.location}` : ''}.\n\nOpen it: ${adminLink}`,
+});
+export const ownerEnquiry = (
+  e: { name: string; eventType: string; date: string; venue: string },
+  adminLink: string,
+): Mail => ({
+  subject: `New enquiry: ${e.name}, ${e.eventType}`,
+  text:
+    `${e.name} wrote about ${e.eventType}${e.date ? ` on ${formatDay(e.date)}` : ''}` +
+    `${e.venue ? ` in ${e.venue}` : ''}.\n\nTheir number and message are in the dashboard: ${adminLink}`,
 });
 export const ownerPaymentToCheck = (b: BookingFacts, amount: number, adminLink: string): Mail => ({
   subject: `Payment to check: ${b.customerName}, ${formatINR(amount)}`,

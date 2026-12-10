@@ -59,3 +59,16 @@ export const refundPaidBody = z.object({
   paidOn: z.string().refine(isDay, 'must be a real YYYY-MM-DD day'),
   note: z.string().trim().max(200).default(''),
 });
+
+/** Which team shoots a booked day; null takes the team off. */
+export const teamAssignBody = z.object({ teamId: z.string().min(1).max(64).nullable() });
+
+/** The owner moves a booking: as many new dates as it has now; optionally answering a customer's request. */
+export const adminRescheduleBody = z.object({
+  days: z
+    .array(z.object({ date: z.string().refine(isDay, 'must be a real YYYY-MM-DD day') }))
+    .min(1)
+    .max(10),
+  reason: z.string().trim().max(300).default(''),
+  requestId: z.string().min(1).max(64).optional(),
+});

@@ -13,86 +13,91 @@ subgraph 2["src"]
 subgraph 3["modules"]
 4["auth"]
 5["bookings"]
-6["media"]
-7["ordering"]
-8["packages"]
-9["payments"]
-A["portfolio"]
-B["studio"]
+6["enquiries"]
+7["media"]
+8["ordering"]
+9["packages"]
+A["payments"]
+B["portfolio"]
+C["studio"]
 end
 end
 end
-subgraph C["web"]
-subgraph D["src"]
-E["admin"]
-F["booking"]
-G["estimator"]
-H["lib"]
+subgraph D["web"]
+subgraph E["src"]
+F["admin"]
+G["booking"]
+H["estimator"]
+I["lib"]
 end
 end
 end
-subgraph I["packages"]
-J["booking-core"]
-K["media"]
-subgraph L["shared"]
-subgraph M["src"]
-N["bookings.ts"]
-O["bookingsAdmin.ts"]
-P["catalog.ts"]
-Q["contact.ts"]
-R["index.ts"]
-S["payments.ts"]
-T["public.ts"]
-U["schemas.ts"]
-V["slug.ts"]
-W["video.ts"]
+subgraph J["packages"]
+K["booking-core"]
+L["media"]
+subgraph M["shared"]
+subgraph N["src"]
+O["bookings.ts"]
+P["bookingsAdmin.ts"]
+Q["catalog.ts"]
+R["contact.ts"]
+S["enquiries.ts"]
+T["index.ts"]
+U["payments.ts"]
+V["public.ts"]
+W["schemas.ts"]
+X["slug.ts"]
+Y["video.ts"]
 end
 end
 end
-4-->R
-5-->J
-5-->R
-6-->R
-7-->R
-8-->J
-8-->R
-9-->J
-9-->R
-A-->R
-B-->R
-E-->R
-F-->G
-F-->J
-F-->R
-G-->J
-G-->R
-H-->R
-H-->J
-K-->R
-N-->P
-N-->S
-N-->J
-O-->N
-O-->P
-O-->S
+4-->T
+5-->K
+5-->T
+6-->T
+7-->T
+8-->T
+9-->K
+9-->T
+A-->K
+A-->T
+B-->T
+C-->T
+F-->T
+G-->H
+G-->K
+G-->T
+H-->K
+H-->T
+I-->T
+I-->K
+L-->T
+O-->Q
 O-->U
-O-->J
+O-->K
+P-->O
+P-->Q
 P-->U
-P-->J
-R-->N
-R-->O
-R-->P
-R-->Q
-R-->S
-R-->T
-R-->U
-R-->V
-R-->W
-S-->J
+P-->W
+P-->K
+Q-->W
+Q-->K
+S-->O
+S-->K
+T-->O
+T-->P
+T-->Q
+T-->R
+T-->S
 T-->U
-U-->J
+T-->V
+T-->W
+T-->X
+T-->Y
+U-->K
+V-->W
+W-->K
 
-style N fill:lime,color:black
 style O fill:lime,color:black
 style P fill:lime,color:black
 style Q fill:lime,color:black
@@ -102,4 +107,6 @@ style T fill:lime,color:black
 style U fill:lime,color:black
 style V fill:lime,color:black
 style W fill:lime,color:black
+style X fill:lime,color:black
+style Y fill:lime,color:black
 ```

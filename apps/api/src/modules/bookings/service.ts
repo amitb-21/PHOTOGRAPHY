@@ -318,7 +318,8 @@ export function createBookingsService(deps: BookingsServiceDeps) {
         !waiting &&
         next.kind !== 'none' &&
         ((b.status === 'pending_payment' && !holdOver) ||
-          (b.status === 'confirmed' && next.kind === 'balance'));
+          // a balance can still be paid after the event is over
+          ((b.status === 'confirmed' || b.status === 'completed') && next.kind === 'balance'));
       const method = b.paymentMethod ?? '';
       return {
         code: b.code,
@@ -481,7 +482,8 @@ export function createBookingsService(deps: BookingsServiceDeps) {
           'Your payment is already with the studio, waiting to be checked.',
         );
       const first = b.status === 'pending_payment';
-      if (!(first || (b.status === 'confirmed' && next.kind === 'balance')) || next.kind === 'none')
+      const balance = (b.status === 'confirmed' || b.status === 'completed') && next.kind === 'balance';
+      if (!(first || balance) || next.kind === 'none')
         throw new ApiError(409, BOOKINGS_NOT_PAYABLE, 'Nothing is due on this booking right now.');
       if (first && b.holdExpiresAt && new Date(b.holdExpiresAt) <= now)
         throw new ApiError(

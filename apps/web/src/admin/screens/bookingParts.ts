@@ -28,6 +28,7 @@ export type BookingRow = {
   firstDate: string | null;
   total: number;
   paid: number;
+  paymentStatus: 'unpaid' | 'partly_paid' | 'advance_paid' | 'fully_paid';
   createdAt: string;
 };
 
@@ -38,7 +39,15 @@ export type Detail = {
   source: string;
   packageName: string;
   customer: { name: string; phone: string; email: string };
-  days: { date: string; hours: number; state: string }[];
+  days: {
+    id: string;
+    date: string;
+    hours: number;
+    state: string;
+    teamId: string | null;
+    teamName: string | null;
+    teams: { id: string; name: string; busy: boolean }[];
+  }[];
   lines: { key: string; label: string; detail: string; amount: number }[];
   quoteTotal: number;
   total: number;
@@ -82,7 +91,7 @@ export type Detail = {
   reschedules: { id: string; note: string; status: string; days: { date: string; label: string }[] }[];
   changes: {
     id: string;
-    kind: 'price' | 'advance';
+    kind: 'price' | 'advance' | 'dates';
     reason: string;
     createdAt: string;
     adminEmail: string | null;

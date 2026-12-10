@@ -1,3 +1,4 @@
+import { isDay } from '@studio/booking-core';
 import { Hono, type Context } from 'hono';
 import {
   adjustmentBody,
@@ -7,6 +8,8 @@ import {
   advanceBody,
   cancelBody,
   cashPaymentBody,
+  teamAssignBody,
+  adminRescheduleBody,
   createBookingBody,
   quoteRequestBody,
   rejectPaymentBody,
@@ -16,11 +19,17 @@ import {
 import type { AppEnv } from '../../env';
 import { ApiError, parseBody } from '../../lib/http';
 import { clientIp } from '../../lib/ratelimit';
-import { bookingsAdminFromEnv, bookingsFromEnv } from './compose';
+import { bookingsAdminFromEnv, rescheduleFromEnv, bookingsFromEnv } from './compose';
 import { SCREENSHOT_MAX_BYTES } from './service';
 
 /** Admin routes (the caller mounts them behind the sign-in check). */
 export const bookingsAdminRoutes = new Hono<AppEnv>();
+/** Optional `from` and `to` days from the address; anything that is not a real day is refused. */
+function dayRange(q: Record<string, string>) {
+  for (const d of [q.from, q.to])
+    if (d && !isDay(d)) throw new ApiError(400, 'COMMON_BAD_REQUEST', 'Dates must look like 2027-01-31.');
+  return { from: q.from || undefined, to: q.to || undefined };
+}
 const admin = (c: Context<AppEnv>) => bookingsAdminFromEnv(c.env, c.get('events'));
 
 bookingsAdminRoutes.get('/payments/queue', async (c) => c.json({ items: await admin(c).queue() }));
@@ -36,13 +45,41 @@ bookingsAdminRoutes.get('/bookings', async (c) => {
   const limit = Math.min(100, Math.max(1, Number(q.limit) || 50));
   const offset = Math.max(0, Number(q.offset) || 0);
   return c.json(
-    await admin(c).list({ status: q.status || undefined, q: q.q?.trim() || undefined, limit, offset }),
+    await admin(c).list({
+      status: q.status || undefined,
+      q: q.q?.trim() || undefined,
+      payment: q.payment || undefined,
+      ...dayRange(q),
+      limit,
+      offset,
+    }),
   );
+});
+bookingsAdminRoutes.get('/payments', async (c) => {
+  const q = c.req.query();
+  const limit = Math.min(200, Math.max(1, Number(q.limit) || 50));
+  const offset = Math.max(0, Number(q.offset) || 0);
+  return c.json(await admin(c).ledger({ status: q.status || undefined, ...dayRange(q), limit, offset }));
 });
 bookingsAdminRoutes.post('/bookings', async (c) =>
   c.json(await admin(c).createBooking(await parseBody(c, adminCreateBookingBody)), 201),
 );
 bookingsAdminRoutes.get('/bookings/:id', async (c) => c.json(await admin(c).detail(c.req.param('id'))));
+bookingsAdminRoutes.patch('/booking-days/:id', async (c) => {
+  const body = await parseBody(c, teamAssignBody);
+  return c.json(await admin(c).assignTeam(c.req.param('id'), body.teamId));
+});
+bookingsAdminRoutes.post('/bookings/:id/reschedule', async (c) => {
+  const body = await parseBody(c, adminRescheduleBody);
+  const move = rescheduleFromEnv(c.env, c.get('events'));
+  return c.json(await move(c.req.param('id'), body, c.get('adminId')));
+});
+bookingsAdminRoutes.post('/bookings/:id/balance-reminder', async (c) =>
+  c.json(await admin(c).balanceReminder(c.req.param('id'))),
+);
+bookingsAdminRoutes.post('/bookings/:id/complete', async (c) =>
+  c.json(await admin(c).markCompleted(c.req.param('id'))),
+);
 bookingsAdminRoutes.get('/bookings/:id/documents', async (c) =>
   c.json(await admin(c).documents(c.req.param('id'))),
 );

@@ -8,6 +8,7 @@ import { RefundPaidDialog } from './CancelDialogs';
 import {
   dayText,
   METHOD_LABEL,
+  PAYMENT_STATUS_LABEL,
   STATUS_LABEL,
   waitedText,
   type BookingRow,
@@ -134,15 +135,18 @@ const STATUSES = Object.entries(STATUS_LABEL);
 export function Bookings() {
   const [status, setStatus] = useState('');
   const [q, setQ] = useState('');
+  const [payment, setPayment] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const queue = useResource(['booking-queue'], () => api<{ items: QueueItem[] }>('GET', '/payments/queue'));
   const quotes = useResource(['quote-requests', 'new'], () =>
     api<{ items: QuoteRequest[] }>('GET', '/quote-requests?status=new'),
   );
-  const list = useResource(['bookings', status, q], () =>
-    api<{ items: BookingRow[]; total: number }>(
-      'GET',
-      `/bookings?limit=50${status ? `&status=${status}` : ''}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`,
-    ),
+  const filters = new URLSearchParams(
+    Object.entries({ status, payment, from, to, q: q.trim() }).filter(([, v]) => v),
+  ).toString();
+  const list = useResource(['bookings', filters], () =>
+    api<{ items: BookingRow[]; total: number }>('GET', `/bookings?limit=50${filters ? `&${filters}` : ''}`),
   );
 
   return (
@@ -155,6 +159,9 @@ export function Bookings() {
         <Link className="btn btn--ghost" href="/quotes">
           Quote requests
           {quotes.data && quotes.data.items.length > 0 ? ` (${quotes.data.items.length} new)` : ''}
+        </Link>
+        <Link className="btn btn--ghost" href="/ledger">
+          Payments ledger
         </Link>
       </div>
 
@@ -203,6 +210,25 @@ export function Bookings() {
           ))}
         </select>
       </div>
+      <div className="a-field">
+        <label htmlFor="bk-payment">Payment</label>
+        <select id="bk-payment" value={payment} onChange={(e) => setPayment(e.target.value)}>
+          <option value="">Any</option>
+          {Object.entries(PAYMENT_STATUS_LABEL).map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="a-field">
+        <label htmlFor="bk-from">Event from</label>
+        <input id="bk-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+      </div>
+      <div className="a-field">
+        <label htmlFor="bk-to">Event to</label>
+        <input id="bk-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+      </div>
       {!list.data ? (
         <Loading error={list.error} onRetry={list.reload} />
       ) : list.data.items.length === 0 ? (
@@ -219,7 +245,9 @@ export function Bookings() {
                   {b.code} · {b.packageName} · {formatINR(b.total)}
                   {b.source === 'admin' ? ' · made by you' : ''}
                 </span>
-                <span>{STATUS_LABEL[b.status] ?? b.status}</span>
+                <span>
+                  {STATUS_LABEL[b.status] ?? b.status} · {PAYMENT_STATUS_LABEL[b.paymentStatus]}
+                </span>
               </Link>
             </li>
           ))}

@@ -9,9 +9,15 @@ import { $session } from './session';
 import { FeedbackProvider } from './ui';
 import { Login, ResetPassword, type Brand } from './screens/Auth';
 import { Addons } from './screens/Addons';
+import { Calendar } from './screens/Calendar';
 import { Categories } from './screens/Categories';
+import { Dashboard } from './screens/Dashboard';
+import { waitingCount, type Summary } from './screens/summary';
+import { useResource } from './queries';
 import { Dates } from './screens/Dates';
+import { Enquiries } from './screens/Enquiries';
 import { Films } from './screens/Films';
+import { Ledger } from './screens/Ledger';
 import { Account, More } from './screens/More';
 import { Packages } from './screens/Packages';
 import { BookingDetail } from './screens/BookingDetail';
@@ -28,12 +34,14 @@ import { uploads } from './upload/browser';
 import { isActive, overallProgress } from '@studio/media';
 
 const TABS = [
-  { href: '/', label: 'Stories', match: /^\/($|stories)/ },
+  { href: '/', label: 'Home', match: /^\/$/ },
+  { href: '/stories', label: 'Stories', match: /^\/stories/ },
   { href: '/categories', label: 'Categories', match: /^\/categories/ },
   { href: '/films', label: 'Films', match: /^\/films/ },
-  { href: '/bookings', label: 'Bookings', match: /^\/(bookings|quotes)/ },
+  { href: '/calendar', label: 'Calendar', match: /^\/calendar/ },
+  { href: '/bookings', label: 'Bookings', match: /^\/(bookings|quotes|ledger)/ },
   { href: '/packages', label: 'Packages', match: /^\/(packages|addons|teams|dates|pricing)/ },
-  { href: '/more', label: 'More', match: /^\/(more|settings|payments|testimonials|account)/ },
+  { href: '/more', label: 'More', match: /^\/(more|enquiries|settings|payments|testimonials|account)/ },
 ];
 
 function Nav({ studioName }: { studioName: string }) {
@@ -42,6 +50,12 @@ function Nav({ studioName }: { studioName: string }) {
   const active = items.filter(isActive);
   const { done, total } = overallProgress(items);
   const storyId = active[0]?.storyId;
+  // counted again on every screen change, so it follows what the owner just did
+  const summary = useResource(['waiting'], () => api<Summary>('GET', '/waiting'));
+  useEffect(() => {
+    void summary.reload();
+  }, [location]);
+  const waiting = summary.data ? waitingCount(summary.data) : 0;
   return (
     <div className="a-bottom">
       {active.length > 0 && total > 0 && (
@@ -57,6 +71,12 @@ function Nav({ studioName }: { studioName: string }) {
         {TABS.map((t) => (
           <Link key={t.href} href={t.href} aria-current={t.match.test(location) ? 'page' : undefined}>
             {t.label}
+            {t.href === '/' && waiting > 0 && (
+              <span className="a-count">
+                {waiting}
+                <span className="sr-only"> waiting</span>
+              </span>
+            )}
           </Link>
         ))}
       </nav>
@@ -77,15 +97,19 @@ function Screens({
     <div className="a-shell">
       <main className="a-main" id="main">
         <Switch>
-          <Route path="/" component={Stories} />
+          <Route path="/" component={Dashboard} />
+          <Route path="/stories" component={Stories} />
           <Route path="/stories/new" component={NewStory} />
           <Route path="/stories/:id">{({ id }) => <Story key={id} id={id!} />}</Route>
           <Route path="/categories" component={Categories} />
           <Route path="/films" component={Films} />
+          <Route path="/calendar" component={Calendar} />
           <Route path="/bookings" component={Bookings} />
           <Route path="/bookings/new" component={NewBooking} />
           <Route path="/bookings/:id">{({ id }) => <BookingDetail key={id} id={id!} />}</Route>
           <Route path="/quotes" component={QuoteRequests} />
+          <Route path="/ledger" component={Ledger} />
+          <Route path="/enquiries" component={Enquiries} />
           <Route path="/packages" component={Packages} />
           <Route path="/addons" component={Addons} />
           <Route path="/teams" component={Teams} />

@@ -11,7 +11,7 @@ test.describe('the owner’s work', () => {
   }, info) => {
     const title = unique(info, 'Story');
     const category = unique(info, 'Cat');
-    await page.goto('/admin/');
+    await page.goto('/admin/stories');
     await link(page, 'New story').click();
     await page.getByLabel('Title').fill(title);
     await page.getByRole('combobox', { name: 'Category' }).selectOption('new');

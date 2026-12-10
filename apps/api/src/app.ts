@@ -6,6 +6,8 @@ import { createDomainBus } from './modules/events';
 import { notificationsFromEnv } from './modules/notifications';
 import { requireAdmin } from './modules/auth';
 import { bookingsAdminRoutes, bookingsLiveRoutes } from './modules/bookings';
+import { dashboardRoutes } from './modules/dashboard';
+import { enquiriesAdminRoutes, enquiriesLiveRoutes } from './modules/enquiries';
 import { orderingRoutes } from './modules/ordering';
 import { paymentsLiveRoutes, paymentsRoutes } from './modules/payments';
 import { packagesLiveRoutes, packagesPublicRoutes, packagesRoutes } from './modules/packages';
@@ -51,6 +53,7 @@ export function createApp() {
   app.route('/api', packagesLiveRoutes);
   app.route('/api', paymentsLiveRoutes);
   app.route('/api', bookingsLiveRoutes);
+  app.route('/api', enquiriesLiveRoutes);
 
   // Admin responses are never cached anywhere (registered first so even early 401/403 answers get it).
   app.use('/api/admin/*', async (c, next) => {
@@ -71,6 +74,8 @@ export function createApp() {
   admin.route('/', paymentsRoutes);
   admin.route('/', bookingsAdminRoutes);
   admin.route('/', rebuildRoutes);
+  admin.route('/', dashboardRoutes);
+  admin.route('/', enquiriesAdminRoutes);
   app.route('/api/admin', admin);
 
   // Dev-only routes (/media/*, /api/dev/*) check ENV themselves and 404 outside development.

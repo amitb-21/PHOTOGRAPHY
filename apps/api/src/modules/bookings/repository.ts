@@ -63,7 +63,7 @@ export interface PaymentRecord {
 export type PlaceResult = { ok: true } | { ok: false; reason: 'slot_taken' | 'code_taken' };
 
 /** One date is full when the days taken reach the teams, or the owner's limit for that date if lower. */
-const FULL = `(SELECT COUNT(*) FROM booking_days d JOIN bookings b ON b.id = d.booking_id
+export const FULL = `(SELECT COUNT(*) FROM booking_days d JOIN bookings b ON b.id = d.booking_id
                 WHERE d.tier_id = ?1 AND d.date = ?2
                   AND (d.state = 'confirmed' OR (d.state = 'held' AND (b.status = 'payment_submitted' OR b.hold_expires_at > ?3))))
               >= MIN((SELECT COUNT(*) FROM teams WHERE tier_id = ?1 AND active = 1),

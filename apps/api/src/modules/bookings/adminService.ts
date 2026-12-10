@@ -195,7 +195,46 @@ export function createAdminService(deps: AdminServiceDeps) {
         };
       });
     },
-    list: (f: { status?: string; q?: string; limit: number; offset: number }) => repo.list(f),
+    list: (f: Parameters<typeof repo.list>[0]) => repo.list(f),
+    ledger: (f: Parameters<typeof repo.ledger>[0]) => repo.ledger(f),
+
+    /** The owner's "send balance reminder" button; nothing is sent on its own (DECISIONS #24). */
+    async balanceReminder(bookingId: string) {
+      const b = await repo.booking(bookingId);
+      if (!b) throw notFound('Booking');
+      const [figures, payments] = await Promise.all([repo.figures(b.id), repo.payments(b.id)]);
+      const balance = (b.finalTotal ?? b.estimateTotal) - figures.verifiedPaid;
+      if (!['confirmed', 'completed'].includes(b.status) || balance <= 0)
+        throw new ApiError(409, BOOKINGS_NOT_PAYABLE, 'There is no balance to ask for on this booking.');
+      if (payments.some((p) => p.status === 'submitted'))
+        throw new ApiError(
+          409,
+          BOOKINGS_NOT_PAYABLE,
+          'A payment is waiting for you to check. Check it first.',
+        );
+      await events.emit('balance.reminder', { bookingId, balance });
+      return { balance };
+    },
+
+    async markCompleted(bookingId: string) {
+      if (!(await repo.booking(bookingId))) throw notFound('Booking');
+      if (!(await repo.complete(bookingId, clock.now())))
+        throw new ApiError(409, 'BOOKINGS_WRONG_STATE', 'Only a confirmed booking can be marked completed.');
+      return { status: 'completed' as const };
+    },
+
+    async assignTeam(dayId: string, teamId: string | null) {
+      const result = await repo.assignTeam(dayId, teamId);
+      if (result === 'not_found')
+        throw new ApiError(404, 'COMMON_NOT_FOUND', 'That booked day was not found.');
+      if (result === 'busy')
+        throw new ApiError(409, 'BOOKINGS_TEAM_BUSY', 'That team already has a booking on this date.');
+      if (result === 'wrong_team')
+        throw new ApiError(400, 'COMMON_BAD_REQUEST', 'Choose a team from the booked tier that is in use.');
+      if (result === 'not_confirmed')
+        throw new ApiError(409, 'BOOKINGS_WRONG_STATE', 'A team can be set once the booking is confirmed.');
+      return { ok: true };
+    },
 
     async detail(id: string) {
       const b = await repo.booking(id);

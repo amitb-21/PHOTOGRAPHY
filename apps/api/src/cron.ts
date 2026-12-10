@@ -1,11 +1,11 @@
 import type { Env } from './env';
 import { photoKeys } from './modules/media';
-import { bookingsFromEnv } from './modules/bookings';
+import { bookingsFromEnv, completePast } from './modules/bookings';
 import { createDomainBus } from './modules/events';
 import { notificationsFromEnv } from './modules/notifications';
 import { rebuildFromEnv } from './modules/rebuild';
 
-/** 08:30 India time: the owner's morning reminder about payments waiting too long. */
+/** 08:30 India time: finished events are marked completed, and the owner is reminded of payments waiting too long. */
 export const DAILY_CRON = '0 3 * * *';
 export const PENDING_PHOTO_TTL_MS = 24 * 3_600_000;
 export const LOGIN_FAILURE_TTL_MS = 3_600_000;
@@ -33,6 +33,9 @@ export async function runScheduled(cron: string, env: Env) {
     await housekeeping(env);
     await bookingsFromEnv(env, createDomainBus()).expireHolds();
   }
-  if (cron === DAILY_CRON) await notificationsFromEnv(env).dailyReminder();
+  if (cron === DAILY_CRON) {
+    await completePast(env.DB, new Date());
+    await notificationsFromEnv(env).dailyReminder();
+  }
   if (cron === '*/5 * * * *') await rebuildFromEnv(env).runPending();
 }
