@@ -88,13 +88,28 @@ Plan approved 2026-12-10 (answers in DECISIONS.md → Phase 4). Built on branch 
 
 ## Phase 5 — Launch polish
 
-- [ ] Resend emails (customer + owner), domain DNS verification
-- [ ] SEO: meta, OG, sitemap, LocalBusiness JSON-LD, alt text audit
-- [ ] Shutter intro, prints table, shutter-wipe page transitions, viewfinder cursor
-- [ ] Lighthouse mobile pass (targets in DESIGN.md); accessibility pass; real-device testing (Android + iPhone)
-- [ ] Lint clean-up: remove the unused `eslint-disable no-empty` in `apps/web/src/components/IntroCover.astro` (warning only)
-- [ ] Privacy policy + terms pages, consent checkbox
-- [ ] Production domain, R2 custom domain, secrets; `docs/RUNBOOK.md` with backup (weekly D1 export + Time Travel) and restore steps, admin break-glass reset
+Plan written 2026-12-10 on branch `phase-5` (cut from `phase-4`). Part A needs no account and no decision. Parts B and C wait.
+
+**A. Can be done now**
+
+- [ ] **5.1 Lint clean-up:** the unused `eslint-disable no-empty` in `apps/web/src/components/IntroCover.astro`.
+- [ ] **5.2 Resend mailer:** the adapter and unit tests with a mocked `fetch` (no real key, nothing sent).
+- [ ] **5.3 Home page speed:** bring mobile LCP towards 2.5 s without shortening or removing the intro.
+- [ ] **5.4 Other browsers:** e2e on Firefox, WebKit, Pixel and iPhone emulation, one at a time, 3 GB free before each.
+- [ ] **5.5 Deploy runbook** (`docs/DEPLOY.md`: first deploy, secrets, backup and restore, admin break-glass reset) and an up-to-date `docs/NEEDS_OWNER_ACCOUNT.md`.
+
+**B. Needs the owner's accounts** (docs/NEEDS_OWNER_ACCOUNT.md)
+
+- [ ] Resend domain DNS verification and a real email arriving
+- [ ] Production domain, R2 custom domain, secrets, first deploy
+- [ ] Real-device testing (Android and iPhone), Lighthouse on the live site
+
+**C. Needs the owner's decision or real content**
+
+- [ ] SEO: meta, Open Graph, sitemap, LocalBusiness JSON-LD, alt text audit (needs the studio's name, address and domain)
+- [ ] Privacy policy and terms pages, consent checkbox (needs the owner's wording)
+- [ ] Shutter intro, prints table, shutter-wipe transitions, viewfinder cursor: check what Design V2 already covers before building
+- [ ] Accessibility pass with a screen reader
 
 **Done when:** v1 is live on the studio's domain.
 
