@@ -6,6 +6,7 @@ import { useResource } from '../queries';
 import { Dialog, Field, Loading, Title, useFeedback } from '../ui';
 import { toPaise, toRupeeText } from './catalog';
 import { CancelDialog, RefundPaidDialog } from './CancelDialogs';
+import { AdminDocuments } from './AdminDocuments';
 import {
   bookingLink,
   dayText,
@@ -285,6 +286,11 @@ export function BookingDetail({ id }: { id: string }) {
           ))}
         </ul>
       )}
+
+      <AdminDocuments
+        bookingId={d.id}
+        issued={d.payments.filter((p) => p.receiptNumber).length + d.refunds.filter((r) => r.number).length}
+      />
 
       {d.changes.length > 0 && (
         <>

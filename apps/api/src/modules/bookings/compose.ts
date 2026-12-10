@@ -1,3 +1,4 @@
+import { documentsFor } from './documents';
 import { documentType } from '@studio/booking-core';
 import type { Env } from '../../env';
 import { systemClock, type Clock } from '../../lib/clock';
@@ -46,6 +47,7 @@ export const bookingsFromEnv = (
     checkReference: (m, input) => payments.checkReference(m, input),
     bucket: env.PROOFS,
     bookingWindow: () => packages.bookingWindow(),
+    documents: (id) => documentsFor(env.DB, id, async () => (await payments.refundContext()).studio),
   });
 };
 
@@ -64,6 +66,7 @@ export const bookingsAdminFromEnv = (
     events,
     receiptContext: () => payments.receiptContext(),
     refundContext: () => payments.refundContext(),
+    documents: (id) => documentsFor(env.DB, id, async () => (await payments.refundContext()).studio),
     documentType,
     terms: () => payments.bookingTerms(),
     priceSelection: (body) => packages.quote(body, { admin: true }),

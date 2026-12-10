@@ -52,6 +52,7 @@ export interface AdminServiceDeps {
   clock: Clock;
   events: EventBus<DomainEvents>;
   receiptContext: () => Promise<ReceiptContext>;
+  documents: (bookingId: string) => Promise<unknown>;
   refundContext: () => Promise<{ prefix: string; counter: Counter; studio: ReceiptContext['studio'] }>;
   documentType: (gstin: string) => 'receipt' | 'tax_invoice';
   terms: () => Promise<BookingTerms>;
@@ -326,6 +327,11 @@ export function createAdminService(deps: AdminServiceDeps) {
         throw new ApiError(409, 'BOOKINGS_PAYMENT_NOT_PENDING', 'This payment has already been checked.');
       await events.emit('payment.rejected', { bookingId: p.bookingId, paymentId: p.id, reason });
       return { bookingStatus: moveTo ?? p.bookingStatus };
+    },
+
+    async documents(bookingId: string) {
+      if (!(await repo.booking(bookingId))) throw notFound('Booking');
+      return deps.documents(bookingId);
     },
 
     // ------------------------------------------------------------ cancellations and refunds

@@ -239,7 +239,7 @@ describe('reorder', () => {
     expect((await post('/reorder', { table: 'stories', ids: reversed })).status).toBe(200);
     const list = (await j(await api('GET', '/stories?categoryId=' + c.id))).stories;
     expect(list.map((s: any) => s.id)).toEqual(reversed);
-  });
+  }, 20_000); // 120 inserts and a reorder: over the 5 s default on a busy laptop
 });
 
 describe('rebuild flag (step 8 adds the immediate path)', () => {

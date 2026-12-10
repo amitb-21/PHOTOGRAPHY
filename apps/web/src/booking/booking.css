@@ -1,0 +1,346 @@
+/* Booking, quote and status pages. Tokens come from styles/site.css; motion is micro-feedback only (DESIGN §6a). */
+.bk-page,
+.bk-form {
+  display: grid;
+  gap: 20px;
+  max-width: 40rem;
+}
+.bk-page {
+  gap: clamp(28px, 5vw, 48px);
+}
+.bk-two {
+  display: grid;
+  gap: 40px;
+  align-items: start;
+}
+@media (min-width: 960px) {
+  .bk-two {
+    grid-template-columns: minmax(0, 40rem) minmax(0, 22rem);
+    justify-content: space-between;
+  }
+  .bk-summary {
+    position: sticky;
+    top: 112px;
+  }
+}
+.bk-h {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--t-h2);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.bk-h:focus {
+  outline: none;
+}
+.bk-card {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding-top: 24px;
+  border-top: 1px solid var(--champagne);
+}
+.bk-card > .bk-form,
+.bk-card > .bk-rows,
+.bk-card > .bk-policy {
+  width: 100%;
+}
+.bk-card p,
+.bk-card ul {
+  margin: 0;
+}
+.bk-field {
+  display: grid;
+  gap: 6px;
+}
+.bk-field label,
+.bk-methods legend {
+  font: 500 0.75rem/1.6 var(--font-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* 16px or more, so phones do not zoom on focus */
+.bk-field input,
+.bk-field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: 400 1rem/1.5 var(--font-text);
+}
+.bk-field input[type='file'] {
+  padding-block: 12px;
+}
+.bk-field [aria-invalid='true'] {
+  border-color: currentcolor;
+  border-width: 2px;
+}
+.bk-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.bk-error {
+  margin: 0;
+  font-weight: 700;
+}
+.bk-error::before {
+  content: '! ';
+}
+.bk-notice {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin: 0;
+  padding: 16px 20px;
+  border: 1px solid var(--champagne);
+  border-radius: 8px;
+}
+.bk-notice p {
+  margin: 0;
+}
+.bk-price-changed {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--t-lead);
+}
+.bk-actions,
+.bk-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.bk-inline input {
+  flex: 1 1 12rem;
+  width: auto;
+}
+.bk-form > .pill {
+  justify-self: start;
+}
+.pill:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.bk-aside {
+  margin: 0 0 32px;
+  color: var(--muted);
+}
+.bk-link,
+.bk-copy,
+.bk-tags button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.bk-link {
+  min-height: 44px;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.bk-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bk-tags li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+}
+.bk-tags button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.bk-methods {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.bk-methods label {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.bk-methods label:has(input:checked) {
+  border-color: var(--champagne);
+  box-shadow: inset 0 0 0 1px var(--champagne);
+}
+.bk-methods small {
+  color: var(--muted);
+}
+.bk-policy summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.bk-policy summary::after {
+  content: '+';
+  margin-left: 10px;
+  color: var(--muted);
+}
+.bk-policy[open] summary::after {
+  content: '−';
+}
+.bk-policy ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.bk-summary h3 {
+  margin: 0;
+}
+.bk-summary ul {
+  padding: 0;
+  list-style: none;
+}
+.bk-total {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--t-h1);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.bk-rows {
+  margin: 0;
+}
+.bk-rows > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--rule);
+}
+.bk-rows dt {
+  color: var(--muted);
+}
+.bk-rows dd {
+  margin: 0;
+  font-family: var(--font-label);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.bk-copy {
+  min-width: 64px;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* the QR on a paper print card: dark on white in every theme, so cameras can read it */
+.bk-upi {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  padding: 20px 20px 24px;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 18%);
+}
+.bk-qr {
+  width: 232px;
+  height: 232px;
+}
+.bk-qr svg {
+  width: 100%;
+  height: 100%;
+}
+/* the app link only does something on a phone */
+@media (hover: hover) and (pointer: fine) {
+  .bk-upi-app {
+    display: none;
+  }
+}
+.bk-hero {
+  position: relative;
+  overflow: hidden;
+  padding-block: 8px;
+}
+.bk-hero.is-confirmed {
+  min-height: 320px;
+}
+.bk-code {
+  display: block;
+  margin-top: 6px;
+  font: 500 clamp(1.75rem, 7vw, 3rem) / 1.2 var(--font-label);
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+.bk-said:empty {
+  display: none;
+}
+.bk-timeline {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bk-timeline li {
+  position: relative;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font: 500 0.75rem/1.5 var(--font-label);
+  text-transform: uppercase;
+}
+.bk-timeline li::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--champagne);
+  border-radius: 50%;
+  background: var(--bg, #fff);
+}
+.bk-timeline li.is-done {
+  color: inherit;
+  border-top-color: var(--champagne);
+}
+.bk-timeline li.is-done::before {
+  background: var(--champagne);
+}
+.bk-docs {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bk-docs li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+:where(.bk-page, .bk-form, .bk-two, .bk-card, .bk-aside)
+  :where(a, button, input, textarea, summary):focus-visible {
+  outline: 2px solid var(--champagne);
+  outline-offset: 2px;
+}

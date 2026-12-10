@@ -43,6 +43,9 @@ bookingsAdminRoutes.post('/bookings', async (c) =>
   c.json(await admin(c).createBooking(await parseBody(c, adminCreateBookingBody)), 201),
 );
 bookingsAdminRoutes.get('/bookings/:id', async (c) => c.json(await admin(c).detail(c.req.param('id'))));
+bookingsAdminRoutes.get('/bookings/:id/documents', async (c) =>
+  c.json(await admin(c).documents(c.req.param('id'))),
+);
 bookingsAdminRoutes.post('/bookings/:id/cash', async (c) =>
   c.json(
     await admin(c).recordCash(c.req.param('id'), await parseBody(c, cashPaymentBody), c.get('adminId')),
@@ -116,6 +119,9 @@ bookingsLiveRoutes.post('/quote-requests', async (c) => {
 
 bookingsLiveRoutes.get('/bookings/:code', async (c) =>
   c.json(await bookingsFromEnv(c.env, c.get('events')).view(c.req.param('code'), clientIp(c.req.raw))),
+);
+bookingsLiveRoutes.get('/bookings/:code/documents', async (c) =>
+  c.json(await bookingsFromEnv(c.env, c.get('events')).documents(c.req.param('code'), clientIp(c.req.raw))),
 );
 bookingsLiveRoutes.post('/bookings/:code/cancel', async (c) => {
   const body = await parseBody(c, cancelBody);

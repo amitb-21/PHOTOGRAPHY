@@ -21,72 +21,76 @@ end
 subgraph 8["web"]
 subgraph 9["src"]
 A["admin"]
-B["estimator"]
-C["lib"]
-D["scripts"]
+B["booking"]
+C["documents"]
+D["estimator"]
+E["lib"]
+F["scripts"]
 end
 end
 end
-subgraph E["packages"]
-subgraph F["booking-core"]
-subgraph G["src"]
-H["adjustments.ts"]
-I["advance.ts"]
-J["bookingCode.ts"]
-K["bookingStatus.ts"]
-L["capacity.ts"]
-M["dates.ts"]
-N["gst.ts"]
-O["index.ts"]
-P["money.ts"]
-Q["paymentStatus.ts"]
-R["phone.ts"]
-S["priceVersion.ts"]
-T["pricing.ts"]
-U["receiptNumber.ts"]
-V["refund.ts"]
-W["window.ts"]
+subgraph G["packages"]
+subgraph H["booking-core"]
+subgraph I["src"]
+J["adjustments.ts"]
+K["advance.ts"]
+L["bookingCode.ts"]
+M["bookingStatus.ts"]
+N["capacity.ts"]
+O["dates.ts"]
+P["gst.ts"]
+Q["index.ts"]
+R["money.ts"]
+S["paymentStatus.ts"]
+T["phone.ts"]
+U["priceVersion.ts"]
+V["pricing.ts"]
+W["receiptNumber.ts"]
+X["refund.ts"]
+Y["window.ts"]
 end
 end
-X["shared"]
+Z["shared"]
 end
-4-->O
-5-->O
-6-->O
-7-->O
-A-->O
-B-->O
-C-->O
-D-->O
-H-->P
-I-->P
-I-->T
-N-->P
-O-->H
-O-->I
-O-->J
-O-->K
-O-->L
-O-->M
-O-->N
-O-->P
-O-->Q
-O-->R
-O-->S
-O-->T
-O-->U
-O-->V
-O-->W
+4-->Q
+5-->Q
+6-->Q
+7-->Q
+A-->Q
+B-->Q
+B-->D
+B-->C
+C-->Q
+D-->Q
+E-->Q
+F-->Q
+J-->R
+K-->R
+K-->V
+P-->R
+Q-->J
+Q-->K
+Q-->L
+Q-->M
+Q-->N
+Q-->O
 Q-->P
-T-->P
-U-->M
-V-->M
-V-->P
-W-->M
+Q-->R
+Q-->S
+Q-->T
+Q-->U
+Q-->V
+Q-->W
+Q-->X
+Q-->Y
+S-->R
+V-->R
+W-->O
 X-->O
+X-->R
+Y-->O
+Z-->Q
 
-style H fill:lime,color:black
-style I fill:lime,color:black
 style J fill:lime,color:black
 style K fill:lime,color:black
 style L fill:lime,color:black
@@ -101,4 +105,6 @@ style T fill:lime,color:black
 style U fill:lime,color:black
 style V fill:lime,color:black
 style W fill:lime,color:black
+style X fill:lime,color:black
+style Y fill:lime,color:black
 ```

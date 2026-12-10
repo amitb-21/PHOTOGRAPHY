@@ -99,6 +99,19 @@ test.describe('bookings: the owner checks payments', () => {
     await expect(page.getByRole('list', { name: 'Payments' })).toContainText(/received.*receipt AS\//);
     await expect(page.getByText('Received', { exact: true })).toBeVisible();
 
+    // the receipt is drawn into a PDF, for the owner here and for the customer on the booking page
+    const saved = page.waitForEvent('download');
+    await page.getByRole('button', { name: /^Download receipt AS\// }).click();
+    expect((await saved).suggestedFilename()).toMatch(/^AS-\d\d-\d\d-\d{4}\.pdf$/);
+
+    await page.goto(`/booking/?c=${code}`);
+    await expect(page.getByRole('heading', { name: 'Your booking is confirmed' })).toBeVisible();
+    await scan(page, 'confirmed booking page');
+    const mine = page.waitForEvent('download');
+    await page.getByRole('button', { name: /^Download PDF: receipt AS\// }).click();
+    const file = await (await mine).path();
+    expect((await import('node:fs')).readFileSync(file).subarray(0, 5).toString()).toBe('%PDF-');
+
     // it has left the queue
     await page.goto('/admin/bookings');
     await expect(queue.getByRole('link', { name: new RegExp(code) })).toHaveCount(0);

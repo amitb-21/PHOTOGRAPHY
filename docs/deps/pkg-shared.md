@@ -25,70 +25,73 @@ end
 subgraph C["web"]
 subgraph D["src"]
 E["admin"]
-F["estimator"]
-G["lib"]
+F["booking"]
+G["estimator"]
+H["lib"]
 end
 end
 end
-subgraph H["packages"]
-I["booking-core"]
-J["media"]
-subgraph K["shared"]
-subgraph L["src"]
-M["bookings.ts"]
-N["bookingsAdmin.ts"]
-O["catalog.ts"]
-P["contact.ts"]
-Q["index.ts"]
-R["payments.ts"]
-S["public.ts"]
-T["schemas.ts"]
-U["slug.ts"]
-V["video.ts"]
+subgraph I["packages"]
+J["booking-core"]
+K["media"]
+subgraph L["shared"]
+subgraph M["src"]
+N["bookings.ts"]
+O["bookingsAdmin.ts"]
+P["catalog.ts"]
+Q["contact.ts"]
+R["index.ts"]
+S["payments.ts"]
+T["public.ts"]
+U["schemas.ts"]
+V["slug.ts"]
+W["video.ts"]
 end
 end
 end
-4-->Q
-5-->I
-5-->Q
-6-->Q
-7-->Q
-8-->I
-8-->Q
-9-->I
-9-->Q
-A-->Q
-B-->Q
-E-->Q
-F-->I
-F-->Q
-G-->Q
-G-->I
-J-->Q
-M-->O
-M-->R
-M-->I
-N-->M
-N-->O
-N-->R
-N-->T
-N-->I
-O-->T
-O-->I
-Q-->M
-Q-->N
-Q-->O
-Q-->P
-Q-->R
-Q-->S
-Q-->T
-Q-->U
-Q-->V
-R-->I
-S-->T
-T-->I
+4-->R
+5-->J
+5-->R
+6-->R
+7-->R
+8-->J
+8-->R
+9-->J
+9-->R
+A-->R
+B-->R
+E-->R
+F-->G
+F-->J
+F-->R
+G-->J
+G-->R
+H-->R
+H-->J
+K-->R
+N-->P
+N-->S
+N-->J
+O-->N
+O-->P
+O-->S
+O-->U
+O-->J
+P-->U
+P-->J
+R-->N
+R-->O
+R-->P
+R-->Q
+R-->S
+R-->T
+R-->U
+R-->V
+R-->W
+S-->J
+T-->U
+U-->J
 
-style M fill:lime,color:black
 style N fill:lime,color:black
 style O fill:lime,color:black
 style P fill:lime,color:black
@@ -98,4 +101,5 @@ style S fill:lime,color:black
 style T fill:lime,color:black
 style U fill:lime,color:black
 style V fill:lime,color:black
+style W fill:lime,color:black
 ```

@@ -112,6 +112,8 @@ export interface BookingsServiceDeps {
   instructions: (methodId: string, amount: number, reference: string) => Promise<Instructions | null>;
   checkReference: (methodId: string, input: string | undefined) => Promise<ReferenceAnswer>;
   bucket: Pick<R2Bucket, 'put' | 'get'>;
+  /** Receipts and refund notes of one booking, as data (the browser draws the PDF). */
+  documents: (bookingId: string) => Promise<unknown>;
   /** The dates that can be booked now (lead days and horizon). */
   bookingWindow: () => Promise<{ first: string; last: string }>;
 }
@@ -270,6 +272,12 @@ export function createBookingsService(deps: BookingsServiceDeps) {
         holdExpiresAt,
         dates: plan.dates,
       };
+    },
+
+    /** Receipts and refund notes, for the customer who has the booking code. */
+    async documents(rawCode: string, ip: string) {
+      await limit(deps.viewLimiter, ip);
+      return deps.documents((await load(rawCode)).id);
     },
 
     /** "Request a custom quote": stored for the owner; nothing is held and nothing is paid. */

@@ -333,3 +333,34 @@ describe('a forwarded link is not enough: the phone number is the second key', (
     expect((await view(s.code)).canCancel).toBe(true);
   });
 });
+
+describe('receipt and refund-note data for the PDFs', () => {
+  it('the customer and the owner get the stored receipt, and the refund note once paid', async () => {
+    const { pkg } = await shop(cookie);
+    const s = await confirmed(pkg, near());
+    const docs = await j(await call(`/api/bookings/${s.code}/documents`, { ip: ip() }));
+    expect(docs.receipts).toHaveLength(1);
+    expect(docs.receipts[0]).toMatchObject({
+      number: expect.stringMatching(/^AS\//),
+      total: 100_000_00,
+      paidToDate: 25_000_00,
+      balance: 75_000_00,
+      booking: { code: s.code },
+    });
+    expect(docs.refundNotes).toEqual([]);
+    await api('POST', `/bookings/${s.bookingId}/cancel`, { refundAmount: 5_000_00 });
+    const r = (await j(await api('GET', '/refunds?status=pending'))).items.find(
+      (x: any) => x.code === s.code,
+    );
+    expect((await j(await call(`/api/bookings/${s.code}/documents`, { ip: ip() }))).refundNotes).toEqual([]); // not paid yet
+    await api('POST', `/refunds/${r.id}/paid`, { method: 'upi', utr: 'UTR1', paidOn: day(0) });
+    const after = await j(await api('GET', `/bookings/${s.bookingId}/documents`));
+    expect(after.refundNotes[0]).toMatchObject({
+      amount: 5_000_00,
+      code: s.code,
+      studio: { name: expect.any(String) },
+    });
+    expect((await call(`/api/admin/bookings/${s.bookingId}/documents`)).status).toBe(401);
+    expect((await call('/api/bookings/AS-NOPE2345/documents', { ip: ip() })).status).toBe(404);
+  });
+});

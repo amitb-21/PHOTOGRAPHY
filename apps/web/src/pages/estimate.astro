@@ -20,18 +20,21 @@ const [site, data] = await Promise.all([getSite(), api.packages()]);
         <a href="/contact/">ask us directly</a>.
       </p>
     </noscript>
-    <Estimator client:load data={data} continueLabel="Ask about these dates" />
+    <Estimator client:load data={data} />
   </div>
   <script>
     import { SELECTION_KEY } from '../estimator/types';
-    // Booking arrives in Phase 3. Until then the chosen dates are kept here and the customer is sent to the studio.
+    // "Book these dates": the booking page picks the choice up and asks for the customer's details.
     window.addEventListener('estimator:continue', (e) => {
+      const chosen = (e as CustomEvent).detail;
       try {
-        sessionStorage.setItem(SELECTION_KEY, JSON.stringify((e as CustomEvent).detail));
+        sessionStorage.setItem(SELECTION_KEY, JSON.stringify(chosen));
       } catch {
-        /* private mode: the studio can still be asked */
+        /* private mode: the booking page starts from the same address */
       }
-      location.href = '/contact/';
+      const q = new URLSearchParams(location.search);
+      q.set(chosen.estimate.travelQuoted ? 'quote' : 'step', chosen.estimate.travelQuoted ? '1' : 'details');
+      location.href = `/book/?${q}`;
     });
   </script>
 </Base>

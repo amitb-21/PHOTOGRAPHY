@@ -16,11 +16,11 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 <!-- deps:begin -->
 | Module | Folder | Imports | Imported by |
 |---|---|---|---|
-| `pkg-booking-core` | `packages/booking-core/` | none | `api-bookings`, `api-notifications`, `api-packages`, `api-payments`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
+| `pkg-booking-core` | `packages/booking-core/` | none | `api-bookings`, `api-notifications`, `api-packages`, `api-payments`, `pkg-shared`, `web-admin`, `web-booking`, `web-documents`, `web-estimator`, `web-lib`, `web-scripts` |
 | `pkg-media` | `packages/media/` | `pkg-shared` | `pkg-ui`, `web-admin`, `web-lib` |
 | `pkg-motion` | `packages/motion/` | none | `web-motion`, `web-scripts` |
 | `pkg-payments` | `packages/payments/` | none | `api-payments` |
-| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-bookings`, `api-media`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-estimator`, `web-lib` |
+| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-bookings`, `api-media`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-booking`, `web-estimator`, `web-lib` |
 | `pkg-ui` | `packages/ui/` | `pkg-media` | none |
 | `api-auth` | `apps/api/src/modules/auth/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts` |
 | `api-bookings` | `apps/api/src/modules/bookings/` | `api-core`, `api-events`, `api-packages`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-notifications`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
@@ -35,9 +35,11 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `api-studio` | `apps/api/src/modules/studio/` | `api-core`, `api-events`, `api-media`, `api-portfolio`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
 | `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-bookings`, `api-media`, `api-notifications`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
 | `api-routes` | `apps/api/src/routes/` | `api-auth`, `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts` |
-| `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-media`, `pkg-shared` | none |
-| `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | none |
-| `web-motion` | `apps/web/src/motion/` | `pkg-motion`, `web-lib`, `web-scripts` | `web-scripts` |
+| `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-media`, `pkg-shared`, `web-booking`, `web-documents` | none |
+| `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | `web-booking` |
+| `web-booking` | `apps/web/src/booking/` | `pkg-booking-core`, `pkg-shared`, `web-documents`, `web-estimator`, `web-motion` | `web-admin`, `web-documents` |
+| `web-documents` | `apps/web/src/documents/` | `pkg-booking-core`, `web-booking` | `web-admin`, `web-booking` |
+| `web-motion` | `apps/web/src/motion/` | `pkg-motion`, `web-lib`, `web-scripts` | `web-booking`, `web-scripts` |
 | `web-lib` | `apps/web/src/lib/` | `pkg-booking-core`, `pkg-media`, `pkg-shared` | `web-motion` |
 | `web-scripts` | `apps/web/src/scripts/` | `apps/web/src/data`, `pkg-booking-core`, `pkg-motion`, `web-motion` | `web-motion` |
 <!-- deps:end -->
@@ -363,6 +365,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/bookings/repository.ts` | All SQL: the guarded booking batch, unpaid counts, hold expiry, quote requests |
 | `apps/api/src/modules/bookings/adminRepository.ts` | SQL for the owner's side: queue, lists, detail, verify with receipt number in one batch, reject, price and advance changes, quote requests |
 | `apps/api/src/modules/bookings/adminService.ts` | Verify / reject / cash with receipts and GST, billing adjustments, custom advance, quote requests, owner-made bookings |
+| `apps/api/src/modules/bookings/documents.ts` | Data for receipt and refund-note PDFs |
 | `apps/api/src/modules/bookings/place.ts` | Writes a planned booking through the capacity guard (customers and the owner share it) |
 | `apps/api/src/modules/bookings/cancel.test.ts` | Tests for cancellation, refunds and reschedule requests |
 | `apps/api/src/modules/bookings/admin.test.ts` | Tests for the owner's side |
@@ -435,6 +438,26 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/styles/lightbox.css` | Viewer styles |
 | `apps/web/src/styles/fonts-v2.css` | Self-hosted fonts |
 | `apps/web/src/lib/api.ts` | Build-time API client |
+| `apps/web/src/pages/book.astro` | Book online: package and dates, details, how to pay; or ask for a custom quote |
+| `apps/web/src/pages/booking.astro` | The customer’s booking page (/booking/?c=CODE) |
+| `apps/web/src/booking/Book.tsx` | /book: estimator, then details and payment method; price changes and taken dates |
+| `apps/web/src/booking/QuoteForm.tsx` | Request a custom quote |
+| `apps/web/src/booking/BookingPage.tsx` | Status, timeline, summary, notices, petals on confirmation |
+| `apps/web/src/booking/PayPanel.tsx` | Payment instructions, UPI QR (loaded on demand), reference and screenshot |
+| `apps/web/src/booking/Actions.tsx` | Cancel and request new dates, with the booking phone |
+| `apps/web/src/booking/Documents.tsx` | Receipts and refund notes to download |
+| `apps/web/src/booking/Policy.tsx` | The refund policy, shown before and after booking |
+| `apps/web/src/booking/Field.tsx` | A labelled form control with hint and error |
+| `apps/web/src/booking/Turnstile.tsx` | Cloudflare’s human check (stand-in without a site key) |
+| `apps/web/src/booking/http.ts` | The customer’s API calls and their errors |
+| `apps/web/src/booking/types.ts` | Shapes of the public booking API |
+| `apps/web/src/booking/words.ts` | Field messages, policy sentences, headlines, timeline |
+| `apps/web/src/booking/words.test.ts` | Tests for those |
+| `apps/web/src/booking/booking.css` | Styles for the booking pages |
+| `apps/web/src/documents/model.ts` | What a receipt or refund note says, as data |
+| `apps/web/src/documents/model.test.ts` | Tests for the receipt and refund-note content |
+| `apps/web/src/documents/pdf.ts` | Draws a sheet on a canvas and puts it in a PDF (pdf-lib, on demand) |
+| `apps/web/src/admin/screens/AdminDocuments.tsx` | The owner’s receipt and refund-note downloads |
 | `apps/web/src/lib/site.ts` | The API client for this build |
 | `apps/web/src/lib/embed.ts` | Click-to-load video players |
 | `apps/web/src/lib/spreads.ts` | Photo spread layout |

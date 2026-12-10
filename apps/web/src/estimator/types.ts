@@ -21,5 +21,5 @@ export const EVENT_LABELS = [
   'Other',
 ] as const;
 
-/** Where a chosen estimate waits until the booking page exists. */
+/** Where a chosen estimate waits for the booking page. */
 export const SELECTION_KEY = 'studio-estimate';
