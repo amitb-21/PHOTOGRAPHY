@@ -92,8 +92,8 @@ Plan written 2026-12-10 on branch `phase-5` (cut from `phase-4`). Part A needs n
 
 **A. Can be done now**
 
-- [ ] **5.1 Lint clean-up:** the unused `eslint-disable no-empty` in `apps/web/src/components/IntroCover.astro`.
-- [ ] **5.2 Resend mailer:** the adapter and unit tests with a mocked `fetch` (no real key, nothing sent).
+- [x] **5.1 Lint clean-up:** the unused `eslint-disable no-empty` in `apps/web/src/components/IntroCover.astro`.
+- [x] **5.2 Resend mailer:** the adapter and unit tests with a mocked `fetch` (no real key, nothing sent).
 - [ ] **5.3 Home page speed:** bring mobile LCP towards 2.5 s without shortening or removing the intro.
 - [ ] **5.4 Other browsers:** e2e on Firefox, WebKit, Pixel and iPhone emulation, one at a time, 3 GB free before each.
 - [ ] **5.5 Deploy runbook** (`docs/DEPLOY.md`: first deploy, secrets, backup and restore, admin break-glass reset) and an up-to-date `docs/NEEDS_OWNER_ACCOUNT.md`.

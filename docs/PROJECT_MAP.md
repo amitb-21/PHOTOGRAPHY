@@ -295,6 +295,8 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/lib/db.ts` | Small D1 helpers (next sort order) |
 | `apps/api/src/lib/email.ts` | Mailer port and email sender (local log, Resend later) |
 | `apps/api/src/lib/http.ts` | `ApiError`, `parseBody`, public cache middleware |
+| `apps/api/src/lib/resend.ts` | Sends one email through Resend |
+| `apps/api/src/lib/resend.test.ts` | Resend adapter and mailer choice, with a faked fetch |
 | `apps/api/src/lib/ratelimit.ts` | Rate limits |
 | `apps/api/src/modules/events/index.ts` | Public entry point of the event bus module (see its README.md) |
 | `apps/api/src/modules/events/bus.ts` | In-process event bus: `on`, `emit`, failing handlers never break the emitter |
