@@ -115,14 +115,25 @@ Plan written 2026-12-10 on branch `phase-5` (cut from `phase-4`). Part A needs n
 
 **Done when:** v1 is live on the studio's domain.
 
-## Phase 6 — Photo selection (after launch)
+## Phase 6 — Photo selection (required)
 
-- [ ] Migrations: galleries, gallery_photos, selections
-- [ ] Admin gallery create + bulk preview upload (parallel, retried per file through the Worker, Web Worker resize ~2000 px, watermark)
-- [ ] Customer gallery: PIN unlock, heart select, counter, filters, comments, submit + lock
-- [ ] Filename export; owner notification; daily cron deleting expired galleries
+Plan written 2026-12-11 on branch `phase-6`. **Not approved yet: no code until the owner says OK.** The owner's brief of 2026-12-11 replaces SPEC.md §8 where they differ (SPEC is rewritten in 6.1).
 
-**Done when:** a couple selects 100 of 1,000 photos and the owner exports the original filenames.
+- [ ] **6.1 Rules and data:** migrations for `galleries`, `gallery_photos`, `selections`; extra-photo cost and gallery states in booking-core; SPEC, DATA_MODEL and API brought up to date. Tests: extra cost (limit, unlimited, price 0, reopen), states.
+- [ ] **6.2 Create a gallery:** for a booking: PIN, limit or unlimited, price per extra photo, downloads on/off. Admin screen. Tests: API and admin e2e.
+- [ ] **6.3 Storing and serving previews:** the serving method the owner picks; upload slots in batches, magic-byte checks, the size of each file recorded. Tests: slots, checks, duplicate names, who can read what.
+- [ ] **6.4 Folder upload:** pick or drop a folder; in the browser resize to 2048 px (WebP, about 300 KB), make a thumbnail, watermark, keep the file name; 3 at a time with "412 of 1,000" and time left; retry; skip duplicates; resume; warn before closing. Tests: queue, resume, duplicates, time left.
+- [ ] **6.5 Share and unlock:** email and WhatsApp link with PIN; PIN unlock with per-minute limit, lockout and D1 window; session cookie for that gallery only. Tests: lockout, cookie scope, wrong gallery.
+- [ ] **6.6 Customer gallery:** virtualised grid for 1,000, lightbox, heart, counter, "selected only", autosave, extra cost shown live. Tests: e2e on desktop and phone, 1,000 photos.
+- [ ] **6.7 Submit and reopen:** confirm screen with the picks, lock, billing adjustment logged on the booking, owner email, read-only summary, owner reopens. Tests: adjustment once only, resubmit, race with autosave.
+- [ ] **6.8 Owner's selection:** view, multi-select for print size and quantity, "Download selection kit" (.bat and CSV, copies only, size folders, missing.txt, no network), "Copy filenames for Lightroom". Tests: the script logic, and the .bat run for real on Windows in a temporary folder (spaces, capitals, missing files, unusual characters).
+- [ ] **6.9 Customer downloads:** one preview from the lightbox, and "Download my selection" as a ZIP built in the browser (fflate); off when the owner turns downloads off. Tests: contents of the ZIP, switch off.
+- [ ] **6.10 Delivery and clean-up:** delivery link and "Your photos are ready" email; "Work done → delete gallery" with confirm; storage meter against 10 GB; daily reminder for galleries delivered over 30 days ago. Tests: delete removes every object, reminder once.
+- [ ] **6.11 Done-when test, audits** (accessibility, performance, UX), status and docs.
+
+**Free-plan budget for one 1,000-photo gallery:** about 2,000 upload requests and writes (limits: 100,000 requests and 100,000 rows a day; 1 million R2 writes a month). About 330 MB stored, so roughly 30 galleries fit in 10 GB beside the portfolio. Handlers stream or read small pages, to stay inside 10 ms CPU.
+
+**Done when:** a couple selects 100 of 1,000 photos on a phone, submits, and the owner's kit copies exactly those originals into the new folder.
 
 ## Phase 7 — Razorpay (optional)
 

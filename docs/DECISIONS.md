@@ -231,6 +231,12 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 |---|---|---|
 | 37 | Longer rate-limit windows | The binding stays for per-minute bursts. D1 counters hold the original windows for the low-volume writes: bookings 5 per 10 min, quote requests 3 per 10 min, enquiries 3 a minute, wrong phone numbers 5 per hour (then locked for an hour), and the gallery PIN when it is built. Keys: HMAC of the address, or booking and action. This changes #32 and is a second exception to "no rate limiting with D1 writes" |
 
+## Phase 6 (2026-12-11)
+
+| # | Topic | Decision |
+|---|---|---|
+| 38 | Photo selection | Required, no longer optional. Brief of 2026-12-11; plan in PHASES.md, to be approved before coding. How photos are served is not decided yet |
+
 ## Open (ask the user before building the affected part)
 
 | # | Question | Default if unanswered | Blocks |
