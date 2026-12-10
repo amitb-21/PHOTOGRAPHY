@@ -2,6 +2,7 @@ import { Link } from 'wouter';
 import { api } from '../api';
 import { useResource } from '../queries';
 import { Loading, Title, useFeedback } from '../ui';
+import { FolderUploader } from '../upload/FolderUploader';
 import { GalleryForm, type GallerySettings } from './GalleryForm';
 
 export interface GallerySummary {
@@ -66,6 +67,9 @@ export function GalleryScreen({ id }: { id: string }) {
       </p>
       {g.status !== 'deleted' && (
         <>
+          <h2 className="a-subtitle">Photos</h2>
+          <FolderUploader galleryId={id} onProgress={reload} />
+
           <h2 className="a-subtitle">Settings</h2>
           {g.pin === null && (
             <p className="a-error">The old PIN can no longer be read. Save to set the one below.</p>

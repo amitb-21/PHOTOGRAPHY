@@ -8,6 +8,9 @@ Turns a photo into three WebP sizes in the browser (never on the server), upload
 | --- | --- |
 | `createBrowserUploader(config)` | Returns `{ uploads, screenAwake }`: the queue plus the screen wake lock. `config` supplies `createWorker`, `uploadUrl`, `createSlot`, `complete`, `onSignedOut?` |
 | `createUploadQueue(deps)`, `isActive`, `overallProgress`, `PermanentError` | The queue itself (testable without a browser): states, retry with back-off, cancel, progress |
+| `createFolderQueue(deps)`, `timeLeft` | Uploads a folder into a photo gallery, three at a time: skips what the server has (so it resumes), retries, estimates the time left |
+| `photoFiles`, `pickedFiles`, `droppedFiles` | A picked or dropped folder as photos with their paths inside it |
+| `createGalleryPreparer(createWorker)` | The gallery preview and thumbnail, one image worker per upload lane |
 | `createWakeKeeper`, `REMINDER` | Screen wake lock that re-requests when the tab becomes visible again |
 | `photoKind`, `fitLongEdge`, `ACCEPT`, `MESSAGES` | Format detection (HEIC often has no MIME type), sizing, the file-input `accept`, owner-facing messages |
 | `orientation`, `objectPosition`, `DEFAULT_FOCAL` | Portrait / landscape / square, and the CSS `object-position` for a focal point |

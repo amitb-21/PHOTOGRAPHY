@@ -546,6 +546,20 @@ p {
   cursor: grab;
   touch-action: none; /* only the handle: swiping elsewhere still scrolls */
 }
+.a-drop {
+  padding: 16px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  text-align: center;
+}
+.a-drop[data-over] {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.a-off {
+  opacity: 0.5;
+  cursor: default;
+}
 .a-progress {
   margin: 8px 0;
   padding: 12px;

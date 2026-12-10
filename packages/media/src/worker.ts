@@ -4,27 +4,29 @@ import { render } from './render';
 
 const QUALITY = 0.82;
 
-export type WorkerRequest = { id: number; forceWasm?: boolean } & (
-  | { source: Blob | ImageBitmap; watermark: string }
-  /** Already scaled on the page: only encode. */
-  | { pixels: ImageData }
-);
+export type WorkerRequest = { id: number; forceWasm?: boolean } &
+  /** `sizes`: other long edges than the portfolio ones. `maxBytes`: encode again, softer, above this. */
+  (
+    | { source: Blob | ImageBitmap; watermark: string; sizes?: number[]; maxBytes?: number }
+    /** Already scaled on the page: only encode. */
+    | { pixels: ImageData }
+  );
 export type WorkerReply =
   | { id: number; ok: true; width: number; height: number; files: { size: number; blob: Blob }[] }
   | { id: number; ok: false; reason: 'decode' | 'canvas' | 'encode' };
 
-async function wasm(pixels: ImageData): Promise<Blob> {
+async function wasm(pixels: ImageData, quality = QUALITY): Promise<Blob> {
   const { default: encode } = await import('@jsquash/webp/encode');
-  const bytes = await encode(pixels, { quality: QUALITY * 100 });
+  const bytes = await encode(pixels, { quality: Math.round(quality * 100) });
   return new Blob([bytes], { type: 'image/webp' });
 }
 
-async function webp(canvas: OffscreenCanvas, forceWasm: boolean): Promise<Blob> {
+async function webp(canvas: OffscreenCanvas, forceWasm: boolean, quality = QUALITY): Promise<Blob> {
   if (!forceWasm) {
-    const native = await canvas.convertToBlob({ type: 'image/webp', quality: QUALITY });
+    const native = await canvas.convertToBlob({ type: 'image/webp', quality });
     if (native.type === 'image/webp') return native; // Safari silently returns PNG instead
   }
-  return wasm(canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height));
+  return wasm(canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height), quality);
 }
 
 function surface(width: number, height: number) {
@@ -45,7 +47,7 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
     }
     if (typeof OffscreenCanvas === 'undefined') return reply({ id, ok: false, reason: 'canvas' });
 
-    const { source, watermark } = request;
+    const { source, watermark, sizes, maxBytes = Infinity } = request;
     let bitmap: ImageBitmap;
     try {
       bitmap =
@@ -56,9 +58,16 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
       return reply({ id, ok: false, reason: 'decode' });
     }
     // release(): free the full-resolution original before encoding
-    const { width, height, parts } = render(bitmap, bitmap, watermark, surface, () => bitmap.close());
+    const { width, height, parts } = render(bitmap, bitmap, watermark, surface, () => bitmap.close(), sizes);
     const files: { size: number; blob: Blob }[] = [];
-    for (const { size, surface: s } of parts) files.push({ size, blob: await webp(s.canvas, forceWasm) });
+    for (const { size, surface: s } of parts) {
+      let blob = await webp(s.canvas, forceWasm);
+      for (const softer of [0.72, 0.62]) {
+        if (blob.size <= maxBytes) break;
+        blob = await webp(s.canvas, forceWasm, softer);
+      }
+      files.push({ size, blob });
+    }
     reply({ id, ok: true, width, height, files });
   } catch (err) {
     console.error(err);

@@ -279,6 +279,13 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/galleries/compose.ts` | Wires the gallery service to the environment |
 | `apps/api/src/modules/galleries/README.md` | What the module owns |
 | `apps/api/src/modules/galleries/galleries.test.ts` | Tests: creating, PIN storage, settings, access |
+| `packages/media/src/folder.ts` | A picked or dropped folder as a list of photos |
+| `packages/media/src/folder.test.ts` | Tests for folder reading |
+| `packages/media/src/folderQueue.ts` | Folder upload: slots, three at a time, retry, resume, time left |
+| `packages/media/src/folderQueue.test.ts` | Tests for the folder upload and resume |
+| `packages/media/src/galleryPrepare.ts` | Gallery preview and thumbnail in image workers |
+| `apps/web/src/admin/upload/gallery.ts` | The folder upload wired to the API |
+| `apps/web/src/admin/upload/FolderUploader.tsx` | Admin: choose or drop a folder, progress |
 | `apps/web/src/admin/screens/Galleries.tsx` | Admin: gallery list and one gallery |
 | `apps/web/src/admin/screens/GalleryForm.tsx` | Admin: PIN, limit, price, downloads form |
 | `apps/web/src/admin/screens/GallerySection.tsx` | The gallery part of a booking |

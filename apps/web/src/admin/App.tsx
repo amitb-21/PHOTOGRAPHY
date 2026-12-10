@@ -32,6 +32,7 @@ import { NewStory, Stories, Story } from './screens/Stories';
 import { Teams } from './screens/Teams';
 import { Testimonials } from './screens/Testimonials';
 import { uploads } from './upload/browser';
+import { folderUpload } from './upload/gallery';
 import { isActive, overallProgress } from '@studio/media';
 
 const TABS = [
@@ -55,6 +56,7 @@ function Nav({ studioName }: { studioName: string }) {
   const active = items.filter(isActive);
   const { done, total } = overallProgress(items);
   const storyId = active[0]?.storyId;
+  const folder = useSyncExternalStore(folderUpload.subscribe, folderUpload.getSnapshot);
   // counted again on every screen change, so it follows what the owner just did
   const summary = useResource(['waiting'], () => api<Summary>('GET', '/waiting'));
   useEffect(() => {
@@ -69,6 +71,11 @@ function Nav({ studioName }: { studioName: string }) {
       {active.length > 0 && (
         <Link className="a-uploading" href={storyId ? `/stories/${storyId}` : '/settings'}>
           Uploading photos: {done} of {total} done
+        </Link>
+      )}
+      {folder.running && location !== `/galleries/${folder.galleryId}` && (
+        <Link className="a-uploading" href={`/galleries/${folder.galleryId}`}>
+          Uploading gallery: {folder.done} of {folder.total} done
         </Link>
       )}
       <nav className="a-tabs" aria-label="Dashboard">
@@ -155,7 +162,7 @@ function Gate(brand: Brand) {
   // Closing the tab would lose queued photos.
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
-      if (uploads.getSnapshot().some(isActive)) e.preventDefault();
+      if (uploads.getSnapshot().some(isActive) || folderUpload.getSnapshot().running) e.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
@@ -190,6 +197,7 @@ function Gate(brand: Brand) {
       onSignOut={async () => {
         await api('POST', '/auth/logout').catch(() => {});
         uploads.cancelAll();
+        folderUpload.reset();
         sessionStorage.clear();
         queryClient.clear(); // nothing of the last session stays in memory
         $session.set(null);

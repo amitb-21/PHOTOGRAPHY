@@ -20,37 +20,51 @@ subgraph 6["media"]
 subgraph 7["src"]
 8["browser.ts"]
 9["focal.ts"]
-A["image.ts"]
-B["index.ts"]
-C["queue.ts"]
-D["render.ts"]
-E["wake.ts"]
-F["worker.ts"]
+A["folder.ts"]
+B["folderQueue.ts"]
+C["galleryPrepare.ts"]
+D["image.ts"]
+E["index.ts"]
+F["queue.ts"]
+G["render.ts"]
+H["wake.ts"]
+I["worker.ts"]
 end
 end
-G["shared"]
-H["ui"]
+J["shared"]
+K["ui"]
 end
-3-->B
-3-->G
-4-->B
-4-->G
-8-->A
-8-->C
+3-->E
+3-->J
+4-->E
+4-->J
 8-->D
-8-->E
 8-->F
-B-->8
-B-->9
+8-->G
+8-->H
+8-->I
+A-->D
 B-->A
-B-->C
-B-->E
-C-->A
-C-->G
-D-->A
-D-->G
+B-->F
+C-->B
+C-->D
+C-->F
+C-->I
+C-->J
+E-->8
+E-->9
+E-->A
+E-->B
+E-->C
+E-->D
+E-->F
+E-->H
 F-->D
-H-->B
+F-->J
+G-->D
+G-->J
+I-->G
+K-->E
 
 style 8 fill:lime,color:black
 style 9 fill:lime,color:black
@@ -60,4 +74,7 @@ style C fill:lime,color:black
 style D fill:lime,color:black
 style E fill:lime,color:black
 style F fill:lime,color:black
+style G fill:lime,color:black
+style H fill:lime,color:black
+style I fill:lime,color:black
 ```

@@ -1,6 +1,8 @@
 import { addDays, todayIST } from '@studio/booking-core';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { scan, unique } from '../app';
-import { button, customerBooks, expect, link, notice, shop, test } from './fixtures';
+import { button, customerBooks, expect, galleryFiles, link, notice, shop, test } from './fixtures';
 
 test('the owner creates a photo gallery for a confirmed booking and changes its settings', async ({
   page,
@@ -31,7 +33,34 @@ test('the owner creates a photo gallery for a confirmed booking and changes its 
   await expect(notice(page).first()).toContainText('Saved.');
   await scan(page, 'gallery');
 
+  // upload a folder: two photos, a RAW file that is left out, and one that is not really a photo
+  const files = await galleryFiles();
+  const dir = info.outputPath('Shoot');
+  await mkdir(join(dir, 'Haldi'), { recursive: true });
+  await writeFile(join(dir, 'Haldi', 'IMG_0001.jpg'), files.jpeg.buffer);
+  await writeFile(join(dir, 'IMG_0002.png'), files.png.buffer);
+  await writeFile(join(dir, 'IMG_0002.CR3'), 'raw');
+  await writeFile(join(dir, 'broken.jpg'), 'not a photo');
+  const chooser = page.locator('input[webkitdirectory]');
+  const sent: string[] = [];
+  page.on('request', (r) => r.method() === 'PUT' && sent.push(r.url()));
+  await chooser.setInputFiles(dir);
+  const progress = page.locator('.a-progress');
+  await expect(progress.getByRole('status')).toContainText('2 of 3 in the gallery', { timeout: 30_000 });
+  await expect(progress).toContainText('1 other files (not photos) were left out.');
+  await expect(progress).toContainText('broken.jpg');
+  await expect(page.getByText('Open', { exact: true }).locator('..')).toContainText('2 photos');
+  expect(sent).toHaveLength(4); // a preview and a thumbnail each
+  await scan(page, 'gallery with an upload');
+
+  // the same folder in a new tab: nothing is sent again
+  await page.reload();
+  sent.length = 0;
+  await chooser.setInputFiles(dir);
+  await expect(progress).toContainText('2 were already uploaded.');
+  expect(sent).toHaveLength(0);
+
   await link(page, 'More').click();
   await link(page, 'Photo galleries').click();
-  await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('Open · 0 photos');
+  await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('Open · 2 photos');
 });
