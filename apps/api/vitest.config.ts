@@ -14,6 +14,7 @@ export default defineConfig(async () => {
             REBUILD_HOOK_URL: 'http://127.0.0.1:8788/rebuild',
             TURNSTILE_STUB: '1',
             IP_HASH_SECRET: 'test-only-secret-for-vitest-0123456789',
+            GALLERY_SECRET: 'test-only-gallery-secret-0123456789',
           },
         },
       }),

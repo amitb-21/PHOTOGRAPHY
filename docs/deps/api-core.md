@@ -21,29 +21,31 @@ A["http.ts"]
 B["iphash.ts"]
 C["ratelimit.ts"]
 D["resend.ts"]
-E["turnstile.ts"]
+E["secretbox.ts"]
+F["turnstile.ts"]
 end
-subgraph F["modules"]
-G["auth"]
-H["bookings"]
-I["dashboard"]
-J["enquiries"]
-K["media"]
-L["notifications"]
-M["ordering"]
-N["packages"]
-O["payments"]
-P["portfolio"]
-Q["rebuild"]
-R["studio"]
+subgraph G["modules"]
+H["auth"]
+I["bookings"]
+J["dashboard"]
+K["enquiries"]
+L["galleries"]
+M["media"]
+N["notifications"]
+O["ordering"]
+P["packages"]
+Q["payments"]
+R["portfolio"]
+S["rebuild"]
+T["studio"]
 end
-S["routes"]
+U["routes"]
 end
 end
 end
 3-->5
 3-->A
-3-->S
+3-->U
 4-->5
 4-->C
 9-->5
@@ -52,37 +54,34 @@ B-->A
 C-->5
 C-->A
 C-->B
-E-->5
-E-->A
-G-->5
-G-->7
-G-->9
-G-->C
-G-->A
-H-->7
-H-->A
-H-->C
-H-->E
+F-->5
+F-->A
 H-->5
-H-->B
-I-->5
+H-->7
+H-->9
+H-->C
+H-->A
 I-->7
 I-->A
+I-->C
+I-->F
+I-->5
+I-->B
 J-->5
+J-->7
 J-->A
-J-->C
-J-->B
-J-->E
+K-->5
 K-->A
+K-->C
+K-->B
+K-->F
 L-->5
-L-->7
-L-->9
-M-->5
+L-->A
+L-->E
 M-->A
 N-->5
 N-->7
-N-->8
-N-->A
+N-->9
 O-->5
 O-->A
 P-->5
@@ -90,14 +89,20 @@ P-->7
 P-->8
 P-->A
 Q-->5
-Q-->7
 Q-->A
-Q-->C
+R-->5
+R-->7
 R-->8
 R-->A
-R-->5
 S-->5
-S-->9
+S-->7
+S-->A
+S-->C
+T-->8
+T-->A
+T-->5
+U-->5
+U-->9
 
 style 7 fill:lime,color:black
 style 8 fill:lime,color:black
@@ -107,4 +112,5 @@ style B fill:lime,color:black
 style C fill:lime,color:black
 style D fill:lime,color:black
 style E fill:lime,color:black
+style F fill:lime,color:black
 ```

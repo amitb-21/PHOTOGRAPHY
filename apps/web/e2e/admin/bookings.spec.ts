@@ -2,67 +2,11 @@ import { addDays, todayIST } from '@studio/booking-core';
 import { readFile } from 'node:fs/promises';
 import { phoneLayout, scan, uniqueIp, unique } from '../app';
 import { collectErrors } from '../helpers';
-import { button, expect, link, notice, test } from './fixtures';
-
-type Api = <T = unknown>(method: string, path: string, data?: unknown) => Promise<T>;
-type Page = import('@playwright/test').Page;
+import { button, expect, link, notice, test, customerBooks, shop } from './fixtures';
 
 let dayN = 0;
 /** A date of its own, so tests and retries never fight over the same team. */
 const day = () => addDays(todayIST(), 60 + (Math.floor(Math.random() * 200) + ++dayN));
-
-async function shop(api: Api, name: string) {
-  const category = await api<{ id: string }>('POST', '/categories', { name });
-  const tier = await api<{ id: string }>('POST', '/tiers', { name });
-  await api('POST', '/teams', { tierId: tier.id, name: 'Team 1' });
-  const pkg = await api<{ id: string }>('POST', '/packages', {
-    categoryId: category.id,
-    tierId: tier.id,
-    name,
-    basePrice: 100_000_00,
-    extraDayPrice: 0,
-    extraHourPrice: 0,
-    includedHours: 6,
-    inclusions: [],
-  });
-  return pkg.id;
-}
-
-/** What a customer's browser does: price, book, say "I paid". Returns the code. */
-async function customerBooks(
-  page: Page,
-  packageId: string,
-  date: string,
-  name = 'Meera Nair',
-  email = 'meera@example.com',
-) {
-  const ip = { 'CF-Connecting-IP': uniqueIp() };
-  const est = await (
-    await page.request.post('/api/estimate', {
-      data: { packageId, days: [{ date }], hours: 6, addons: [] },
-    })
-  ).json();
-  const res = await page.request.post('/api/bookings', {
-    headers: ip,
-    data: {
-      packageId,
-      days: [{ date }],
-      hours: 6,
-      addons: [],
-      customer: { name, phone: '98765 43210', email },
-      method: 'upi',
-      priceVersion: est.priceVersion,
-      expectedTotal: est.total,
-      turnstileToken: 'ok',
-    },
-  });
-  expect(res.status(), await res.text()).toBe(201);
-  const { code } = await res.json();
-  const utr = String(Math.floor(Math.random() * 1e11)).padStart(11, '1') + '1';
-  const pay = await page.request.post(`/api/bookings/${code}/payments`, { headers: ip, data: { utr } });
-  expect(pay.status(), await pay.text()).toBe(201);
-  return { code: code as string, utr };
-}
 
 test.describe('bookings: the owner checks payments', () => {
   test('loads, passes the scan, no console errors', async ({ page, api, isMobile }) => {

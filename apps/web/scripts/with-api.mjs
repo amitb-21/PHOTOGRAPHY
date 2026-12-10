@@ -75,6 +75,8 @@ const api = spawn(
     // a throwaway key for this local stack only (production uses a Worker secret)
     '--var',
     `IP_HASH_SECRET:${randomBytes(24).toString('base64url')}`,
+    '--var',
+    `GALLERY_SECRET:${randomBytes(24).toString('base64url')}`,
     // offline stand-in for the Turnstile check (local only; the real one needs the studio's Cloudflare account)
     '--var',
     'TURNSTILE_STUB:1',

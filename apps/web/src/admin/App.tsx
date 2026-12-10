@@ -17,6 +17,7 @@ import { useResource } from './queries';
 import { Dates } from './screens/Dates';
 import { Enquiries } from './screens/Enquiries';
 import { Films } from './screens/Films';
+import { Galleries, GalleryScreen } from './screens/Galleries';
 import { Ledger } from './screens/Ledger';
 import { Account, More } from './screens/More';
 import { Packages } from './screens/Packages';
@@ -41,7 +42,11 @@ const TABS = [
   { href: '/calendar', label: 'Calendar', match: /^\/calendar/ },
   { href: '/bookings', label: 'Bookings', match: /^\/(bookings|quotes|ledger)/ },
   { href: '/packages', label: 'Packages', match: /^\/(packages|addons|teams|dates|pricing)/ },
-  { href: '/more', label: 'More', match: /^\/(more|enquiries|settings|payments|testimonials|account)/ },
+  {
+    href: '/more',
+    label: 'More',
+    match: /^\/(more|enquiries|galleries|settings|payments|testimonials|account)/,
+  },
 ];
 
 function Nav({ studioName }: { studioName: string }) {
@@ -110,6 +115,8 @@ function Screens({
           <Route path="/quotes" component={QuoteRequests} />
           <Route path="/ledger" component={Ledger} />
           <Route path="/enquiries" component={Enquiries} />
+          <Route path="/galleries" component={Galleries} />
+          <Route path="/galleries/:id">{({ id }) => <GalleryScreen key={id} id={id!} />}</Route>
           <Route path="/packages" component={Packages} />
           <Route path="/addons" component={Addons} />
           <Route path="/teams" component={Teams} />

@@ -73,6 +73,7 @@ Always with `--env production`; without it the secret goes to a different Worker
 ```bash
 pnpm exec wrangler secret put RESEND_API_KEY   --env production
 pnpm exec wrangler secret put IP_HASH_SECRET   --env production   # 32+ random characters
+pnpm exec wrangler secret put GALLERY_SECRET   --env production   # 32+ random characters
 pnpm exec wrangler secret put TURNSTILE_SECRET --env production
 pnpm exec wrangler secret put REBUILD_HOOK_URL --env production   # after step 6
 ```

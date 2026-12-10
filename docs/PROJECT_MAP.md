@@ -20,13 +20,14 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `pkg-media` | `packages/media/` | `pkg-shared` | `pkg-ui`, `web-admin`, `web-lib` |
 | `pkg-motion` | `packages/motion/` | none | `web-motion`, `web-scripts` |
 | `pkg-payments` | `packages/payments/` | none | `api-payments` |
-| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-bookings`, `api-enquiries`, `api-media`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-booking`, `web-estimator`, `web-lib` |
+| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-bookings`, `api-enquiries`, `api-galleries`, `api-media`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-booking`, `web-estimator`, `web-lib` |
 | `pkg-ui` | `packages/ui/` | `pkg-media` | none |
 | `api-auth` | `apps/api/src/modules/auth/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts` |
 | `api-bookings` | `apps/api/src/modules/bookings/` | `api-core`, `api-events`, `api-packages`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-notifications`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-dashboard` | `apps/api/src/modules/dashboard/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts` |
 | `api-enquiries` | `apps/api/src/modules/enquiries/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
 | `api-events` | `apps/api/src/modules/events/` | none | `api-bookings`, `api-enquiries`, `api-notifications`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts`, `apps/api/src/env.ts` |
+| `api-galleries` | `apps/api/src/modules/galleries/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
 | `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
 | `api-notifications` | `apps/api/src/modules/notifications/` | `api-bookings`, `api-core`, `api-events`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-ordering` | `apps/api/src/modules/ordering/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
@@ -35,7 +36,7 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `api-portfolio` | `apps/api/src/modules/portfolio/` | `api-core`, `api-events`, `api-media`, `apps/api/src/env.ts`, `pkg-shared` | `api-studio`, `apps/api/src/app.ts` |
 | `api-rebuild` | `apps/api/src/modules/rebuild/` | `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-studio` | `apps/api/src/modules/studio/` | `api-core`, `api-events`, `api-media`, `api-portfolio`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
-| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-bookings`, `api-dashboard`, `api-enquiries`, `api-media`, `api-notifications`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
+| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-bookings`, `api-dashboard`, `api-enquiries`, `api-galleries`, `api-media`, `api-notifications`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-routes` | `apps/api/src/routes/` | `api-auth`, `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts` |
 | `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-media`, `pkg-shared`, `web-booking`, `web-documents` | none |
 | `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | `web-booking` |
@@ -140,6 +141,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `COMMON_MISCONFIGURED` | `lib/iphash.ts` (IP_HASH_SECRET missing or too short) |
 | `PACKAGES_NOT_FOUND / PACKAGES_TIER_IN_USE / PACKAGES_PACKAGE_IN_USE / PACKAGES_CAPACITY_BELOW_BOOKED / PACKAGES_DATE_OUT_OF_WINDOW / PACKAGES_RANGE_TOO_LONG` | `modules/packages/service.ts` |
 | `PACKAGES_NO_DAYS / _UNKNOWN_ADDON / _BAD_QTY / _UNKNOWN_ZONE / _BAD_HOURS (pricing rules)` | `packages/booking-core pricing.ts, mapped in modules/packages/service.ts` |
+| `GALLERIES_BOOKING_NOT_READY / _EXISTS / _DELETED` | `modules/galleries/service.ts` |
 | `PAYMENTS_UNKNOWN_METHOD / _DUPLICATE_METHOD / _BAD_CONFIG / _BAD_AMOUNT / _BAD_REFERENCE` | `packages/payments (not wired to the API until Phase 3)` |
 
 ## 5. Files
@@ -261,6 +263,24 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `packages/shared/src/contact.ts` | WhatsApp and phone link helpers |
 | `packages/shared/src/video.ts` | Privacy-friendly video embed URLs |
 | `packages/shared/src/*.test.ts` | Unit tests next to each file |
+
+### Photo selection (Phase 6)
+
+| File | Purpose |
+|---|---|
+| `packages/shared/src/galleries.ts` | Zod shapes for gallery settings |
+| `apps/api/src/lib/secretbox.ts` | AES-GCM for values the owner reads again (gallery PIN) |
+| `apps/api/src/modules/galleries/index.ts` | Public entry of the galleries module |
+| `apps/api/src/modules/galleries/routes.ts` | Admin gallery endpoints |
+| `apps/api/src/modules/galleries/service.ts` | Gallery rules: who may have one, PIN, settings |
+| `apps/api/src/modules/galleries/repository.ts` | D1 reads and writes for galleries |
+| `apps/api/src/modules/galleries/compose.ts` | Wires the gallery service to the environment |
+| `apps/api/src/modules/galleries/README.md` | What the module owns |
+| `apps/api/src/modules/galleries/galleries.test.ts` | Tests: creating, PIN storage, settings, access |
+| `apps/web/src/admin/screens/Galleries.tsx` | Admin: gallery list and one gallery |
+| `apps/web/src/admin/screens/GalleryForm.tsx` | Admin: PIN, limit, price, downloads form |
+| `apps/web/src/admin/screens/GallerySection.tsx` | The gallery part of a booking |
+| `apps/web/e2e/admin/galleries.spec.ts` | E2E: the owner makes and changes a gallery |
 
 ### Booking rules: `packages/booking-core/src` (module, see its README.md)
 

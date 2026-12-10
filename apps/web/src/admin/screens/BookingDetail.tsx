@@ -5,6 +5,7 @@ import { api } from '../api';
 import { useResource } from '../queries';
 import { Dialog, Field, Loading, Title, useFeedback } from '../ui';
 import { toPaise, toRupeeText } from './catalog';
+import { GallerySection } from './GallerySection';
 import { CancelDialog, RefundPaidDialog } from './CancelDialogs';
 import { AdminDocuments } from './AdminDocuments';
 import { DayTeams } from './DayTeams';
@@ -325,6 +326,8 @@ export function BookingDetail({ id }: { id: string }) {
           ))}
         </ul>
       )}
+
+      <GallerySection bookingId={d.id} status={d.status} />
 
       <AdminDocuments
         bookingId={d.id}

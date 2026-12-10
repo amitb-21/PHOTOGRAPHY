@@ -8,6 +8,7 @@ import { requireAdmin } from './modules/auth';
 import { bookingsAdminRoutes, bookingsLiveRoutes } from './modules/bookings';
 import { dashboardRoutes } from './modules/dashboard';
 import { enquiriesAdminRoutes, enquiriesLiveRoutes } from './modules/enquiries';
+import { galleriesAdminRoutes } from './modules/galleries';
 import { orderingRoutes } from './modules/ordering';
 import { paymentsLiveRoutes, paymentsRoutes } from './modules/payments';
 import { packagesLiveRoutes, packagesPublicRoutes, packagesRoutes } from './modules/packages';
@@ -76,6 +77,7 @@ export function createApp() {
   admin.route('/', rebuildRoutes);
   admin.route('/', dashboardRoutes);
   admin.route('/', enquiriesAdminRoutes);
+  admin.route('/', galleriesAdminRoutes);
   app.route('/api/admin', admin);
 
   // Dev-only routes (/media/*, /api/dev/*) check ENV themselves and 404 outside development.

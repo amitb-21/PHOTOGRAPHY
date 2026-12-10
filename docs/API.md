@@ -107,6 +107,15 @@ Over limit → `429 <MODULE>_RATE_LIMITED` (today `AUTH_RATE_LIMITED`) with `Ret
 | Payment settings | `GET/PUT /api/admin/payment-settings`: `{ enabledMethods, upiId, upiName, bankAccountName, bankAccountNo, ifsc, bankName, holdHours: {upi,bank,cash,admin}, refundPolicy: [{minDays,pct}], bookingPrefix, receiptPrefix, refundPrefix, gstin, gstRateBp, gstInclusive }`. UPI details are required while UPI is on, bank details while bank transfer is on; tiers must include a 0-day tier and never refund more for a later cancellation. GET also returns `documentType` (`receipt`/`tax_invoice`), `nextReceiptNumber`, `nextRefundNumber`. The advance and booking window stay in `/pricing-settings` |
 | Galleries (P6) | CRUD `galleries`, `POST /api/admin/galleries/:id/photos`, `GET /api/admin/galleries/:id/selection.csv` |
 
+## Galleries (admin)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/admin/galleries?bookingId=` | `{ items }` without PINs |
+| POST | `/api/admin/galleries` | `{ bookingId, pin (6 digits), selectionLimit (number or null), extraPrice (paise), downloads }` → 201. `409 GALLERIES_BOOKING_NOT_READY` unless the booking is confirmed or completed; `409 GALLERIES_EXISTS` |
+| GET | `/api/admin/galleries/:id` | Settings, counts, link and the PIN |
+| PUT | `/api/admin/galleries/:id` | The same settings. A new PIN ends customer sessions |
+
 ## Galleries (P6, customer)
 
 | Method | Path | Auth | Purpose |
