@@ -121,7 +121,7 @@ Plan written and approved 2026-12-11 (branch `phase-6`; DECISIONS #38–#46). Th
 
 - [x] **6.1 Rules and data:** migrations for `galleries`, `gallery_photos`, `selections`; extra-photo cost and gallery states in booking-core; SPEC, DATA_MODEL and API brought up to date. Also the 10-minute D1 windows for payment and screenshot uploads (DECISIONS #46). Tests: extra cost (limit, unlimited, price 0, reopen), states.
 - [x] **6.2 Create a gallery:** for a booking: PIN, limit or unlimited, price per extra photo, downloads on/off. Admin screen. Tests: API and admin e2e.
-- [ ] **6.3 Storing and serving previews:** the serving method the owner picks; upload slots in batches, magic-byte checks, the size of each file recorded. Tests: slots, checks, duplicate names, who can read what.
+- [x] **6.3 Storing and serving previews:** the serving method the owner picks; upload slots in batches, magic-byte checks, the size of each file recorded. Tests: slots, checks, duplicate names, who can read what.
 - [ ] **6.4 Folder upload:** pick or drop a folder; in the browser resize to 2048 px (WebP, about 300 KB), make a thumbnail, watermark, keep the file name; 3 at a time with "412 of 1,000" and time left; retry; skip duplicates; resume; warn before closing. Tests: queue, resume, duplicates, time left.
 - [ ] **6.5 Share and unlock:** email and WhatsApp link with PIN; PIN unlock with per-minute limit, lockout and D1 window; session cookie for that gallery only. Tests: lockout, cookie scope, wrong gallery.
 - [ ] **6.6 Customer gallery:** virtualised grid for 1,000, lightbox, heart, counter, "selected only", autosave, extra cost shown live. Tests: e2e on desktop and phone, 1,000 photos.

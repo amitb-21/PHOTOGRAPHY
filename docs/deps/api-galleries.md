@@ -20,13 +20,15 @@ subgraph 7["galleries"]
 A["repository.ts"]
 B["routes.ts"]
 C["service.ts"]
+D["storage.ts"]
+end
+E["media"]
 end
 end
 end
 end
-end
-subgraph D["packages"]
-E["shared"]
+subgraph F["packages"]
+G["shared"]
 end
 3-->4
 3-->5
@@ -35,18 +37,23 @@ end
 8-->5
 8-->A
 8-->C
+8-->D
 9-->B
 B-->4
 B-->5
 B-->8
-B-->E
+B-->G
 C-->5
 C-->A
-C-->E
+C-->D
+C-->G
+D-->E
+D-->G
 
 style 8 fill:lime,color:black
 style 9 fill:lime,color:black
 style A fill:lime,color:black
 style B fill:lime,color:black
 style C fill:lime,color:black
+style D fill:lime,color:black
 ```

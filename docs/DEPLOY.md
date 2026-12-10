@@ -21,6 +21,7 @@ pnpm exec wrangler login
 pnpm exec wrangler d1 create studio            # note the database_id it prints
 pnpm exec wrangler r2 bucket create studio-media
 pnpm exec wrangler r2 bucket create studio-proofs
+pnpm exec wrangler r2 bucket create studio-galleries
 ```
 
 `studio-proofs` holds payment screenshots: **never** give it a custom domain or turn on public access.
@@ -60,6 +61,10 @@ bucket_name = "studio-media"
 [[env.production.r2_buckets]]
 binding = "PROOFS"
 bucket_name = "studio-proofs"
+
+[[env.production.r2_buckets]]
+binding = "GALLERY"
+bucket_name = "studio-galleries"
 ```
 
 The rate-limit bindings (`LIMIT_3`, `LIMIT_5`, `LIMIT_30`) are already declared at the end of `wrangler.toml`: leave them. Without them the Worker refuses every limited request (booking, payment, sign-in). Change a `namespace_id` only if the account already uses it.
@@ -82,7 +87,7 @@ pnpm exec wrangler secret put REBUILD_HOOK_URL --env production   # after step 6
 
 ```bash
 pnpm exec wrangler d1 migrations apply studio --remote --env production
-pnpm exec wrangler deploy --env production      # check the printed bindings: DB, BUCKET, PROOFS, LIMIT_3, LIMIT_5, LIMIT_30
+pnpm exec wrangler deploy --env production      # check the printed bindings: DB, BUCKET, PROOFS, GALLERY, LIMIT_3, LIMIT_5, LIMIT_30
 pnpm admin:create -- <owner email> --remote     # asks for a password, 16+ characters
 ```
 
@@ -162,3 +167,12 @@ From an export file: create a new database (`wrangler d1 create studio-restored`
 
 - Site: Pages → Deployments → the previous one → "Rollback".
 - API: `pnpm exec wrangler rollback --env production`. Migrations are not undone by this.
+
+## Gallery photo domain (photo selection)
+
+Previews are read straight from the `studio-galleries` bucket (DECISIONS #39), so these are set once on the owner's account:
+
+1. R2 → `studio-galleries` → connect a custom domain, for example `photos.<domain>`. **Leave the r2.dev address off.**
+2. Set the Worker variable `GALLERY_MEDIA_URL` to that address.
+3. Rules → Transform Rules → Modify response header, for that hostname: set `X-Robots-Tag: noindex` and `Referrer-Policy: no-referrer` (R2 cannot add these itself).
+4. R2 → CORS policy on the bucket: allow `GET` from the website's address only (needed for the customer's ZIP download).

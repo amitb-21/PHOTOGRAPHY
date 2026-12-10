@@ -16,3 +16,33 @@ export type GalleryCreateBody = z.infer<typeof galleryCreateBody>;
 
 export const gallerySettingsBody = z.object(settings);
 export type GallerySettingsBody = z.infer<typeof gallerySettingsBody>;
+
+/** The stored copies of a gallery photo: long edge in pixels. */
+export const GALLERY_PREVIEW = 2048;
+export const GALLERY_THUMB = 400;
+export const GALLERY_MAX_PHOTOS = 5000;
+
+/** Folder and file name as the owner picked them: relative, and usable as a Windows path by the selection kit. */
+export const galleryPath = z
+  .string()
+  .transform((p) => p.normalize('NFC').replace(/\\/g, '/'))
+  .pipe(
+    z
+      .string()
+      .min(1)
+      .max(240)
+      .refine(
+        (p) =>
+          p
+            .split('/')
+            .every((part) => part !== '' && !/^\.\.?$/.test(part) && !/[<>:"|?*\p{Cc}]|[. ]$/u.test(part)),
+        'That file or folder name cannot be used',
+      ),
+  );
+
+export const gallerySlotsBody = z.object({ paths: z.array(galleryPath).min(1).max(100) });
+
+export const galleryThumbQuery = z.object({
+  width: z.coerce.number().int().min(1).max(GALLERY_PREVIEW),
+  height: z.coerce.number().int().min(1).max(GALLERY_PREVIEW),
+});

@@ -41,6 +41,57 @@ export function createGalleriesRepository(db: D1Database) {
       return (await q.all<GalleryRow>()).results;
     },
 
+    /** Adds the paths not there yet (one statement), then returns every asked-for photo. */
+    async slots(galleryId: string, rows: { id: string; path: string; key: string; object: string }[]) {
+      const json = JSON.stringify(rows);
+      const [, found] = await db.batch<{ id: string; pathKey: string; status: string }>([
+        db
+          .prepare(
+            `INSERT INTO gallery_photos (id, gallery_id, path, path_key, object_key)
+             SELECT json_extract(value, '$.id'), ?1, json_extract(value, '$.path'), json_extract(value, '$.key'),
+                    json_extract(value, '$.object')
+             FROM json_each(?2) WHERE true ON CONFLICT (gallery_id, path_key) DO NOTHING`,
+          )
+          .bind(galleryId, json),
+        db
+          .prepare(
+            `SELECT id, path_key AS pathKey, status FROM gallery_photos
+             WHERE gallery_id = ?1 AND path_key IN (SELECT json_extract(value, '$.key') FROM json_each(?2))`,
+          )
+          .bind(galleryId, json),
+      ]);
+      return found!.results;
+    },
+
+    /** How many of these paths are new, and how many photos the gallery holds. */
+    async room(galleryId: string, keys: string[]) {
+      const row = await db
+        .prepare(
+          `SELECT (SELECT COUNT(*) FROM gallery_photos WHERE gallery_id = ?1) AS held,
+                  (SELECT COUNT(*) FROM gallery_photos
+                   WHERE gallery_id = ?1 AND path_key IN (SELECT value FROM json_each(?2))) AS known`,
+        )
+        .bind(galleryId, JSON.stringify(keys))
+        .first<{ held: number; known: number }>();
+      return { held: row!.held, fresh: keys.length - row!.known };
+    },
+
+    photo: (galleryId: string, photoId: string) =>
+      db
+        .prepare(
+          `SELECT p.object_key AS objectKey, p.status, g.status AS gallery FROM gallery_photos p
+           JOIN galleries g ON g.id = p.gallery_id WHERE p.id = ?1 AND g.id = ?2`,
+        )
+        .bind(photoId, galleryId)
+        .first<{ objectKey: string; status: string; gallery: string }>(),
+
+    async ready(photoId: string, width: number, height: number, bytes: number) {
+      await db
+        .prepare("UPDATE gallery_photos SET status = 'ready', width = ?, height = ?, bytes = ? WHERE id = ?")
+        .bind(width, height, bytes, photoId)
+        .run();
+    },
+
     /** False when the booking already has a live gallery (the partial unique index decides, so no race). */
     async insert(g: {
       id: string;

@@ -27,8 +27,8 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `api-dashboard` | `apps/api/src/modules/dashboard/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts` |
 | `api-enquiries` | `apps/api/src/modules/enquiries/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
 | `api-events` | `apps/api/src/modules/events/` | none | `api-bookings`, `api-enquiries`, `api-notifications`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts`, `apps/api/src/env.ts` |
-| `api-galleries` | `apps/api/src/modules/galleries/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
-| `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
+| `api-galleries` | `apps/api/src/modules/galleries/` | `api-core`, `api-media`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
+| `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-galleries`, `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
 | `api-notifications` | `apps/api/src/modules/notifications/` | `api-bookings`, `api-core`, `api-events`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-ordering` | `apps/api/src/modules/ordering/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
 | `api-packages` | `apps/api/src/modules/packages/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-bookings`, `apps/api/src/app.ts` |
@@ -141,7 +141,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `COMMON_MISCONFIGURED` | `lib/iphash.ts` (IP_HASH_SECRET missing or too short) |
 | `PACKAGES_NOT_FOUND / PACKAGES_TIER_IN_USE / PACKAGES_PACKAGE_IN_USE / PACKAGES_CAPACITY_BELOW_BOOKED / PACKAGES_DATE_OUT_OF_WINDOW / PACKAGES_RANGE_TOO_LONG` | `modules/packages/service.ts` |
 | `PACKAGES_NO_DAYS / _UNKNOWN_ADDON / _BAD_QTY / _UNKNOWN_ZONE / _BAD_HOURS (pricing rules)` | `packages/booking-core pricing.ts, mapped in modules/packages/service.ts` |
-| `GALLERIES_BOOKING_NOT_READY / _EXISTS / _DELETED` | `modules/galleries/service.ts` |
+| `GALLERIES_BOOKING_NOT_READY / _EXISTS / _DELETED / _FULL / _PREVIEW_MISSING` | `modules/galleries/service.ts` |
 | `PAYMENTS_UNKNOWN_METHOD / _DUPLICATE_METHOD / _BAD_CONFIG / _BAD_AMOUNT / _BAD_REFERENCE` | `packages/payments (not wired to the API until Phase 3)` |
 
 ## 5. Files
@@ -274,6 +274,8 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/galleries/routes.ts` | Admin gallery endpoints |
 | `apps/api/src/modules/galleries/service.ts` | Gallery rules: who may have one, PIN, settings |
 | `apps/api/src/modules/galleries/repository.ts` | D1 reads and writes for galleries |
+| `apps/api/src/modules/galleries/storage.ts` | Previews and thumbnails in the gallery bucket |
+| `apps/api/src/modules/galleries/upload.test.ts` | Tests: slots, resume, file checks, local serving |
 | `apps/api/src/modules/galleries/compose.ts` | Wires the gallery service to the environment |
 | `apps/api/src/modules/galleries/README.md` | What the module owns |
 | `apps/api/src/modules/galleries/galleries.test.ts` | Tests: creating, PIN storage, settings, access |

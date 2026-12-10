@@ -115,6 +115,9 @@ Over limit → `429 <MODULE>_RATE_LIMITED` (today `AUTH_RATE_LIMITED`) with `Ret
 | POST | `/api/admin/galleries` | `{ bookingId, pin (6 digits), selectionLimit (number or null), extraPrice (paise), downloads }` → 201. `409 GALLERIES_BOOKING_NOT_READY` unless the booking is confirmed or completed; `409 GALLERIES_EXISTS` |
 | GET | `/api/admin/galleries/:id` | Settings, counts, link and the PIN |
 | PUT | `/api/admin/galleries/:id` | The same settings. A new PIN ends customer sessions |
+| POST | `/api/admin/galleries/:id/slots` | `{ paths }` (up to 100, folder and file name) → `{ items: [{ path, id, uploaded }] }`. Same path in any capitals = same photo; `409 GALLERIES_FULL` past 5,000 |
+| PUT | `/api/admin/galleries/:id/photos/:photoId/preview` | Raw WebP, at most 4 MB |
+| PUT | `/api/admin/galleries/:id/photos/:photoId/thumb?width=&height=` | Raw WebP, at most 512 KB; makes the photo ready. `409 GALLERIES_PREVIEW_MISSING` |
 
 ## Galleries (P6, customer)
 

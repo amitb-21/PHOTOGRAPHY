@@ -14,45 +14,48 @@ subgraph 2["src"]
 4["env.ts"]
 5["lib"]
 subgraph 6["modules"]
-subgraph 7["media"]
-8["errors.ts"]
-9["index.ts"]
-A["photos.ts"]
-B["storage.ts"]
-C["webp.ts"]
+7["galleries"]
+subgraph 8["media"]
+9["errors.ts"]
+A["index.ts"]
+B["photos.ts"]
+C["storage.ts"]
+D["webp.ts"]
 end
-D["portfolio"]
-E["studio"]
+E["portfolio"]
+F["studio"]
 end
 end
 end
 end
-subgraph F["packages"]
-G["shared"]
+subgraph G["packages"]
+H["shared"]
 end
 3-->4
-3-->9
-9-->A
-9-->B
-9-->C
-A-->4
-A-->G
-B-->5
-B-->8
-B-->C
-B-->G
-D-->4
-D-->9
-D-->5
-D-->G
+3-->A
+7-->A
+7-->H
+A-->B
+A-->C
+A-->D
+B-->4
+B-->H
+C-->5
+C-->9
+C-->D
+C-->H
 E-->4
-E-->9
+E-->A
 E-->5
-E-->G
+E-->H
+F-->4
+F-->A
+F-->5
+F-->H
 
-style 8 fill:lime,color:black
 style 9 fill:lime,color:black
 style A fill:lime,color:black
 style B fill:lime,color:black
 style C fill:lime,color:black
+style D fill:lime,color:black
 ```
