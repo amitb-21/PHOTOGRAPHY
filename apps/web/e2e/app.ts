@@ -42,6 +42,8 @@ export async function phoneLayout(page: Page, isMobile: boolean, label: string) 
         'a, button, select, textarea, input:not([type=file], [type=checkbox], [type=hidden]), label.a-check, label.a-file',
       ),
     ]
+      // a radio inside a label is tapped by the whole row: measure that
+      .map((e) => (e.matches('input[type=radio]') ? (e.closest('label') ?? e) : e))
       .filter((e) => !e.classList.contains('skip') && !e.classList.contains('sr-only'))
       .map((e) => ({ e, r: e.getBoundingClientRect(), cs: getComputedStyle(e) }))
       .filter(({ r, cs }) => r.width > 0 && r.height > 0 && cs.visibility !== 'hidden')

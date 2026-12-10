@@ -29,10 +29,25 @@ test.describe('public pages', () => {
       const res = await page.goto(path);
       expect(res?.status()).toBe(status);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
-      await expect(page.locator('.contact-fab a[href^="https://wa.me/"]')).toBeVisible();
-      await expect(page.locator('.contact-fab a[href^="tel:"]')).toBeVisible();
+      if (isMobile && path === '/estimate/') {
+        // the total bar carries WhatsApp here; the floating buttons would cover it
+        const wa = page.getByRole('complementary', { name: 'Your estimate' }).getByRole('link', {
+          name: 'Message the studio on WhatsApp',
+        });
+        await expect(wa).toBeInViewport();
+        await expect(wa).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+        const box = (await wa.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        await expect(page.locator('.contact-fab')).toBeHidden();
+      } else {
+        await expect(page.locator('.contact-fab a[href^="https://wa.me/"]')).toBeVisible();
+        await expect(page.locator('.contact-fab a[href^="tel:"]')).toBeVisible();
+      }
       await imagesLoad(page);
       await phoneLayout(page, isMobile, path);
+      // Loaded again with motion off: rows that fade in on scroll would otherwise be scanned hidden or half faded.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.reload();
       await scan(page, path);
       // the 404 page itself is the one "failed to load" we expect
       expect(status === 404 ? errors.filter((e) => !e.includes('404')) : errors).toEqual([]);

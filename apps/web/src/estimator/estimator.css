@@ -344,6 +344,10 @@
   outline-offset: 2px;
 }
 
+/* on a wide screen the floating contact buttons are free to show */
+.est-contact {
+  display: none;
+}
 @media (min-width: 960px) {
   .est {
     grid-template-columns: minmax(0, 1fr) 380px;
@@ -365,6 +369,24 @@
   .est-total {
     font-size: 2rem;
     margin: 0;
+  }
+  .est-contact {
+    display: block;
+    position: absolute;
+    top: 12px;
+    right: var(--pad);
+  }
+  .est-wa {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .est-sum:has(.est-contact) > p {
+    padding-right: 56px;
   }
   .est-lines {
     margin: 4px 0;

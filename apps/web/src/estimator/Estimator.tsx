@@ -1,6 +1,6 @@
 import { bookingWindow, formatDay, formatINR, todayIST } from '@studio/booking-core';
 import { MAX_EVENT_DAYS, type PublicPackages } from '@studio/shared';
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { Calendar, type Free } from './Calendar';
 import { MAX_HOURS, createReducer, initialState, parseSelection, toSearch } from './state';
 import { EVENT_LABELS, type Selection } from './types';
@@ -15,6 +15,8 @@ interface Props {
   continueLabel?: string;
   /** Without it the button sends a `estimator:continue` event on window (a page cannot pass a function to an island). */
   onContinue?: (selection: Selection) => void;
+  /** A contact link shown inside the total bar on phones (the page's `contact` slot). */
+  contact?: ReactNode;
 }
 
 type Est = Selection['estimate'];
@@ -25,7 +27,13 @@ const UNIT = {
   per_day: 'per event day',
 } as const;
 
-export function Estimator({ data, initialPackageId, continueLabel = 'Book these dates', onContinue }: Props) {
+export function Estimator({
+  data,
+  initialPackageId,
+  continueLabel = 'Book these dates',
+  onContinue,
+  contact,
+}: Props) {
   const proceed = (s: Selection) =>
     onContinue ? onContinue(s) : window.dispatchEvent(new CustomEvent('estimator:continue', { detail: s }));
   const { packages, addons, travelZones } = data;
@@ -362,6 +370,7 @@ export function Estimator({ data, initialPackageId, continueLabel = 'Book these 
 
       <aside className="est-sum" aria-label="Your estimate">
         <p className="est-step">Your estimate</p>
+        {contact && <div className="est-contact">{contact}</div>}
         {est ? (
           <>
             <p className="est-total" aria-live="polite" aria-busy={busy}>
