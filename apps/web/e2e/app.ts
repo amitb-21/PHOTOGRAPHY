@@ -3,10 +3,13 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 
 /**
- * axe (WCAG 2.0–2.2 A/AA plus best practices) on what is on screen, in light and dark. Motion is switched off
+ * axe (WCAG 2.0–2.2 A/AA plus best practices) on what is on screen, in light and dark, on Chromium and WebKit.
+ * Motion is switched off
  * first so that nothing is measured half way through a fade.
  */
 export async function scan(page: Page, label: string) {
+  // Chromium and WebKit only (DECISIONS #33): axe crashes the Firefox test browser. The rest of each test runs there.
+  if (page.context().browser()?.browserType().name() === 'firefox') return;
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     // WebKit repaints a moment after the switch; scanning at once would mix the two themes.

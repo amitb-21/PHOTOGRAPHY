@@ -77,7 +77,7 @@ pnpm --filter web phone                   # local stack open to the Wi-Fi networ
 pnpm --filter web laptop                  # the same stack, only for this computer (http://127.0.0.1:8787/)
 pnpm --filter web test:quick              # site suite on desktop Chromium, reduced motion and JS off (2 workers)
 pnpm test                                 # vitest, one package at a time, at most 2 workers
-bash scripts/suite.sh [checks site admin done]  # a step's checks; stops its own processes, needs 3 GB free for e2e
+bash scripts/suite.sh [checks site admin done]  # a step's checks (site:<project> = one other browser); stops its own processes, needs 3 GB free for e2e
 pnpm lint && pnpm typecheck
 pnpm deps:check                           # module boundaries + circular imports (dependency-cruiser)
 pnpm deps:graph                           # rewrite docs/deps/*.md and the module table in docs/PROJECT_MAP.md
@@ -128,4 +128,4 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 
 ## Known issues
 
-- **Desktop Firefox, test browser only so far:** "Page crashed" when a test switches to dark mode on public pages or the story editor. Not caused by parallel workers or the self-hosted fonts (same with one worker and on the commit before). The page checks and the story editor scan are `test.fixme` on Firefox. **Manual check in real Firefox before launch.**
+- **Testing in Firefox:** the accessibility (axe) scans crash the Firefox test browser ("Page crashed"), so they run on Chromium and WebKit only (DECISIONS #33, `apps/web/e2e/app.ts`). Every functional test still runs on Firefox. **Manual check in real Firefox, including dark mode, before launch.**
