@@ -1,4 +1,4 @@
-/** Scale one decoded photo to the three sizes. Used by the worker, and by the page when the worker has no canvas. */
+/** Scale one decoded photo to the upload sizes. Used by the worker, and by the page when the worker has no canvas. */
 import { UPLOAD_SIZES } from '@studio/shared';
 import { fitLongEdge } from './image';
 

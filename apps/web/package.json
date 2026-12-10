@@ -17,6 +17,7 @@
     "laptop": "node scripts/phone.mjs --laptop",
     "test:e2e:report": "playwright show-report",
     "test": "vitest run",
+    "photos:backfill-960": "node scripts/backfill-960.mjs",
     "build:local": "node scripts/with-api.mjs astro build"
   },
   "dependencies": {

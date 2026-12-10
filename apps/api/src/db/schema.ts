@@ -164,7 +164,7 @@ export const stories = sqliteTable(
   ],
 );
 
-/** id doubles as the upload "photoBase": object keys are `photos/<id>-<640|1280|2048>.webp`. */
+/** id doubles as the upload "photoBase": object keys are `photos/<id>-<640|960|1280|2048>.webp`. */
 export const photos = sqliteTable(
   'photos',
   {

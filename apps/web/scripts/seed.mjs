@@ -46,7 +46,7 @@ async function call(method, path, { json, body, type } = {}) {
 }
 
 const rendered = new Map();
-/** The three web sizes of one picture, as WebP. */
+/** The web sizes of one picture, as WebP (as UPLOAD_SIZES). */
 async function sizes(n) {
   if (rendered.has(n)) return rendered.get(n);
   const source = own.length
@@ -54,7 +54,7 @@ async function sizes(n) {
     : readFileSync(resolve(art, `p${String(n).padStart(2, '0')}.svg`));
   const out = [];
   let dim;
-  for (const w of [640, 1280, 2048]) {
+  for (const w of [640, 960, 1280, 2048]) {
     const { data, info } = await sharp(source, own.length ? {} : { density: 144 })
       .rotate() // honour the camera's orientation tag
       .resize({ width: w, height: w, fit: 'inside' })

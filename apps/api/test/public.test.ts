@@ -169,12 +169,12 @@ describe('GET /api/public/stories', () => {
     ]);
     expect((await get('/api/public/stories?category=secret')).body.stories).toEqual([]);
   });
-  it('photo URLs carry the three sizes', async () => {
+  it('photo URLs carry every size', async () => {
     const { body } = await get('/api/public/stories');
     const cover = body.stories[1].cover;
     expect(cover.src).toBe(`/media/photos/${photo.b}-1280.webp`);
     expect(cover.srcset).toBe(
-      `/media/photos/${photo.b}-640.webp 640w, /media/photos/${photo.b}-1280.webp 1280w, /media/photos/${photo.b}-2048.webp 2048w`,
+      `/media/photos/${photo.b}-640.webp 640w, /media/photos/${photo.b}-960.webp 960w, /media/photos/${photo.b}-1280.webp 1280w, /media/photos/${photo.b}-2048.webp 2048w`,
     );
     expect(cover).toMatchObject({ width: 2048, height: 1365 });
   });

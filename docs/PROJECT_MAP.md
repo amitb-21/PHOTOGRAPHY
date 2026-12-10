@@ -607,6 +607,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/scripts/with-api.mjs` | Runs a command with a throwaway local API |
 | `apps/web/scripts/e2e-run.mjs` | Builds and runs the Playwright suites |
 | `apps/web/scripts/phone.mjs` | Local stack for a phone or this computer |
+| `apps/web/scripts/backfill-960.mjs` | One-off: make the 960 px copy of older photos |
 | `apps/web/scripts/seed.mjs` | Placeholder content through the admin API |
 | `apps/web/scripts/gen-art.mjs` | Placeholder artwork |
 | `apps/web/scripts/design-photos.mjs` | Copies local test photos (never committed) |

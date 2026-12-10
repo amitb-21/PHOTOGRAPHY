@@ -50,12 +50,12 @@ describe('upload slots', () => {
     }
   });
 
-  it('full flow: pending -> three uploads -> complete -> ready; then uploads are refused (409)', async () => {
+  it('full flow: pending -> every upload -> complete -> ready; then uploads are refused (409)', async () => {
     const a = await admin();
     const sid = await story(a);
     const slot = await j(await a.post('/photos/pending', { storyId: sid }));
     expect(slot.base).toMatch(/^[A-Za-z0-9_-]{21}$/);
-    for (const size of [640, 1280, 2048]) {
+    for (const size of [640, 960, 1280, 2048]) {
       const r = await a.put(`/uploads/${slot.base}/${size}`, webp());
       expect(r.status).toBe(200);
       expect((await j(r)).key).toBe(`photos/${slot.base}-${size}.webp`);
@@ -170,7 +170,7 @@ describe('upload slots', () => {
     expect(status).toBeGreaterThanOrEqual(400);
     expect(await env.BUCKET.head(`photos/${slot.base}-640.webp`)).toBeNull();
   });
-  it('complete needs all three sizes', async () => {
+  it('complete needs every size', async () => {
     const a = await admin();
     const slot = await j(await a.post('/photos/pending', {}));
     await a.put(`/uploads/${slot.base}/640`, webp());
@@ -196,7 +196,7 @@ describe('upload slots', () => {
     const ids: string[] = [];
     for (let i = 0; i < 3; i++) {
       const slot = await j(await a.post('/photos/pending', { storyId: sid }));
-      for (const size of [640, 1280, 2048]) await a.put(`/uploads/${slot.base}/${size}`, webp());
+      for (const size of [640, 960, 1280, 2048]) await a.put(`/uploads/${slot.base}/${size}`, webp());
       await a.post(`/photos/${slot.base}/complete`, { width: 100, height: 100 });
       ids.push(slot.base);
     }
@@ -213,7 +213,7 @@ describe('focus point and ceremony', () => {
     const a = await admin();
     const sid = await story(a, true);
     const slot = await j(await a.post('/photos/pending', { storyId: sid }));
-    for (const size of [640, 1280, 2048]) await a.put(`/uploads/${slot.base}/${size}`, webp());
+    for (const size of [640, 960, 1280, 2048]) await a.put(`/uploads/${slot.base}/${size}`, webp());
     await a.post(`/photos/${slot.base}/complete`, { width: 100, height: 100 });
     const save = (json: unknown) =>
       call(`/api/admin/photos/${slot.base}`, { method: 'PUT', json, cookie: a.cookie });
@@ -241,7 +241,7 @@ describe('hourly cleanup of abandoned slots', () => {
     const a = await admin();
     const mk = async () => {
       const s = await j(await a.post('/photos/pending', {}));
-      for (const size of [640, 1280, 2048]) await a.put(`/uploads/${s.base}/${size}`, webp());
+      for (const size of [640, 960, 1280, 2048]) await a.put(`/uploads/${s.base}/${size}`, webp());
       return s.base as string;
     };
     const old = await mk();
@@ -256,7 +256,7 @@ describe('hourly cleanup of abandoned slots', () => {
     const r = await housekeeping(env);
     expect(r.pendingPhotosDeleted).toBe(1);
     expect(await env.DB.prepare('SELECT id FROM photos WHERE id = ?').bind(old).first()).toBeNull();
-    for (const size of [640, 1280, 2048])
+    for (const size of [640, 960, 1280, 2048])
       expect(await env.BUCKET.head(`photos/${old}-${size}.webp`)).toBeNull();
     expect(await env.DB.prepare('SELECT id FROM photos WHERE id = ?').bind(fresh).first()).not.toBeNull();
     expect(await env.BUCKET.head(`photos/${fresh}-640.webp`)).not.toBeNull();

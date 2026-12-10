@@ -218,7 +218,7 @@ export function createPortfolioService({
         );
       return media.storeWebp(row.base, size, body, contentLength);
     },
-    /** 3. Register: all three sizes must be in R2. Makes the photo ready and appends it to its story. */
+    /** 3. Register: every size must be in R2. Makes the photo ready and appends it to its story. */
     async registerPhoto(base: string, p: PhotoCompleteInput) {
       const row = await repo.photoById(base);
       if (!row) throw notFound('Upload slot');

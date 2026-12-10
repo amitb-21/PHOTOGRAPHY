@@ -124,6 +124,8 @@ Add the custom domain `<domain>`. Then create a deploy hook for `main` and store
 
 ## Updating later
 
+If photos were uploaded before the 960 px size existed, make their copies **before** deploying the code that lists it (needs `pnpm install` and `wrangler login`): `pnpm --filter web photos:backfill-960 --remote`.
+
 ```bash
 cd apps/api
 pnpm exec wrangler d1 export studio --remote --env production --output backup-before-deploy.sql

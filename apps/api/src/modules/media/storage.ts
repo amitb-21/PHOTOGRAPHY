@@ -10,7 +10,7 @@ import { peekWebp } from './webp';
 
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 
-/** The three stored copies of a photo: `<base>-640.webp`, `-1280`, `-2048`. */
+/** The stored copies of a photo: `<base>-640.webp`, `-960`, `-1280`, `-2048`. */
 export const photoKeys = (base: string) => UPLOAD_SIZES.map((s) => `${base}-${s}.webp`);
 
 /**
@@ -44,11 +44,11 @@ export function createMediaStorage(bucket: R2Bucket) {
       await piped;
       return key;
     },
-    /** Throws unless all three sizes are in R2. */
+    /** Throws unless every size is in R2. */
     async requireAllSizes(base: string): Promise<void> {
       const heads = await Promise.all(photoKeys(base).map((k) => bucket.head(k)));
       if (heads.some((h) => !h))
-        throw new ApiError(409, MEDIA_UPLOADS_INCOMPLETE, 'Upload all three sizes before registering');
+        throw new ApiError(409, MEDIA_UPLOADS_INCOMPLETE, 'Upload every size before registering');
     },
     /** Deletes every stored copy of these photos. */
     async remove(bases: string[]): Promise<void> {

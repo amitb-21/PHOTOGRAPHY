@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-// Decode one photo, scale to the three sizes, encode WebP. Redrawing on a canvas drops EXIF, including location.
+// Decode one photo, scale to the upload sizes, encode WebP. Redrawing on a canvas drops EXIF, including location.
 import { render } from './render';
 
 const QUALITY = 0.82;

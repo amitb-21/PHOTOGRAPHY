@@ -206,6 +206,18 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 | 26 | Enquiries | name, phone, optional email, event type, date, venue, budget, message. Without JavaScript the contact page shows WhatsApp, phone and email instead of the form |
 | 27 | Admin home | The dashboard replaces Stories as the first screen; Stories gets its own menu item |
 
+## Phase 5 decisions (2026-12-10)
+
+| # | Topic | Decision |
+|---|---|---|
+| 28 | Photo sizes | A 960 px (long edge) size is added to 640, 1280 and 2048; `photos:backfill-960` makes it for older photos. Measured: on its own it does not lighten the home hero on a mid-density phone, because a portrait copy is only 640 px wide |
+| 29 | Package numbers | Muted ink on the light page, champagne in dark |
+| 30 | Contact on `/estimate` phones | A compact WhatsApp icon button inside the sticky total bar (named for screen readers, 44 px) |
+| 31 | Completing a booking by hand | Not before the last event day; from that day on |
+| 32 | Public rate limits | Production uses Workers Rate Limiting bindings; the in-memory limiter is for local development and tests only |
+| 33 | Accessibility scans in tests | Chromium and WebKit only; every functional test still runs on Firefox |
+| 34 | Kept as built | Reschedule while a payment waits; team pre-fill saved at confirmation; enquiry budget as free text; eight admin tabs |
+
 ## Open (ask the user before building the affected part)
 
 | # | Question | Default if unanswered | Blocks |
