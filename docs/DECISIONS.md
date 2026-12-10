@@ -214,7 +214,7 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 | 29 | Package numbers | Muted ink on the light page, champagne in dark |
 | 30 | Contact on `/estimate` phones | A compact WhatsApp icon button inside the sticky total bar (named for screen readers, 44 px) |
 | 31 | Completing a booking by hand | Not before the last event day; from that day on |
-| 32 | Public rate limits | Production uses Workers Rate Limiting bindings; the in-memory limiter is for local development and tests only. The binding counts over 10 or 60 seconds only, so every limit is per minute as in API.md (the earlier 10-minute windows are gone). The wrong-phone-number lock stays in memory: it needs a failure count and a one-hour lock |
+| 32 | Public rate limits | Production uses Workers Rate Limiting bindings; the in-memory limiter is for local development and tests only. The binding counts over 10 or 60 seconds only, so every limit is per minute as in API.md (the earlier 10-minute windows are gone). Longer windows and the wrong-phone lock: see #37 |
 | 33 | Accessibility scans in tests | Chromium and WebKit only; every functional test still runs on Firefox |
 | 34 | Kept as built | Reschedule while a payment waits; team pre-fill saved at confirmation; enquiry budget as free text; eight admin tabs |
 
@@ -224,6 +224,12 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 |---|---|---|
 | 35 | Home page speed | Mobile LCP of about 3.9 s is accepted (target 2.5 s); the phone hero photo is not made softer |
 | 36 | Effects on other browsers | Effects are judged on Chromium browsers only. Safari (iPhone included) and Firefox need working functionality |
+
+## Rate-limit windows (2026-12-11)
+
+| # | Topic | Decision |
+|---|---|---|
+| 37 | Longer rate-limit windows | The binding stays for per-minute bursts. D1 counters hold the original windows for the low-volume writes: bookings 5 per 10 min, quote requests 3 per 10 min, enquiries 3 a minute, wrong phone numbers 5 per hour (then locked for an hour), and the gallery PIN when it is built. Keys: HMAC of the address, or booking and action. This changes #32 and is a second exception to "no rate limiting with D1 writes" |
 
 ## Open (ask the user before building the affected part)
 

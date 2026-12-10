@@ -349,7 +349,7 @@ describe('abuse limits', () => {
     expect((await book(pkg, [day(88)], {}, { phone })).status).toBe(201);
   });
 
-  it('answers 429 with Retry-After after 5 bookings from one address in a minute', async () => {
+  it('answers 429 with Retry-After after 5 bookings from one address in 10 minutes', async () => {
     const { pkg } = await shop(9);
     const same = '41.2.2.2';
     for (let i = 0; i < 5; i++) await book(pkg, [day(90 + i)], {}, { ip: same });
@@ -397,7 +397,7 @@ describe('quote requests', () => {
     expect(row.ip_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(await count('SELECT COUNT(*) AS n FROM booking_days')).toBe(before);
   });
-  it('needs the human check and a real phone number, and is rate limited (3 a minute)', async () => {
+  it('needs the human check and a real phone number, and is rate limited (3 per 10 minutes)', async () => {
     expect(
       (
         await call('/api/quote-requests', {

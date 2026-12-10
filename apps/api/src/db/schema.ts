@@ -555,3 +555,11 @@ export const bookingDays = sqliteTable(
 export const capacityGuard = sqliteTable('capacity_guard', { ok: integer('ok').notNull() }, () => [
   check('capacity_guard_ok', sql`ok = 1`),
 ]);
+
+/** Rate-limit counters with windows longer than a minute (lib/ratelimit.ts). Times are epoch milliseconds. */
+export const rateWindows = sqliteTable('rate_windows', {
+  key: text('key').primaryKey(),
+  windowStart: integer('window_start').notNull(),
+  count: integer('count').notNull(),
+  lockedUntil: integer('locked_until'),
+});

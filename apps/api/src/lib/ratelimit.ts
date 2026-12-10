@@ -1,10 +1,11 @@
 import { isDev, type Env } from '../env';
 import { ApiError } from './http';
+import { hashIp } from './iphash';
 
 /**
  * Per-endpoint limiter. Production uses the Workers Rate Limiting binding (needs verifying on the owner's account);
- * local development and tests use a fixed-window in-memory one with the same interface. Never backed by D1 writes
- * (ARCHITECTURE rule 7).
+ * local development and tests use a fixed-window in-memory one with the same interface. D1 is written only for the
+ * few longer windows further down (ARCHITECTURE rule 7).
  */
 export interface Limiter {
   /** true if allowed; otherwise how many seconds to wait. */
@@ -83,44 +84,104 @@ export function limiterFor(env: Env, group: LimitGroup): Limiter {
 
 export const clientIp = (req: Request) => req.headers.get('CF-Connecting-IP') ?? 'local';
 
-/**
- * Wrong-guess guard for actions that need a second factor (the phone number on a booking). After `max` wrong tries
- * inside `windowSec`, that key is locked for `lockSec`, even for the right answer, so the number cannot be guessed.
- * It counts failures and locks for an hour, which the binding cannot do, so it is per isolate even in production
- * (NEEDS_OWNER_ACCOUNT.md).
- */
-export interface AttemptGuard {
-  /** Seconds left on a lock, or 0 when the key may try. */
-  lockedFor(key: string): number;
-  fail(key: string): void;
-}
-export function attemptGuard(
-  max = 5,
-  windowSec = 3600,
-  lockSec = 3600,
-  now: () => number = Date.now,
-): AttemptGuard {
-  const fails = new Map<string, number[]>();
-  const locks = new Map<string, number>();
+// ---------------------------------------------------------------- longer windows, counted in D1
+// The binding counts over a minute at most. The low-volume writes keep their longer windows in D1 (DECISIONS #37):
+// one row per key. The binding is asked first, so a flood is stopped before it costs a database write.
+
+export const WINDOWS = {
+  booking: { limit: 5, seconds: 600 },
+  quote: { limit: 3, seconds: 600 },
+  enquiry: { limit: 3, seconds: 60 },
+} as const;
+/** The wrong-phone-number lock on cancel and reschedule. */
+export const PHONE_TRIES = { max: 5, seconds: 3600, lockSeconds: 3600 } as const;
+/** A counter whose window started this long ago, and holds no lock, is of no use to anyone. */
+export const WINDOW_KEEP_MS = 3600_000;
+
+type Now = () => number;
+
+/** A fixed window from the first hit. The address is stored only as its HMAC (lib/iphash.ts). */
+export function windowLimiter(
+  db: D1Database,
+  name: string,
+  rule: { limit: number; seconds: number },
+  secret: string | undefined,
+  now: Now = Date.now,
+): Limiter {
   return {
-    lockedFor(key) {
-      const until = locks.get(key);
-      if (!until) return 0;
-      if (now() >= until) {
-        locks.delete(key);
-        fails.delete(key);
-        return 0;
-      }
-      return Math.ceil((until - now()) / 1000);
-    },
-    fail(key) {
+    async hit(ip) {
+      const key = `${name}:${await hashIp(secret, ip)}`;
       const t = now();
-      const recent = (fails.get(key) ?? []).filter((x) => t - x < windowSec * 1000);
-      recent.push(t);
-      fails.set(key, recent);
-      if (recent.length >= max) locks.set(key, t + lockSec * 1000);
+      const cut = t - rule.seconds * 1000;
+      const row = await db
+        .prepare(
+          `INSERT INTO rate_windows (key, window_start, count) VALUES (?1, ?2, 1)
+             ON CONFLICT(key) DO UPDATE SET
+               count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,
+               window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END
+           RETURNING count, window_start AS start`,
+        )
+        .bind(key, t, cut)
+        .first<{ count: number; start: number }>();
+      if (row!.count <= rule.limit) return { ok: true };
+      return { ok: false, retryAfter: Math.max(1, Math.ceil((row!.start - cut) / 1000)) };
     },
   };
 }
-const phoneMemory = attemptGuard();
-export const phoneGuard = (): AttemptGuard => phoneMemory;
+
+/** The per-minute burst limit, then the longer window. */
+export function writeLimiter(env: Env, group: keyof typeof WINDOWS, now: Now = Date.now): Limiter {
+  const burst = limiterFor(env, group);
+  const window = windowLimiter(env.DB, group, WINDOWS[group], env.IP_HASH_SECRET, now);
+  return {
+    async hit(ip) {
+      const first = await burst.hit(ip);
+      return first.ok ? window.hit(ip) : first;
+    },
+  };
+}
+
+/**
+ * Wrong-guess guard for actions that need a second factor (the phone number on a booking). After `max` wrong tries
+ * inside the window, that key is locked, even for the right answer, so the number cannot be guessed.
+ */
+export interface AttemptGuard {
+  /** Seconds left on a lock, or 0 when the key may try. */
+  lockedFor(key: string): Promise<number>;
+  fail(key: string): Promise<void>;
+}
+export function attemptGuard(db: D1Database, now: Now = Date.now): AttemptGuard {
+  const { max, seconds, lockSeconds } = PHONE_TRIES;
+  return {
+    async lockedFor(key) {
+      const row = await db
+        .prepare('SELECT locked_until AS until FROM rate_windows WHERE key = ?')
+        .bind(`phone:${key}`)
+        .first<{ until: number | null }>();
+      return row?.until && row.until > now() ? Math.ceil((row.until - now()) / 1000) : 0;
+    },
+    async fail(key) {
+      const t = now();
+      await db
+        .prepare(
+          `INSERT INTO rate_windows (key, window_start, count) VALUES (?1, ?2, 1)
+             ON CONFLICT(key) DO UPDATE SET
+               count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,
+               window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END,
+               locked_until = CASE WHEN (CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END) >= ?4
+                                   THEN ?5 ELSE locked_until END`,
+        )
+        .bind(`phone:${key}`, t, t - seconds * 1000, max, t + lockSeconds * 1000)
+        .run();
+    },
+  };
+}
+
+/** Hourly: drop counters that no longer limit anything. */
+export const purgeWindows = (db: D1Database, now: number) =>
+  db
+    .prepare(
+      'DELETE FROM rate_windows WHERE window_start < ?1 AND (locked_until IS NULL OR locked_until < ?2)',
+    )
+    .bind(now - WINDOW_KEEP_MS, now)
+    .run();

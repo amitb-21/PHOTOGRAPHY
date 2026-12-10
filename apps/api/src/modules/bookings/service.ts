@@ -140,9 +140,9 @@ export function createBookingsService(deps: BookingsServiceDeps) {
       );
   }
   /** The second factor for actions that change a booking: the phone used at booking, compared in its normal form. */
-  function verifyPhone(b: { id: string; customerPhone: string }, given: string, action: string) {
+  async function verifyPhone(b: { id: string; customerPhone: string }, given: string, action: string) {
     const key = `${b.id}:${action}`;
-    const wait = deps.phoneGuard.lockedFor(key);
+    const wait = await deps.phoneGuard.lockedFor(key);
     if (wait > 0)
       throw new ApiError(
         429,
@@ -153,7 +153,7 @@ export function createBookingsService(deps: BookingsServiceDeps) {
       );
     const a = normalizePhone(given);
     if (!a || a !== normalizePhone(b.customerPhone)) {
-      deps.phoneGuard.fail(key);
+      await deps.phoneGuard.fail(key);
       throw new ApiError(
         403,
         BOOKINGS_VERIFICATION_FAILED,
@@ -394,7 +394,7 @@ export function createBookingsService(deps: BookingsServiceDeps) {
     async cancel(rawCode: string, body: CancelBody, ip: string) {
       await limit(deps.changeLimiter, ip);
       const b = await load(rawCode);
-      verifyPhone(b, body.phone, 'cancel');
+      await verifyPhone(b, body.phone, 'cancel');
       const now = clock.now();
       if ((await repo.paymentsOf(b.id)).some((p) => p.status === 'submitted'))
         throw new ApiError(
@@ -434,7 +434,7 @@ export function createBookingsService(deps: BookingsServiceDeps) {
     async requestReschedule(rawCode: string, body: RescheduleBody, ip: string) {
       await limit(deps.changeLimiter, ip);
       const b = await load(rawCode);
-      verifyPhone(b, body.phone, 'reschedule');
+      await verifyPhone(b, body.phone, 'reschedule');
       if (!['payment_submitted', 'confirmed'].includes(b.status))
         throw new ApiError(
           409,

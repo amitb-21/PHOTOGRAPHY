@@ -1,6 +1,6 @@
 import type { Env } from '../../env';
 import { hashIp } from '../../lib/iphash';
-import { limiterFor } from '../../lib/ratelimit';
+import { writeLimiter } from '../../lib/ratelimit';
 import { turnstileFor } from '../../lib/turnstile';
 import type { DomainEvents, EventBus } from '../events';
 import { createEnquiriesRepository } from './repository';
@@ -11,6 +11,6 @@ export const enquiriesFromEnv = (env: Env, events: EventBus<DomainEvents>) =>
     repo: createEnquiriesRepository(env.DB),
     events,
     turnstile: turnstileFor(env),
-    limiter: limiterFor(env, 'enquiry'),
+    limiter: writeLimiter(env, 'enquiry'),
     hashIp: (ip) => hashIp(env.IP_HASH_SECRET ?? '', ip),
   });
