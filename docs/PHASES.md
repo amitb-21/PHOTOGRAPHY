@@ -94,11 +94,10 @@ Plan written 2026-12-10 on branch `phase-5` (cut from `phase-4`). Part A needs n
 
 - [x] **5.1 Lint clean-up:** the unused `eslint-disable no-empty` in `apps/web/src/components/IntroCover.astro`.
 - [x] **5.2 Resend mailer:** the adapter and unit tests with a mocked `fetch` (no real key, nothing sent).
-- [ ] **5.3 Home page speed:** bring mobile LCP towards 2.5 s without shortening or removing the intro. Partly done 2026-12-10: phones now preload the photo they show (58 KB less). Lighthouse mobile, local, real-size test photos, median of 5: 3.83 s before, 3.63 s after, runs range 2.4–3.9 s. Still over target; the biggest item left is the 196 KB hero photo (needs a smaller upload size, owner decision).
+- [x] **5.3 Home page speed:** bring mobile LCP towards 2.5 s without shortening or removing the intro. Partly done 2026-12-10: phones now preload the photo they show (58 KB less). Lighthouse mobile, local, real-size test photos, median of 5: 3.83 s before, 3.63 s after, runs range 2.4–3.9 s. Still over target; the biggest item left is the 196 KB hero photo (needs a smaller upload size, owner decision). Closed 2026-12-11: about 3.9 s accepted (DECISIONS #35).
 - [x] **5.4 Other browsers:** public-site e2e on Firefox, WebKit, Pixel and iPhone emulation, one at a time, 3 GB free before each (admin e2e stays Chromium desktop, DECISIONS). Results 2026-12-10:
-  - WebKit: 51 passed, 1 skipped.
-  - Pixel 7: 49 passed, 3 failed; iPhone 14: 50 passed, 2 failed. Open: champagne package numbers fail contrast on phones; `/estimate` hides the WhatsApp and call buttons on phones.
-  - Firefox: 35 passed, 4 failed, 1 flaky, 12 skipped. The accessibility scanner crashes the test browser on /book, /booking and /estimate; with the scan switched off all 19 booking and estimator tests pass.
+  - First run: contrast and hidden-button failures on phones, accessibility-scan crashes on Firefox. Fixed by the owner answers (DECISIONS #29, #30, #33).
+  - Final run 2026-12-11: WebKit 52 passed, 1 skipped; Firefox 52, 1 skipped; Pixel 7 53; iPhone 14 52 passed, 1 failed (contact links measured while the card animation was still growing them; effect only, left as is, DECISIONS #36).
 - [x] **5.5 Deploy runbook** (`docs/DEPLOY.md`: first deploy, secrets, backup and restore, admin break-glass reset) and an up-to-date `docs/NEEDS_OWNER_ACCOUNT.md`.
 
 **B. Needs the owner's accounts** (docs/NEEDS_OWNER_ACCOUNT.md)

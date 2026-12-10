@@ -218,6 +218,13 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 | 33 | Accessibility scans in tests | Chromium and WebKit only; every functional test still runs on Firefox |
 | 34 | Kept as built | Reschedule while a payment waits; team pre-fill saved at confirmation; enquiry budget as free text; eight admin tabs |
 
+## Phase 5 decisions (2026-12-11)
+
+| # | Topic | Decision |
+|---|---|---|
+| 35 | Home page speed | Mobile LCP of about 3.9 s is accepted (target 2.5 s); the phone hero photo is not made softer |
+| 36 | Effects on other browsers | Effects are judged on Chromium browsers only. Safari (iPhone included) and Firefox need working functionality |
+
 ## Open (ask the user before building the affected part)
 
 | # | Question | Default if unanswered | Blocks |
