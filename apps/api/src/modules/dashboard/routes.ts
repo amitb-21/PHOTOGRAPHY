@@ -20,6 +20,8 @@ dashboardRoutes.get('/calendar', async (c) => {
   return c.json(await dashboardFromEnv(c.env).calendar(from, to));
 });
 
+dashboardRoutes.get('/waiting', async (c) => c.json(await dashboardFromEnv(c.env).waiting()));
+
 dashboardRoutes.get('/revenue', async (c) => {
   const raw = c.req.query('year');
   const year = raw ? Number(raw) : financialYearOf(todayIST());

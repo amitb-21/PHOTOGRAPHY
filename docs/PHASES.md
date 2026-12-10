@@ -82,7 +82,7 @@ Plan approved 2026-12-10 (answers in DECISIONS.md → Phase 4). Built on branch 
 - [x] **4.6 Enquiries.** Contact-page form (Turnstile, rate limit), owner email, admin list.
 - [x] **4.7 Bookings table, ledger, CSV.** Payment-status and date filters; payments ledger; CSV made in the browser.
 - [x] **4.8 Completed bookings and settings.** Daily job and a manual action; check every SPEC §7 setting is editable.
-- [ ] **4.9 Done-when e2e, audits** (a11y, perf, UX), docs and status.
+- [x] **4.9 Done-when e2e, audits** (a11y, perf, UX), docs and status.
 
 **Done when:** owner can run a month entirely from the dashboard.
 

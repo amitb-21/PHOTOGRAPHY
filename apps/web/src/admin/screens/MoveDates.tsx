@@ -53,7 +53,7 @@ export function MoveDatesDialog({
                 {...p}
                 type="date"
                 required
-                min={todayIST()}
+                min={dates[i] === was ? undefined : todayIST()}
                 value={dates[i]}
                 onChange={(e) => setDates(dates.map((x, j) => (j === i ? e.target.value : x)))}
               />

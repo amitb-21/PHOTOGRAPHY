@@ -48,6 +48,12 @@ describe('dashboard figures', () => {
     const before = await summary();
     const s = await submitted(pkg, day(60));
     const waiting = await summary();
+    const badge = await j(await api('GET', '/waiting'));
+    expect(badge).toEqual({
+      waiting: waiting.waiting,
+      refundsOwed: waiting.refundsOwed,
+      requests: waiting.requests,
+    });
     expect(waiting.waiting.count).toBe(before.waiting.count + 1);
     expect(waiting.waiting.amount - before.waiting.amount).toBe(25_000_00);
 

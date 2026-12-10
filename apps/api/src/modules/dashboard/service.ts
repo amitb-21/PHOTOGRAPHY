@@ -63,6 +63,16 @@ export function createDashboardService(deps: { repo: DashboardRepository; clock:
       return { from, to, days, blocks };
     },
 
+    /** Only what the Home tab counts: asked on every screen change, so it stays small. */
+    async waiting() {
+      const [waiting, refundsOwed, requests] = await Promise.all([
+        repo.waiting(),
+        repo.refundsOwed(),
+        repo.requests(),
+      ]);
+      return { waiting, refundsOwed, requests };
+    },
+
     async revenue(year: number) {
       const months = financialYearMonths(year);
       const first = `${months[0]}-01`;

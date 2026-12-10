@@ -51,7 +51,7 @@ function Nav({ studioName }: { studioName: string }) {
   const { done, total } = overallProgress(items);
   const storyId = active[0]?.storyId;
   // counted again on every screen change, so it follows what the owner just did
-  const summary = useResource(['summary', 'badge'], () => api<Summary>('GET', '/summary'));
+  const summary = useResource(['waiting'], () => api<Summary>('GET', '/waiting'));
   useEffect(() => {
     void summary.reload();
   }, [location]);

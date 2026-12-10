@@ -6,7 +6,7 @@ The owner's figures. Read-only: it never writes.
 
 | Export | What it is |
 | --- | --- |
-| `dashboardRoutes` | `GET /summary?month=YYYY-MM`, `GET /calendar?from&to`, `GET /revenue?year=` (mounted under `/api/admin`) |
+| `dashboardRoutes` | `GET /summary?month=YYYY-MM`, `GET /waiting`, `GET /calendar?from&to`, `GET /revenue?year=` (mounted under `/api/admin`) |
 | `dashboardFromEnv(env, clock?)` | The service wired to the Worker |
 | `createDashboardService(deps)` | The service with its dependencies passed in (tests) |
 

@@ -64,7 +64,8 @@ export function RevenueChart({ year, onYear }: { year: number; onYear: (y: numbe
                     type="button"
                     aria-label={`${monthName(m.month, 'short')}: ${formatINR(m.received)}`}
                     aria-pressed={picked === m.month}
-                    onClick={() => setPicked(picked === m.month ? null : m.month)}
+                    onClick={() => setPicked(m.month)}
+                    onFocus={() => setPicked(m.month)}
                     onPointerEnter={(e) => e.pointerType === 'mouse' && setPicked(m.month)}
                     onPointerLeave={(e) => e.pointerType === 'mouse' && setPicked(null)}
                   >

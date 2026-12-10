@@ -73,7 +73,9 @@ function Refunds({ onPaid }: { onPaid: () => Promise<void> }) {
             <strong>
               {r.customerName} · {formatINR(r.amount)}
             </strong>
-            <Link href={`/bookings/${r.bookingId}`}>{r.code}</Link>
+            <Link className="a-cal-line" href={`/bookings/${r.bookingId}`}>
+              {r.code}
+            </Link>
             {r.status === 'pending' ? (
               <button type="button" className="btn btn--ghost" onClick={() => setPaying(r)}>
                 Mark as refunded

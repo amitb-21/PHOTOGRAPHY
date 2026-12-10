@@ -27,7 +27,7 @@ export interface Summary {
 }
 
 /** The number on the Home tab: everything that waits for the owner. */
-export const waitingCount = (s: Summary): number =>
+export const waitingCount = (s: Pick<Summary, 'waiting' | 'refundsOwed' | 'requests'>): number =>
   s.waiting.count +
   s.refundsOwed.count +
   s.requests.cancellations +
