@@ -97,7 +97,7 @@ export function createAdminRepository(db: D1Database) {
     // ---------------------------------------------------------------- lists
     queue: () =>
       all<QueueRow>(
-        `SELECT p.id AS paymentId, b.id AS bookingId, b.code, c.name AS customerName, c.phone AS customerPhone,
+        `SELECT p.id AS paymentId, b.id AS bookingId, b.code, b.customer_name AS customerName, c.phone AS customerPhone,
                 p.method, p.kind, p.amount, p.utr, p.screenshot_r2_key IS NOT NULL AS hasScreenshot,
                 p.created_at AS submittedAt, b.status AS bookingStatus, COALESCE(b.final_total, b.estimate_total) AS bookingTotal
            FROM payments p JOIN bookings b ON b.id = p.booking_id JOIN customers c ON c.id = b.customer_id
@@ -111,13 +111,15 @@ export function createAdminRepository(db: D1Database) {
         b.push(f.status);
       }
       if (f.q) {
-        where.push("(b.code LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\' OR c.phone LIKE ? ESCAPE '\\')");
+        where.push(
+          "(b.code LIKE ? ESCAPE '\\' OR b.customer_name LIKE ? ESCAPE '\\' OR c.phone LIKE ? ESCAPE '\\')",
+        );
         const like = `%${f.q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
         b.push(like, like, like);
       }
       const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
       const items = await all(
-        `SELECT b.id, b.code, b.status, b.source, p.name AS packageName, c.name AS customerName, c.phone AS customerPhone,
+        `SELECT b.id, b.code, b.status, b.source, p.name AS packageName, b.customer_name AS customerName, c.phone AS customerPhone,
                 (SELECT MIN(date) FROM booking_days WHERE booking_id = b.id) AS firstDate,
                 COALESCE(b.final_total, b.estimate_total) AS total,
                 (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = b.id AND status = 'verified') AS paid,
@@ -144,7 +146,7 @@ export function createAdminRepository(db: D1Database) {
                 b.hold_expires_at AS holdExpiresAt, b.refund_policy_snapshot AS refundPolicySnapshot,
                 b.lines_snapshot AS linesSnapshot, b.notes, b.quote_request_id AS quoteRequestId,
                 b.status_before_cancel_request AS statusBeforeCancelRequest, b.cancel_reason AS cancelReason, b.cancel_requested_at AS cancelRequestedAt,
-                b.created_at AS createdAt, c.id AS customerId, c.name AS customerName, c.phone AS customerPhone, c.email AS customerEmail
+                b.created_at AS createdAt, c.id AS customerId, b.customer_name AS customerName, c.phone AS customerPhone, b.customer_email AS customerEmail
            FROM bookings b JOIN customers c ON c.id = b.customer_id JOIN packages p ON p.id = b.package_id WHERE b.id = ?`,
         id,
       ),
@@ -198,7 +200,7 @@ export function createAdminRepository(db: D1Database) {
         linesSnapshot: string | null;
       }>(
         `SELECT p.id, p.booking_id AS bookingId, p.method, p.kind, p.amount, p.utr, p.status, b.status AS bookingStatus,
-                b.hold_expires_at AS holdExpiresAt, b.code, c.name AS customerName, pk.name AS packageName,
+                b.hold_expires_at AS holdExpiresAt, b.code, b.customer_name AS customerName, pk.name AS packageName,
                 b.estimate_total AS estimateTotal, b.final_total AS finalTotal, b.advance_due AS advanceDue,
                 b.lines_snapshot AS linesSnapshot
            FROM payments p JOIN bookings b ON b.id = p.booking_id JOIN customers c ON c.id = b.customer_id
@@ -405,7 +407,7 @@ export function createAdminRepository(db: D1Database) {
         statusBefore: string | null;
         firstDate: string | null;
       }>(
-        `SELECT b.id, b.code, c.name AS customerName, c.phone AS customerPhone, b.cancel_reason AS cancelReason, b.cancel_requested_at AS cancelRequestedAt,
+        `SELECT b.id, b.code, b.customer_name AS customerName, c.phone AS customerPhone, b.cancel_reason AS cancelReason, b.cancel_requested_at AS cancelRequestedAt,
                 b.cancel_requested_at AS cancelRequestedAt, b.status_before_cancel_request AS statusBefore,
                 (SELECT MIN(date) FROM booking_days WHERE booking_id = b.id AND state != 'released') AS firstDate
            FROM bookings b JOIN customers c ON c.id = b.customer_id
@@ -486,7 +488,7 @@ export function createAdminRepository(db: D1Database) {
     refundList: (status?: string) =>
       all(
         `SELECT r.id, r.number, r.suggested_amount AS suggestedAmount, r.amount, r.method, r.utr, r.status, r.refunded_at AS refundedAt,
-                r.created_at AS createdAt, b.id AS bookingId, b.code, c.name AS customerName, c.phone AS customerPhone
+                r.created_at AS createdAt, b.id AS bookingId, b.code, b.customer_name AS customerName, c.phone AS customerPhone
            FROM refunds r JOIN bookings b ON b.id = r.booking_id JOIN customers c ON c.id = b.customer_id
           ${status ? 'WHERE r.status = ?' : ''} ORDER BY r.created_at DESC, r.rowid DESC LIMIT 200`,
         ...(status ? [status] : []),
@@ -538,7 +540,7 @@ export function createAdminRepository(db: D1Database) {
     rescheduleRequests: (status: string) =>
       all<{ days: string } & Record<string, unknown>>(
         `SELECT q.id, q.proposed_days AS days, q.note, q.status, q.created_at AS createdAt, q.decided_at AS decidedAt,
-                b.id AS bookingId, b.code, c.name AS customerName, c.phone AS customerPhone,
+                b.id AS bookingId, b.code, b.customer_name AS customerName, c.phone AS customerPhone,
                 (SELECT MIN(date) FROM booking_days WHERE booking_id = b.id AND state != 'released') AS firstDate
            FROM reschedule_requests q JOIN bookings b ON b.id = q.booking_id JOIN customers c ON c.id = b.customer_id
           WHERE q.status = ? ORDER BY q.created_at DESC, q.rowid DESC LIMIT 200`,
@@ -549,14 +551,15 @@ export function createAdminRepository(db: D1Database) {
         'SELECT id, proposed_days AS days, note, status, created_at AS createdAt, decided_at AS decidedAt FROM reschedule_requests WHERE booking_id = ? ORDER BY created_at DESC',
         bookingId,
       ),
+    /** The booking it was about, or null when the request was already answered. */
     async declineReschedule(id: string, now: Date) {
-      const res = await db
+      const row = await db
         .prepare(
-          "UPDATE reschedule_requests SET status = 'declined', decided_at = ? WHERE id = ? AND status = 'open'",
+          "UPDATE reschedule_requests SET status = 'declined', decided_at = ? WHERE id = ? AND status = 'open' RETURNING booking_id AS bookingId",
         )
         .bind(now.toISOString(), id)
-        .run();
-      return (res.meta.changes ?? 0) === 1;
+        .first<{ bookingId: string }>();
+      return row?.bookingId ?? null;
     },
 
     // ---------------------------------------------------------------- quote requests

@@ -10,6 +10,7 @@ export interface BookingRow {
   total: number;
   advanceDue: number;
   holdExpiresAt: string | null;
+  paymentMethod: string | null;
   cancelReason: string | null;
 }
 
@@ -29,9 +30,10 @@ export function createNotificationsRepository(db: D1Database) {
   return {
     booking: (id: string) =>
       one<BookingRow>(
-        `SELECT b.id, b.code, b.status, b.source, c.name AS customerName, c.email AS customerEmail, p.name AS packageName,
+        `SELECT b.id, b.code, b.status, b.source, b.customer_name AS customerName, b.customer_email AS customerEmail, p.name AS packageName,
                 COALESCE(b.final_total, b.estimate_total) AS total, b.advance_due AS advanceDue,
-                b.hold_expires_at AS holdExpiresAt, b.cancel_reason AS cancelReason
+                b.hold_expires_at AS holdExpiresAt, b.payment_method AS paymentMethod,
+                b.cancel_reason AS cancelReason
            FROM bookings b JOIN customers c ON c.id = b.customer_id JOIN packages p ON p.id = b.package_id WHERE b.id = ?`,
         id,
       ),
@@ -98,7 +100,7 @@ export function createNotificationsRepository(db: D1Database) {
     },
     stalePayments: (beforeIso: string) =>
       all<{ code: string; customerName: string; amount: number; createdAt: string }>(
-        `SELECT b.code, c.name AS customerName, p.amount, p.created_at AS createdAt
+        `SELECT b.code, b.customer_name AS customerName, p.amount, p.created_at AS createdAt
            FROM payments p JOIN bookings b ON b.id = p.booking_id JOIN customers c ON c.id = b.customer_id
           WHERE p.status = 'submitted' AND p.created_at < ? ORDER BY p.created_at`,
         beforeIso,

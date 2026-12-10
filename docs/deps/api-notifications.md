@@ -24,17 +24,19 @@ D["repository.ts"]
 E["service.ts"]
 F["templates.ts"]
 end
+G["payments"]
 end
 end
 end
 end
-subgraph G["packages"]
-H["booking-core"]
+subgraph H["packages"]
+I["booking-core"]
 end
 3-->5
 3-->8
 3-->9
 3-->C
+3-->G
 4-->5
 4-->8
 4-->9
@@ -44,6 +46,7 @@ end
 B-->5
 B-->6
 B-->8
+B-->G
 B-->D
 B-->E
 C-->B
@@ -52,7 +55,7 @@ E-->6
 E-->9
 E-->D
 E-->F
-F-->H
+F-->I
 
 style B fill:lime,color:black
 style C fill:lime,color:black

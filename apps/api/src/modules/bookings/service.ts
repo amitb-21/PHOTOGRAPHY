@@ -214,7 +214,7 @@ export function createBookingsService(deps: BookingsServiceDeps) {
 
       const holdHours = terms.holdHours[body.method] ?? 24;
       const holdExpiresAt = new Date(now.getTime() + holdHours * 3_600_000).toISOString();
-      const existing = await repo.customerByContact(body.customer.phone, body.customer.email);
+      const existing = await repo.customerByPhone(body.customer.phone);
       const id = nanoid();
       const plan: PlannedBooking = {
         id,

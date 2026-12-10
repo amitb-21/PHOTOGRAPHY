@@ -26,10 +26,10 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `api-bookings` | `apps/api/src/modules/bookings/` | `api-core`, `api-events`, `api-packages`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-notifications`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-events` | `apps/api/src/modules/events/` | none | `api-bookings`, `api-notifications`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts`, `apps/api/src/env.ts` |
 | `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
-| `api-notifications` | `apps/api/src/modules/notifications/` | `api-bookings`, `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
+| `api-notifications` | `apps/api/src/modules/notifications/` | `api-bookings`, `api-core`, `api-events`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-ordering` | `apps/api/src/modules/ordering/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
 | `api-packages` | `apps/api/src/modules/packages/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-bookings`, `apps/api/src/app.ts` |
-| `api-payments` | `apps/api/src/modules/payments/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-payments`, `pkg-shared` | `api-bookings`, `apps/api/src/app.ts` |
+| `api-payments` | `apps/api/src/modules/payments/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-payments`, `pkg-shared` | `api-bookings`, `api-notifications`, `apps/api/src/app.ts` |
 | `api-portfolio` | `apps/api/src/modules/portfolio/` | `api-core`, `api-events`, `api-media`, `apps/api/src/env.ts`, `pkg-shared` | `api-studio`, `apps/api/src/app.ts` |
 | `api-rebuild` | `apps/api/src/modules/rebuild/` | `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-studio` | `apps/api/src/modules/studio/` | `api-core`, `api-events`, `api-media`, `api-portfolio`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
@@ -366,6 +366,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/bookings/adminRepository.ts` | SQL for the owner's side: queue, lists, detail, verify with receipt number in one batch, reject, price and advance changes, quote requests |
 | `apps/api/src/modules/bookings/adminService.ts` | Verify / reject / cash with receipts and GST, billing adjustments, custom advance, quote requests, owner-made bookings |
 | `apps/api/src/modules/bookings/documents.ts` | Data for receipt and refund-note PDFs |
+| `apps/api/src/modules/bookings/customerSnapshot.test.ts` | Each booking keeps its own name and email |
 | `apps/api/src/modules/bookings/place.ts` | Writes a planned booking through the capacity guard (customers and the owner share it) |
 | `apps/api/src/modules/bookings/cancel.test.ts` | Tests for cancellation, refunds and reschedule requests |
 | `apps/api/src/modules/bookings/admin.test.ts` | Tests for the owner's side |
@@ -456,7 +457,12 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/booking/booking.css` | Styles for the booking pages |
 | `apps/web/src/documents/model.ts` | What a receipt or refund note says, as data |
 | `apps/web/src/documents/model.test.ts` | Tests for the receipt and refund-note content |
-| `apps/web/src/documents/pdf.ts` | Draws a sheet on a canvas and puts it in a PDF (pdf-lib, on demand) |
+| `apps/web/src/documents/pdf.ts` | Makes and downloads the PDF: real text, or the picture fallback |
+| `apps/web/src/documents/layout.ts` | Where everything on a receipt goes, shared by both PDF writers |
+| `apps/web/src/documents/textPdf.ts` | The text PDF (pdf-lib + fontkit, font subset) |
+| `apps/web/src/documents/picturePdf.ts` | The fallback for other scripts: the page drawn as a picture |
+| `apps/web/src/documents/fonts.ts` | Fetches the font files for the text PDF |
+| `apps/web/src/documents/pdf.test.ts` | Text can be extracted; other scripts use the fallback |
 | `apps/web/src/admin/screens/AdminDocuments.tsx` | The owner’s receipt and refund-note downloads |
 | `apps/web/src/lib/site.ts` | The API client for this build |
 | `apps/web/src/lib/embed.ts` | Click-to-load video players |

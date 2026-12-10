@@ -328,6 +328,9 @@ export const bookings = sqliteTable(
     customerId: text('customer_id')
       .notNull()
       .references(() => customers.id, { onDelete: 'restrict' }),
+    /** Who booked, as typed for this booking: frozen like the price. The customer row only holds the latest. */
+    customerName: text('customer_name').notNull().default(''),
+    customerEmail: text('customer_email').notNull().default(''),
     packageId: text('package_id')
       .notNull()
       .references(() => packages.id, { onDelete: 'restrict' }),

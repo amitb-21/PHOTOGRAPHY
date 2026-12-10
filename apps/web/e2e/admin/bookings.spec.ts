@@ -28,7 +28,13 @@ async function shop(api: Api, name: string) {
 }
 
 /** What a customer's browser does: price, book, say "I paid". Returns the code. */
-async function customerBooks(page: Page, packageId: string, date: string) {
+async function customerBooks(
+  page: Page,
+  packageId: string,
+  date: string,
+  name = 'Meera Nair',
+  email = 'meera@example.com',
+) {
   const ip = { 'CF-Connecting-IP': uniqueIp() };
   const est = await (
     await page.request.post('/api/estimate', {
@@ -42,7 +48,7 @@ async function customerBooks(page: Page, packageId: string, date: string) {
       days: [{ date }],
       hours: 6,
       addons: [],
-      customer: { name: 'Meera Nair', phone: '98765 43210', email: 'meera@example.com' },
+      customer: { name, phone: '98765 43210', email },
       method: 'upi',
       priceVersion: est.priceVersion,
       expectedTotal: est.total,
@@ -174,6 +180,42 @@ test.describe('bookings: the owner checks payments', () => {
     await expect(item).toContainText('Waiting 1 day 6 hours · over 24 hours, please check');
     await scan(page, 'bookings with a stale payment');
   });
+});
+
+test.describe('receipt PDFs from the real page', () => {
+  for (const [script, name, selectable] of [
+    ['English', 'Meera Nair', true],
+    ['Odia', 'ଆଶା ରାଓ', false],
+  ] as const)
+    test(`a receipt with an ${script} name ${selectable ? 'is real text' : 'is drawn as a picture'}`, async ({
+      page,
+      api,
+    }, info) => {
+      const pkg = await shop(api, unique(info, `Pdf ${script}`));
+      // its own email: a repeat phone and email would keep the earlier name
+      const { code } = await customerBooks(page, pkg, day(), name, `pdf-${Date.now()}@example.com`);
+      const queue = await api<{ items: { paymentId: string; code: string }[] }>('GET', '/payments/queue');
+      await api('POST', `/payments/${queue.items.find((i) => i.code === code)!.paymentId}/verify`);
+
+      await page.goto(`/booking/?c=${code}`);
+      const saved = page.waitForEvent('download');
+      await page.getByRole('button', { name: /^Download PDF: receipt AS\// }).click();
+      const download = await saved;
+      const file = info.outputPath(`receipt-${script}.pdf`);
+      await download.saveAs(file);
+      const bytes = (await import('node:fs')).readFileSync(file);
+      console.log(`[receipt] ${script}: ${bytes.length} bytes`);
+
+      const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+      const doc = await getDocument({ data: new Uint8Array(bytes) }).promise;
+      const { items } = await (await doc.getPage(1)).getTextContent();
+      const text = items.map((i) => ('str' in i ? i.str : '')).join('');
+      if (selectable) {
+        expect(text).toContain('₹25,000');
+        expect(text).toMatch(/AS\/\d\d-\d\d\/\d{4}/);
+        expect(text).toContain(name);
+      } else expect(text).toBe('');
+    });
 });
 
 test.describe('bookings: cash, price, advance, and bookings made by the owner', () => {

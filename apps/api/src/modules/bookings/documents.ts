@@ -21,7 +21,7 @@ export async function documentsFor(db: D1Database, bookingId: string, studio: ()
     db
       .prepare(
         `SELECT f.id AS refundId, f.number, f.amount, f.method, f.utr, f.refunded_at AS paidOn, b.code,
-                c.name AS customerName, p.name AS packageName
+                b.customer_name AS customerName, p.name AS packageName
            FROM refunds f JOIN bookings b ON b.id = f.booking_id JOIN customers c ON c.id = b.customer_id
            JOIN packages p ON p.id = b.package_id
           WHERE f.booking_id = ? AND f.status = 'refunded' ORDER BY f.rowid`,

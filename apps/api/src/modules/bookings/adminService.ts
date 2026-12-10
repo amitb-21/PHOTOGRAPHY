@@ -467,8 +467,10 @@ export function createAdminService(deps: AdminServiceDeps) {
       return { items: rows.map((q) => ({ ...q, days: JSON.parse(q.days) })) };
     },
     async declineReschedule(id: string) {
-      if (!(await repo.declineReschedule(id, clock.now())))
+      const bookingId = await repo.declineReschedule(id, clock.now());
+      if (!bookingId)
         throw new ApiError(409, 'BOOKINGS_ALREADY_ANSWERED', 'This request was already answered.');
+      await events.emit('reschedule.declined', { bookingId });
       return { ok: true };
     },
 
@@ -691,7 +693,7 @@ export function createAdminService(deps: AdminServiceDeps) {
       }
       const holdHours = terms.holdHours.admin ?? 48;
       const holdExpiresAt = new Date(now.getTime() + holdHours * 3_600_000).toISOString();
-      const existing = await deps.bookingsRepo.customerByContact(body.customer.phone, body.customer.email);
+      const existing = await deps.bookingsRepo.customerByPhone(body.customer.phone);
       const id = nanoid();
       const plan: PlannedBooking = {
         id,

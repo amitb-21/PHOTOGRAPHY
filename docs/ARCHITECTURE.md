@@ -120,7 +120,7 @@ The code is a **modular monolith**: one Worker, one site, but split into feature
 - Customer payment screenshots use the same pattern: `PUT /api/bookings/:code/screenshot` (≤ 5 MB, image types only, Turnstile + rate limit).
 
 ### Receipt
-- Receipt data comes from `GET /api/bookings/:code/receipts/:id` (or admin equivalent); PDF built in the browser with pdf-lib. No server PDF work.
+- Receipt data comes from `GET /api/bookings/:code/documents` (or the admin equivalent); the PDF is built in the browser with pdf-lib: real text, or a picture of the page for scripts the embedded face lacks. No server PDF work.
 
 ## Security
 

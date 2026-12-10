@@ -2,6 +2,7 @@ import type { Env } from '../../env';
 import { systemClock, type Clock } from '../../lib/clock';
 import { mailerFor, type Mailer } from '../../lib/email';
 import { STALE_AFTER_HOURS } from '../bookings';
+import { paymentsFromEnv } from '../payments';
 import { createNotificationsRepository } from './repository';
 import { createNotifications } from './service';
 
@@ -12,6 +13,7 @@ export const notificationsFromEnv = (env: Env, parts: { mailer?: Mailer; clock?:
   createNotifications({
     repo: createNotificationsRepository(env.DB),
     mailer: parts.mailer ?? mailerFor(env),
+    instructions: (method, amount, reference) => paymentsFromEnv(env).instructions(method, amount, reference),
     siteUrl: siteOf(env),
     adminUrl: `${siteOf(env)}/admin`,
     clock: parts.clock ?? systemClock,

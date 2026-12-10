@@ -1,6 +1,6 @@
 # notifications (API module)
 
-Email for what happens to bookings: to the customer (held, payment not found, confirmed with receipt number, balance received, price or advance changed, cancelled, cancel declined, refund sent) and to the owner (new booking, quote request, payment to check, cancellation request, new-dates request), plus a daily reminder for payments waiting more than 24 hours.
+Email for what happens to bookings: to the customer (held, with how to pay; new dates declined; payment not found, confirmed with receipt number, balance received, price or advance changed, cancelled, cancel declined, refund sent) and to the owner (new booking, quote request, payment to check, cancellation request, new-dates request), plus a daily reminder for payments waiting more than 24 hours.
 
 ## Public API (`index.ts`)
 

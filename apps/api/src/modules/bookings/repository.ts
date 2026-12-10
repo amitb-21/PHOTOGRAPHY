@@ -79,19 +79,23 @@ export function createBookingsRepository(db: D1Database) {
     async place(p: PlannedBooking, now: Date): Promise<PlaceResult> {
       const nowIso = now.toISOString();
       const stmts: D1PreparedStatement[] = [];
-      if (p.customer.isNew)
-        stmts.push(
-          db
-            .prepare('INSERT INTO customers (id, name, phone, email) VALUES (?,?,?,?)')
-            .bind(p.customer.id, p.customer.name, p.customer.phone, p.customer.email),
-        );
+      // one customer row per phone, holding the latest name and email; in this batch, so a full date changes nothing
+      stmts.push(
+        p.customer.isNew
+          ? db
+              .prepare('INSERT INTO customers (id, name, phone, email) VALUES (?,?,?,?)')
+              .bind(p.customer.id, p.customer.name, p.customer.phone, p.customer.email)
+          : db
+              .prepare('UPDATE customers SET name = ?, email = ? WHERE id = ?')
+              .bind(p.customer.name, p.customer.email, p.customer.id),
+      );
       stmts.push(
         db
           .prepare(
             `INSERT INTO bookings (id, code, customer_id, package_id, package_price, price_version, status, estimate_total,
                advance_due, payment_method, hold_expires_at, refund_policy_snapshot, source, quote_request_id, advance_mode,
-               advance_value, lines_snapshot, ip_hash, notes)
-             VALUES (?,?,?,?,?,?, 'pending_payment', ?,?,?,?,?,?,?,?,?,?,?,?)`,
+               advance_value, lines_snapshot, ip_hash, notes, customer_name, customer_email)
+             VALUES (?,?,?,?,?,?, 'pending_payment', ?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           )
           .bind(
             p.id,
@@ -112,6 +116,8 @@ export function createBookingsRepository(db: D1Database) {
             p.linesSnapshot,
             p.ipHash,
             p.notes,
+            p.customer.name,
+            p.customer.email,
           ),
       );
       for (const date of p.dates) {
@@ -159,7 +165,7 @@ export function createBookingsRepository(db: D1Database) {
           `SELECT b.id, b.code, b.status, p.name AS packageName, b.estimate_total AS estimateTotal, b.final_total AS finalTotal,
                   b.advance_due AS advanceDue, b.payment_method AS paymentMethod, b.hold_expires_at AS holdExpiresAt,
                   b.refund_policy_snapshot AS refundPolicySnapshot, b.lines_snapshot AS linesSnapshot,
-                  c.name AS customerName, c.phone AS customerPhone,
+                  b.customer_name AS customerName, c.phone AS customerPhone,
                   b.status_before_cancel_request AS statusBeforeCancelRequest, b.cancel_reason AS cancelReason,
                   b.cancel_requested_at AS cancelRequestedAt
              FROM bookings b JOIN customers c ON c.id = b.customer_id JOIN packages p ON p.id = b.package_id
@@ -359,10 +365,10 @@ export function createBookingsRepository(db: D1Database) {
       return out;
     },
 
-    customerByContact: (phone: string, email: string) =>
+    customerByPhone: (phone: string) =>
       db
-        .prepare('SELECT id FROM customers WHERE phone = ? AND email = ? LIMIT 1')
-        .bind(phone, email)
+        .prepare('SELECT id FROM customers WHERE phone = ? ORDER BY created_at DESC, rowid DESC LIMIT 1')
+        .bind(phone)
         .first<{ id: string }>(),
 
     /** Bookings still waiting for their first payment whose hold has not run out, for one phone or one address hash. */

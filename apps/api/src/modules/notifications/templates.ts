@@ -31,14 +31,23 @@ const istTime = (iso: string) =>
   });
 
 // ---------------------------------------------------------------- to the customer
-export const bookingHeld = (b: BookingFacts, holdUntil: string | null): Mail => ({
+/** How to pay, as the chosen method words it. The mail does not know which method it is. */
+export interface HowToPay {
+  title: string;
+  lines: { label: string; value: string }[];
+}
+const howToPay = (h: HowToPay | null) =>
+  h ? `\n${h.title}\n${h.lines.map((l) => `${l.label}: ${l.value}`).join('\n')}\n` : '';
+
+export const bookingHeld = (b: BookingFacts, holdUntil: string | null, pay: HowToPay | null): Mail => ({
   subject: `We are holding your dates (${b.code})`,
   text:
     head(b) +
     `Thank you for booking with ${b.studio}. We are holding ${about(b)} for you.\n\n` +
     `Total: ${formatINR(b.total)}\nAdvance to confirm: ${formatINR(b.advanceDue)}\n` +
     (holdUntil ? `Held until: ${istTime(holdUntil)} (India time)\n` : '') +
-    `\nPay the advance and send us the payment reference on your booking page:\n${b.link}` +
+    howToPay(pay) +
+    `\nAfter paying, send us the payment reference on your booking page:\n${b.link}` +
     sign(b),
 });
 
@@ -106,6 +115,15 @@ export const cancelDeclined = (b: BookingFacts): Mail => ({
   text:
     head(b) +
     `We looked at your request to cancel ${about(b)}. The booking stays as it was. ` +
+    `If you would like to talk about it, please reply to this email or call us.\n\n${b.link}` +
+    sign(b),
+});
+
+export const rescheduleDeclined = (b: BookingFacts): Mail => ({
+  subject: `Your dates stay as they were (${b.code})`,
+  text:
+    head(b) +
+    `We looked at your request for new dates and could not move the booking. It stays: ${about(b)}. ` +
     `If you would like to talk about it, please reply to this email or call us.\n\n${b.link}` +
     sign(b),
 });

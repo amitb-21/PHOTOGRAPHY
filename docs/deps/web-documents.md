@@ -13,25 +13,42 @@ subgraph 2["src"]
 3["admin"]
 4["booking"]
 subgraph 5["documents"]
-6["model.ts"]
-7["pdf.ts"]
+6["fonts.ts"]
+7["layout.ts"]
+8["model.ts"]
+9["pdf.ts"]
+A["picturePdf.ts"]
+B["textPdf.ts"]
 end
 end
 end
 end
-subgraph 8["packages"]
-9["booking-core"]
+subgraph C["packages"]
+D["booking-core"]
 end
 3-->4
-3-->6
-3-->7
-4-->6
-4-->7
+3-->8
+3-->9
+4-->8
 4-->9
-6-->4
-6-->9
-7-->6
+4-->D
+6-->B
+7-->8
+8-->4
+8-->D
+9-->6
+9-->8
+9-->A
+9-->B
+A-->7
+A-->8
+B-->7
+B-->8
 
 style 6 fill:lime,color:black
 style 7 fill:lime,color:black
+style 8 fill:lime,color:black
+style 9 fill:lime,color:black
+style A fill:lime,color:black
+style B fill:lime,color:black
 ```

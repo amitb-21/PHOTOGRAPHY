@@ -7,6 +7,8 @@ import * as t from './templates';
 export interface NotificationsDeps {
   repo: NotificationsRepository;
   mailer: Mailer;
+  /** How to pay an amount by one method, or null when that method is off. */
+  instructions: (methodId: string, amount: number, reference: string) => Promise<t.HowToPay | null>;
   /** Where the public site lives, for the customer's booking link. */
   siteUrl: string;
   /** Where the admin lives, for the owner's links. */
@@ -69,7 +71,11 @@ export function createNotifications(deps: NotificationsDeps) {
         run(async () => {
           const f = await facts(bookingId);
           if (!f) return;
-          await send('booking.created', [f.b.customerEmail], t.bookingHeld(f.facts, f.b.holdExpiresAt));
+          // a payment setting that cannot be read leaves the mail with the link only
+          const pay = f.b.paymentMethod
+            ? await deps.instructions(f.b.paymentMethod, f.b.advanceDue, f.b.code).catch(() => null)
+            : null;
+          await send('booking.created', [f.b.customerEmail], t.bookingHeld(f.facts, f.b.holdExpiresAt, pay));
           await send(
             'booking.created.owner',
             f.owner,
@@ -164,6 +170,14 @@ export function createNotifications(deps: NotificationsDeps) {
         run(async () => {
           const f = await facts(bookingId);
           if (f) await send('booking.cancel_declined', [f.b.customerEmail], t.cancelDeclined(f.facts));
+        }),
+      );
+      events.on('reschedule.declined', ({ bookingId }) =>
+        run(async () => {
+          const f = await facts(bookingId);
+          // nothing "stays" on a booking that has since ended
+          if (f && !['cancelled', 'expired'].includes(f.b.status))
+            await send('reschedule.declined', [f.b.customerEmail], t.rescheduleDeclined(f.facts));
         }),
       );
       events.on('refund.paid', ({ bookingId, refundId }) =>

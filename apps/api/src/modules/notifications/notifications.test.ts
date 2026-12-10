@@ -1,5 +1,5 @@
 import { env } from 'cloudflare:test';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { runScheduled, DAILY_CRON } from '../../cron';
 import { outbox, type Mail } from '../../lib/email';
 import {
@@ -57,6 +57,8 @@ describe('emails for what happens to a booking', () => {
     expect(c[0]!.text).toMatch(/Held until: /);
     expect(c[0]!.text).toContain(`/booking/?c=${code}`);
     expect(c[0]!.text).toMatch(/Advance to confirm: ₹/);
+    // how to pay is in the mail itself, for the method chosen
+    expect(c[0]!.text).toMatch(/Pay by UPI\nUPI ID: \S+@\S+\nAmount: ₹[\d.]+\nNote: AS-/);
     const o = toOwner(mails);
     expect(o).toHaveLength(1);
     expect(o[0]!.subject).toMatch(/^New booking: Asha Rao/);
@@ -188,6 +190,32 @@ describe('emails for what happens to a booking', () => {
     expect(paid[0]!.text).toContain('Reference: UTR12345');
   });
 
+  it('the held mail carries the bank details when the customer chose a bank transfer', async () => {
+    const { pkg } = await shop(cookie);
+    const m = toCustomer(await sentDuring(() => book(pkg, [near()], { method: 'bank' })));
+    expect(m[0]!.text).toMatch(/Pay by bank transfer\n[\s\S]*Account number: \d+\nIFSC: /);
+  });
+
+  it('new dates declined: the customer is told the booking stays', async () => {
+    const { pkg } = await shop(cookie);
+    const s = await submitted(pkg, near());
+    await api('POST', `/payments/${s.paymentId}/verify`);
+    await call(`/api/bookings/${s.code}/reschedule-requests`, {
+      method: 'POST',
+      ip: ip(),
+      json: { days: [{ date: day(160 + ++dayN) }], note: '', phone: await phoneOf(s.code) },
+    });
+    const id = (await rowOf<{ id: string }>(
+      'SELECT id FROM reschedule_requests WHERE booking_id = ?',
+      s.bookingId,
+    ))!.id;
+    const m = toCustomer(await sentDuring(() => api('POST', `/reschedule-requests/${id}/decline`)));
+    expect(m).toHaveLength(1);
+    expect(m[0]!.subject).toBe(`Your dates stay as they were (${s.code})`);
+    // answering twice sends nothing more
+    expect(await sentDuring(() => api('POST', `/reschedule-requests/${id}/decline`))).toHaveLength(0);
+  });
+
   it('a quote request and a request for new dates tell the owner', async () => {
     const { pkg } = await shop(cookie);
     const q = toOwner(
@@ -250,6 +278,35 @@ describe('emails for what happens to a booking', () => {
       },
     });
     expect(res.status).toBe(201);
+  });
+
+  it('nor does it fail the owner marking a payment received, the advance or the balance', async () => {
+    const { pkg } = await shop(cookie);
+    const s = await submitted(pkg, near());
+    const failed = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const broken = { EMAIL_MODE: 'resend', RESEND_API_KEY: undefined };
+    const owner = (path: string, json?: unknown) =>
+      call(`/api/admin${path}`, { method: 'POST', cookie, env: broken, json });
+    try {
+      expect((await owner(`/payments/${s.paymentId}/verify`)).status).toBe(200);
+      const cash = await owner(`/bookings/${s.bookingId}/cash`, {
+        amount: 75_000_00,
+        paidOn: day(0),
+        note: '',
+      });
+      expect(cash.ok).toBe(true);
+      // both mails were really tried, and failed
+      const said = failed.mock.calls.map((c) => String(c[0]));
+      expect(said).toContain('mail "booking.confirmed" failed:');
+      expect(said).toContain('mail "payment.verified" failed:');
+    } finally {
+      failed.mockRestore();
+    }
+    const paid = await rowOf<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM payments WHERE booking_id = ? AND status = 'verified'",
+      s.bookingId,
+    );
+    expect(paid!.n).toBe(2);
   });
 });
 
