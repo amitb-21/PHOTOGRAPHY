@@ -298,7 +298,9 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/lib/http.ts` | `ApiError`, `parseBody`, public cache middleware |
 | `apps/api/src/lib/resend.ts` | Sends one email through Resend |
 | `apps/api/src/lib/resend.test.ts` | Resend adapter and mailer choice, with a faked fetch |
-| `apps/api/src/lib/ratelimit.ts` | Rate limits |
+| `apps/api/src/lib/ratelimit.ts` | Rate limits: the production binding, in memory locally |
+| `apps/api/src/lib/ratelimit.test.ts` | Production uses the binding and wrangler.toml declares it |
+| `apps/api/test/raw.d.ts` | Types for reading a file as text in tests |
 | `apps/api/src/modules/events/index.ts` | Public entry point of the event bus module (see its README.md) |
 | `apps/api/src/modules/events/bus.ts` | In-process event bus: `on`, `emit`, failing handlers never break the emitter |
 | `apps/api/src/modules/events/events.ts` | The app's event names and payloads |

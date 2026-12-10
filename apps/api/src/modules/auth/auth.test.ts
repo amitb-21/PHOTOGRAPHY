@@ -28,7 +28,7 @@ describe('login / session', () => {
       method: 'POST',
       json: c,
       ip: '1.1.1.1',
-      env: { ENV: 'production', COOKIE_SECURE: 'false' },
+      env: { ENV: 'production', COOKIE_SECURE: 'false', LIMIT_5: { limit: async () => ({ success: true }) } },
     });
     expect(prod.headers.get('Set-Cookie')).toMatch(/Secure/i); // production is always Secure
     const secure = await call('/api/admin/auth/login', {

@@ -22,12 +22,12 @@ Every error is `{ error: { code, message } }` plus optional extra fields (e.g. `
 |---|---|---|---|
 | GET | `/api/health` | public | Liveness |
 | GET | `/api/payment-options` | public (live, `no-store`) | `{ methods, holdHours, refundPolicy }`: only methods that are on **and** have their details; never an account number or UPI ID. The booking page reads this |
-| POST | `/api/bookings` | public (live; Turnstile, 5 per 10 min per address) | Body: `packageId, days[{date}], hours, addons[{id,qty}], travelZone?, customer{name,phone,email}, method, priceVersion, expectedTotal, turnstileToken`. `201 { code, status, method, total, advanceDue, holdExpiresAt, dates }`. Errors: `409 BOOKINGS_PRICE_CHANGED` (answer carries the live `priceVersion`, `total`, `advanceDue`), `409 BOOKINGS_SLOT_TAKEN` (`dates[]` that are full; nothing written), `409 BOOKINGS_TOO_MANY_UNPAID` (2 per phone / per address), `400 BOOKINGS_METHOD_UNAVAILABLE`, `400 BOOKINGS_QUOTE_NEEDED` (travel quoted by the studio), `403 BOOKINGS_HUMAN_CHECK_FAILED`, `429 BOOKINGS_RATE_LIMITED` (`Retry-After`) |
+| POST | `/api/bookings` | public (live; Turnstile, 5 a minute per address) | Body: `packageId, days[{date}], hours, addons[{id,qty}], travelZone?, customer{name,phone,email}, method, priceVersion, expectedTotal, turnstileToken`. `201 { code, status, method, total, advanceDue, holdExpiresAt, dates }`. Errors: `409 BOOKINGS_PRICE_CHANGED` (answer carries the live `priceVersion`, `total`, `advanceDue`), `409 BOOKINGS_SLOT_TAKEN` (`dates[]` that are full; nothing written), `409 BOOKINGS_TOO_MANY_UNPAID` (2 per phone / per address), `400 BOOKINGS_METHOD_UNAVAILABLE`, `400 BOOKINGS_QUOTE_NEEDED` (travel quoted by the studio), `403 BOOKINGS_HUMAN_CHECK_FAILED`, `429 BOOKINGS_RATE_LIMITED` (`Retry-After`) |
 | GET | `/api/bookings/:code` | public (the code is the key; 30 per minute per address) | The customer's booking: status, dates, price lines, `total`, `advanceDue`, `paid`, `paymentStatus`, `next {kind, amount}` (fixed by the server), hold end, phone masked to the last 4 digits, refund policy, `payments[]` (no screenshots), and `instructions` (UPI link / bank details / cash place) only while a payment is due. Unknown code: `404 BOOKINGS_NOT_FOUND` |
-| POST | `/api/bookings/:code/payments` | public (10 per 10 min per address) | Body `{ utr, method? }`; never an amount. Checks the reference by the method's rule, refuses a reused UTR (`409 BOOKINGS_UTR_USED`), a second waiting payment (`BOOKINGS_PAYMENT_PENDING`), cash (`BOOKINGS_PAY_AT_STUDIO`), an over hold (`BOOKINGS_HOLD_EXPIRED`). First payment moves the booking to `payment_submitted`; balance on a confirmed booking leaves the status. Nothing is verified here. `201 { paymentId, amount, kind }` |
+| POST | `/api/bookings/:code/payments` | public (5 a minute per address) | Body `{ utr, method? }`; never an amount. Checks the reference by the method's rule, refuses a reused UTR (`409 BOOKINGS_UTR_USED`), a second waiting payment (`BOOKINGS_PAYMENT_PENDING`), cash (`BOOKINGS_PAY_AT_STUDIO`), an over hold (`BOOKINGS_HOLD_EXPIRED`). First payment moves the booking to `payment_submitted`; balance on a confirmed booking leaves the status. Nothing is verified here. `201 { paymentId, amount, kind }` |
 | PUT | `/api/bookings/:code/payments/:paymentId/screenshot` | public (same limit) | Raw image as the body, `Content-Length` required (`411`), ≤ 5 MB (`413`). The type is decided by the first bytes (JPEG, PNG, WebP), never the header: anything else is `415`. Stored in the **private** `PROOFS` bucket as `payment-proofs/<paymentId>.<ext>` with the server-set type. Only for a payment of that booking that is still `submitted`; one picture per payment (a second is `409 BOOKINGS_SCREENSHOT_EXISTS`, never overwritten); its own limit of 5 per 10 min per address |
 | GET | `/api/admin/payments/:paymentId/screenshot` | admin | The stored picture: `Content-Disposition: attachment`, `nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, `no-store`. The only way to read it |
-| POST | `/api/quote-requests` | public (live; Turnstile, 3 per 10 min per address) | Body: `name, phone, email, eventType, dates[], location, notes, turnstileToken` → `201 { ok: true }`. Holds nothing, takes no payment; the owner is told |
+| POST | `/api/quote-requests` | public (live; Turnstile, 3 a minute per address) | Body: `name, phone, email, eventType, dates[], location, notes, turnstileToken` → `201 { ok: true }`. Holds nothing, takes no payment; the owner is told |
 | GET | `/api/public/site` | public | Settings safe for public (studio details, about page; no payment details) — used at build time |
 | GET | `/api/public/categories` · `/stories` · `/stories/:slug` · `/packages` · `/testimonials` · `/videos` | public | Build-time content |
 | GET | `/api/availability?package=<id>&from=YYYY-MM-DD&to=YYYY-MM-DD` | public | `{ dates: [{ date, free }], window: { first, last } }` for the package's tier. At most 120 days (`400 PACKAGES_RANGE_TOO_LONG`); a date outside the booking window is always `free: 0`; unknown or hidden package `404`. A hold past `hold_expires_at` never counts |
@@ -60,14 +60,18 @@ All `GET /api/public/*` responses send `Cache-Control: public, max-age=60`. Only
 | POST | `/api/bookings/:code/reschedule-request` | turnstile | `{ days: [{date,label}] }` |
 | GET | `/api/bookings/:code/refunds/:refundId` | public (code) | Refund-note data for browser PDF |
 
-## Rate limits (per IP, Workers Rate Limiting binding; see ARCHITECTURE.md → Abuse protection)
+## Rate limits (per IP; see ARCHITECTURE.md → Abuse protection)
+
+Production counts with the Workers Rate Limiting bindings `LIMIT_3`, `LIMIT_5`, `LIMIT_30` (`wrangler.toml`, `[env.production]`); local development and tests count in memory with the same numbers. The code is `lib/ratelimit.ts` → `LIMITS`.
 
 | Endpoint group | Limit (start values, tune later) |
 |---|---|
-| `GET /api/availability`, `/api/estimate`, `/api/prices` | 60 / min |
+| `GET /api/availability`, `/api/estimate`, `/api/prices` | no limit in code (a Cloudflare rule, DECISIONS) |
 | `POST /api/bookings` | 5 / min |
-| `POST .../payments`, `PUT .../screenshot` | 5 / min |
-| `POST .../cancel-request`, `.../reschedule-request`, `/api/enquiries` | 3 / min |
+| `POST .../payments`, `PUT .../screenshot` (counted separately) | 5 / min |
+| `GET /api/bookings/:code` and its documents | 30 / min |
+| `POST /api/quote-requests`, `POST /api/admin/rebuild` (per admin) | 3 / min |
+| `POST .../cancel`, `.../reschedule-request`, `/api/enquiries` (cancel and reschedule share one count) | 3 / min |
 | `POST /api/admin/auth/login`, password-reset and change-password endpoints | 5 / min + lockout after 10 failures in 15 min |
 | Gallery unlock (P6) | 5 / min |
 

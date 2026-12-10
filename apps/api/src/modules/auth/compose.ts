@@ -1,7 +1,7 @@
 import type { Env } from '../../env';
 import { systemClock, type Clock } from '../../lib/clock';
 import { mailerFor, type Mailer } from '../../lib/email';
-import { loginLimiter, type Limiter } from '../../lib/ratelimit';
+import { limiterFor, type Limiter } from '../../lib/ratelimit';
 import { createAuthRepository } from './repository';
 import { createAuthService } from './service';
 
@@ -11,5 +11,5 @@ export const authFromEnv = (env: Env, parts: { clock?: Clock; mailer?: Mailer; l
     repo: createAuthRepository(env.DB),
     clock: parts.clock ?? systemClock,
     mailer: parts.mailer ?? mailerFor(env),
-    limiter: parts.limiter ?? loginLimiter(env),
+    limiter: parts.limiter ?? limiterFor(env, 'login'),
   });

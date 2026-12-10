@@ -349,7 +349,7 @@ describe('abuse limits', () => {
     expect((await book(pkg, [day(88)], {}, { phone })).status).toBe(201);
   });
 
-  it('answers 429 with Retry-After after 5 bookings from one address in 10 minutes', async () => {
+  it('answers 429 with Retry-After after 5 bookings from one address in a minute', async () => {
     const { pkg } = await shop(9);
     const same = '41.2.2.2';
     for (let i = 0; i < 5; i++) await book(pkg, [day(90 + i)], {}, { ip: same });
@@ -397,7 +397,7 @@ describe('quote requests', () => {
     expect(row.ip_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(await count('SELECT COUNT(*) AS n FROM booking_days')).toBe(before);
   });
-  it('needs the human check and a real phone number, and is rate limited (3 per 10 minutes)', async () => {
+  it('needs the human check and a real phone number, and is rate limited (3 a minute)', async () => {
     expect(
       (
         await call('/api/quote-requests', {
@@ -796,7 +796,7 @@ describe('payment screenshots: who can upload and who can read', () => {
     expect(res.map((r) => r.status).sort()).toEqual([200, 409, 409]);
   });
 
-  it('has its own limit: 5 uploads per 10 minutes per address, answered 429', async () => {
+  it('has its own limit: 5 uploads a minute per address, answered 429', async () => {
     const same = '61.1.1.1';
     const made = [];
     for (let i = 0; i < 6; i++) made.push(await submitted());

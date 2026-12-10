@@ -10,7 +10,7 @@ Updated 2026-12-10 (Phases 1–4 built and tested locally, Phase 5 started). The
 | 4 | Check the Pages free monthly build limit | Cloudflare Pages | none | Limit noted in ARCHITECTURE.md; debounce settings adjusted if needed |
 | 5 | Bot Fight Mode | Cloudflare zone | none | Enabled |
 | 6 | WAF rate-limiting rule on `/api/*` | Cloudflare zone (Free plan includes 1 rule) | none | Rule active (e.g. 100 req/min per IP) |
-| 7 | Workers Rate Limiting binding | Cloudflare account | In-memory limiter with the same interface | Binding `LOGIN_LIMITER` exists and `429` shows up in a manual test |
+| 7 | Workers Rate Limiting bindings | Cloudflare account | In-memory limiter with the same interface and numbers | `LIMIT_3`, `LIMIT_5`, `LIMIT_30` (declared in `wrangler.toml`) show on the deployed Worker and `429` shows up in a manual test |
 | 8 | Resend: account, domain DNS, API key | Resend, domain | Mail goes to a stub outbox (`/api/dev/outbox`, console) | `wrangler secret put RESEND_API_KEY`, set `SITE_URL` (public site address, for email links); `MAIL_FROM` set; the password-reset email arrives |
 | 9 | R2 bucket + custom domain `img.<domain>` | Cloudflare, domain | `/media/*` dev route reads the local R2 binding | `PUBLIC_MEDIA_URL` set to the custom domain; photos load from it |
 | 10 | D1 database, secrets, cron triggers, first admin | Cloudflare account | Local D1, `pnpm --filter api admin:create` | `wrangler d1 create studio`, real `database_id` in the production env, `db:migrate:remote`, `admin:create -- <email> --remote` |
@@ -19,7 +19,7 @@ Updated 2026-12-10 (Phases 1–4 built and tested locally, Phase 5 started). The
 | 13 | `IP_HASH_SECRET` (key for the HMAC of client IPs, used by the "2 unpaid bookings per IP" limit) | Cloudflare account | `apps/api/.dev.vars` (git-ignored); the e2e stack passes a throwaway one | `wrangler secret put IP_HASH_SECRET` with 32+ random characters (for example `openssl rand -base64 32`). Never in git or `wrangler.toml`. Changing it later only resets the per-IP counts |
 | 14 | Private R2 bucket `studio-proofs` for payment screenshots | Cloudflare account | The local `PROOFS` binding (no account needed) | Create the bucket and **never** give it a custom domain or turn on public access (r2.dev). Screenshots are read only through `GET /api/admin/payments/:id/screenshot` with a session |
 | 15 | Production block in `wrangler.toml`: database, buckets, vars, route, `workers_dev = false` | Cloudflare, domain | Top-level local config. **A production deploy today would have no database or storage** (Wrangler does not inherit them) | DEPLOY.md step 2 done; the dry run lists DB, BUCKET, PROOFS and LOGIN_LIMITER |
-| 16 | Rate limits for public endpoints and the wrong-phone-number lock | Cloudflare account | In memory, per server instance (only the login limiter uses a binding) | Decided and set up: more bindings, or accept the WAF rule plus Turnstile |
+| 16 | The wrong-phone-number lock on cancel and reschedule | Cloudflare account | In memory, per server instance, also in production (the binding cannot lock for an hour) | Accepted as it is, or moved to storage (owner decision) |
 | 17 | Real UPI id, bank details, prices, travel zones, studio name, phone, address | The owner | Placeholders | Entered in the admin before the site is shared |
 | 18 | Migrations `0010` and `0011` on the real database; daily completion and reminder jobs | Cloudflare account | Local D1 and local scheduled runs | `wrangler tail` shows the 03:00 UTC job running |
 

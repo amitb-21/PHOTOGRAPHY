@@ -3,14 +3,7 @@ import { documentType } from '@studio/booking-core';
 import type { Env } from '../../env';
 import { systemClock, type Clock } from '../../lib/clock';
 import { hashIp } from '../../lib/iphash';
-import {
-  bookingLimiter,
-  payLimiter,
-  phoneGuard,
-  quoteLimiter,
-  screenshotLimiter,
-  viewLimiter,
-} from '../../lib/ratelimit';
+import { limiterFor, phoneGuard } from '../../lib/ratelimit';
 import { turnstileFor, type Turnstile } from '../../lib/turnstile';
 import type { DomainEvents, EventBus } from '../events';
 import { packagesFromEnv } from '../packages';
@@ -35,15 +28,16 @@ export const bookingsFromEnv = (
     clock,
     events,
     turnstile: parts.turnstile ?? turnstileFor(env),
-    bookingLimiter: bookingLimiter(),
-    quoteLimiter: quoteLimiter(),
+    bookingLimiter: limiterFor(env, 'booking'),
+    quoteLimiter: limiterFor(env, 'quote'),
     hashIp: (ip) => hashIp(env.IP_HASH_SECRET ?? '', ip),
     priceSelection: (body) => packages.quote(body),
     terms: () => payments.bookingTerms(),
-    viewLimiter: viewLimiter(),
-    payLimiter: payLimiter(),
+    viewLimiter: limiterFor(env, 'view'),
+    payLimiter: limiterFor(env, 'pay'),
+    changeLimiter: limiterFor(env, 'change'),
     phoneGuard: phoneGuard(),
-    screenshotLimiter: screenshotLimiter(),
+    screenshotLimiter: limiterFor(env, 'screenshot'),
     instructions: (m, amount, ref) => payments.instructions(m, amount, ref),
     checkReference: (m, input) => payments.checkReference(m, input),
     bucket: env.PROOFS,

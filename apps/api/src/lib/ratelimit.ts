@@ -1,8 +1,10 @@
-import type { Env } from '../env';
+import { isDev, type Env } from '../env';
+import { ApiError } from './http';
 
 /**
  * Per-endpoint limiter. Production uses the Workers Rate Limiting binding (needs verifying on the owner's account);
- * locally a fixed-window in-memory stub with the same interface. Never backed by D1 writes (ARCHITECTURE rule 7).
+ * local development and tests use a fixed-window in-memory one with the same interface. Never backed by D1 writes
+ * (ARCHITECTURE rule 7).
  */
 export interface Limiter {
   /** true if allowed; otherwise how many seconds to wait. */
@@ -37,29 +39,55 @@ export function bindingLimiter(binding: RateLimit, windowSec: number): Limiter {
   };
 }
 
-const loginMemory = memoryLimiter(5, 60);
-export function loginLimiter(env: Env): Limiter {
-  return env.LOGIN_LIMITER ? bindingLimiter(env.LOGIN_LIMITER, 60) : loginMemory;
+/** Every limited endpoint group, in requests a minute per address (docs/API.md → Rate limits). */
+export const LIMITS = {
+  login: 5,
+  booking: 5,
+  quote: 3,
+  view: 30,
+  pay: 5,
+  screenshot: 5,
+  change: 3, // cancel and reschedule requests
+  enquiry: 3,
+  rebuild: 3,
+} as const;
+export type LimitGroup = keyof typeof LIMITS;
+
+/** The binding that counts a group in production: one per number, shared, with the group in the key. */
+export const bindingName = (group: LimitGroup) => `LIMIT_${LIMITS[group]}` as const;
+
+const memory = new Map<LimitGroup, Limiter>();
+
+/**
+ * Production counts with the Workers Rate Limiting binding (DECISIONS #32). The in-memory limiter is only for
+ * local development and tests: in production a missing binding is an error, never a quiet fallback.
+ */
+export function limiterFor(env: Env, group: LimitGroup): Limiter {
+  if (isDev(env)) {
+    let l = memory.get(group);
+    if (!l) memory.set(group, (l = memoryLimiter(LIMITS[group], 60)));
+    return l;
+  }
+  const name = bindingName(group);
+  return {
+    async hit(key) {
+      const binding = env[name];
+      if (!binding) {
+        console.error(`${name} is not bound: add it to [env.production] in wrangler.toml`);
+        throw new ApiError(500, 'COMMON_MISCONFIGURED', 'This is not set up yet. Please contact the studio.');
+      }
+      return bindingLimiter(binding, 60).hit(`${group}:${key}`);
+    },
+  };
 }
 
 export const clientIp = (req: Request) => req.headers.get('CF-Connecting-IP') ?? 'local';
 
-/** Public booking endpoints: per client address, so one visitor cannot flood holds or the owner's inbox. */
-const bookingMemory = memoryLimiter(5, 600);
-const quoteMemory = memoryLimiter(3, 600);
-const viewMemory = memoryLimiter(30, 60);
-const payMemory = memoryLimiter(10, 600);
-export const viewLimiter = (): Limiter => viewMemory;
-export const payLimiter = (): Limiter => payMemory;
-const shotMemory = memoryLimiter(5, 600);
-export const screenshotLimiter = (): Limiter => shotMemory;
-export const bookingLimiter = (): Limiter => bookingMemory;
-export const quoteLimiter = (): Limiter => quoteMemory;
-
 /**
  * Wrong-guess guard for actions that need a second factor (the phone number on a booking). After `max` wrong tries
  * inside `windowSec`, that key is locked for `lockSec`, even for the right answer, so the number cannot be guessed.
- * Per isolate like the other memory limiters; production should back it with a binding (NEEDS_OWNER_ACCOUNT.md).
+ * It counts failures and locks for an hour, which the binding cannot do, so it is per isolate even in production
+ * (NEEDS_OWNER_ACCOUNT.md).
  */
 export interface AttemptGuard {
   /** Seconds left on a lock, or 0 when the key may try. */

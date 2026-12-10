@@ -52,3 +52,21 @@ ENV = "production"
 COOKIE_SECURE = "true"
 EMAIL_MODE = "resend"
 # ALLOWED_ORIGINS, SITE_URL and PUBLIC_MEDIA_URL are set on the owner's account; secrets (REBUILD_HOOK_URL, RESEND_API_KEY) via `wrangler secret put` (docs/NEEDS_OWNER_ACCOUNT.md).
+
+# Rate limiting (DECISIONS #32). Production only: local development and tests count in memory, and a production
+# Worker without these refuses the limited requests. One binding per number (requests a minute); the endpoint group
+# is part of the key. The namespace ids are any numbers unique within the account.
+[[env.production.ratelimits]]
+name = "LIMIT_3"
+namespace_id = "1001"
+simple = { limit = 3, period = 60 }
+
+[[env.production.ratelimits]]
+name = "LIMIT_5"
+namespace_id = "1002"
+simple = { limit = 5, period = 60 }
+
+[[env.production.ratelimits]]
+name = "LIMIT_30"
+namespace_id = "1003"
+simple = { limit = 30, period = 60 }

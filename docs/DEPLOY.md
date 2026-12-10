@@ -60,12 +60,9 @@ bucket_name = "studio-media"
 [[env.production.r2_buckets]]
 binding = "PROOFS"
 bucket_name = "studio-proofs"
-
-[[env.production.ratelimits]]
-name = "LOGIN_LIMITER"
-namespace_id = "1001"
-simple = { limit = 5, period = 60 }
 ```
+
+The rate-limit bindings (`LIMIT_3`, `LIMIT_5`, `LIMIT_30`) are already declared at the end of `wrangler.toml`: leave them. Without them the Worker refuses every limited request (booking, payment, sign-in). Change a `namespace_id` only if the account already uses it.
 
 Wrangler warns that the route "will attempt to serve Assets": harmless while `dist` is empty.
 
@@ -84,7 +81,7 @@ pnpm exec wrangler secret put REBUILD_HOOK_URL --env production   # after step 6
 
 ```bash
 pnpm exec wrangler d1 migrations apply studio --remote --env production
-pnpm exec wrangler deploy --env production
+pnpm exec wrangler deploy --env production      # check the printed bindings: DB, BUCKET, PROOFS, LIMIT_3, LIMIT_5, LIMIT_30
 pnpm admin:create -- <owner email> --remote     # asks for a password, 16+ characters
 ```
 

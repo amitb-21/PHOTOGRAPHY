@@ -13,7 +13,7 @@ Creating bookings and quote requests for customers, and releasing holds that ran
 
 ## How a booking is made
 
-1. Rate limit per address (5 per 10 minutes; quote requests 3), then the Turnstile human check.
+1. Rate limit per address (5 a minute; quote requests 3), then the Turnstile human check.
 2. The price is recomputed live through `packages.quote`; `priceVersion` + `expectedTotal` must match (`409 BOOKINGS_PRICE_CHANGED`, with the live price in the answer). Travel that is "quoted by the studio" cannot be booked online (`BOOKINGS_QUOTE_NEEDED`).
 3. At most 2 unpaid bookings (status `pending_payment`, hold not over) per normalised phone number and per HMAC of the address.
 4. One D1 batch writes customer, booking, days, add-ons. Before each day a guard row is inserted that breaks a `CHECK` when the date is full, so the whole batch rolls back (`409 BOOKINGS_SLOT_TAKEN`, with the full `dates`). Capacity is the active teams or the owner's lower limit; confirmed days and holds that have not expired count.
