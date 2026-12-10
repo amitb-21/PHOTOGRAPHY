@@ -151,6 +151,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `.dependency-cruiser.cjs` | Module boundary and no-circular-import rules |
 | `scripts/modules.mjs` | The list of modules and areas, used by the graph script |
 | `scripts/deps-graph.mjs` | Writes `docs/deps/*.md` and the module table in this file |
+| `scripts/suite.sh` | A step's checks, memory-safe: stops its own processes, e2e only with 3 GB free |
 | `scripts/map-check.mjs` | Fails when this map and the repo disagree |
 | `CLAUDE.md` | Rules and status for Claude Code |
 
@@ -375,6 +376,8 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/dashboard/dashboard.test.ts` | Money and event figures |
 | `packages/booking-core/src/dashboard.ts` | Splitting money by team, months, financial year |
 | `packages/booking-core/src/dashboard.test.ts` | Tests for the dashboard arithmetic |
+| `apps/api/src/modules/bookings/teamDays.ts` | Team assignment on booked days |
+| `apps/api/src/modules/bookings/teamDays.test.ts` | Team assignment rules |
 | `apps/api/src/modules/bookings/documents.ts` | Data for receipt and refund-note PDFs |
 | `apps/api/src/modules/bookings/customerSnapshot.test.ts` | Each booking keeps its own name and email |
 | `apps/api/src/modules/bookings/place.ts` | Writes a planned booking through the capacity guard (customers and the owner share it) |
@@ -473,6 +476,8 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/documents/picturePdf.ts` | The fallback for other scripts: the page drawn as a picture |
 | `apps/web/src/documents/fonts.ts` | Fetches the font files for the text PDF |
 | `apps/web/src/documents/pdf.test.ts` | Text can be extracted; other scripts use the fallback |
+| `apps/web/src/admin/screens/Calendar.tsx` | Owner calendar: teams, holds, bookings, closed dates |
+| `apps/web/src/admin/screens/DayTeams.tsx` | Team picker on a booking’s dates |
 | `apps/web/src/admin/screens/Dashboard.tsx` | Admin home: figures, waiting items, teams, upcoming events, refunds |
 | `apps/web/src/admin/screens/RevenueChart.tsx` | Money received by month, bars and table |
 | `apps/web/src/admin/screens/summary.ts` | Shape of the dashboard figures and the tab count |

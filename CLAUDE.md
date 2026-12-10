@@ -75,7 +75,8 @@ pnpm --filter api db:migrate:remote       # wrangler d1 migrations apply <db> --
 pnpm --filter web phone                   # local stack open to the Wi-Fi network, to test from a phone
 pnpm --filter web laptop                  # the same stack, only for this computer (http://127.0.0.1:8787/)
 pnpm --filter web test:quick              # site suite on desktop Chromium, reduced motion and JS off (2 workers)
-pnpm test                                 # vitest across packages
+pnpm test                                 # vitest, one package at a time, at most 2 workers
+bash scripts/suite.sh [checks site admin done]  # a step's checks; stops its own processes, needs 3 GB free for e2e
 pnpm lint && pnpm typecheck
 pnpm deps:check                           # module boundaries + circular imports (dependency-cruiser)
 pnpm deps:graph                           # rewrite docs/deps/*.md and the module table in docs/PROJECT_MAP.md
