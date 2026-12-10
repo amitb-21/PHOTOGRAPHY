@@ -119,7 +119,7 @@ Plan written 2026-12-10 on branch `phase-5` (cut from `phase-4`). Part A needs n
 
 Plan written and approved 2026-12-11 (branch `phase-6`; DECISIONS #38–#46). The owner's brief of 2026-12-11 replaces SPEC.md §8 where they differ (SPEC is rewritten in 6.1).
 
-- [ ] **6.1 Rules and data:** migrations for `galleries`, `gallery_photos`, `selections`; extra-photo cost and gallery states in booking-core; SPEC, DATA_MODEL and API brought up to date. Also the 10-minute D1 windows for payment and screenshot uploads (DECISIONS #46). Tests: extra cost (limit, unlimited, price 0, reopen), states.
+- [x] **6.1 Rules and data:** migrations for `galleries`, `gallery_photos`, `selections`; extra-photo cost and gallery states in booking-core; SPEC, DATA_MODEL and API brought up to date. Also the 10-minute D1 windows for payment and screenshot uploads (DECISIONS #46). Tests: extra cost (limit, unlimited, price 0, reopen), states.
 - [ ] **6.2 Create a gallery:** for a booking: PIN, limit or unlimited, price per extra photo, downloads on/off. Admin screen. Tests: API and admin e2e.
 - [ ] **6.3 Storing and serving previews:** the serving method the owner picks; upload slots in batches, magic-byte checks, the size of each file recorded. Tests: slots, checks, duplicate names, who can read what.
 - [ ] **6.4 Folder upload:** pick or drop a folder; in the browser resize to 2048 px (WebP, about 300 KB), make a thumbnail, watermark, keep the file name; 3 at a time with "412 of 1,000" and time left; retry; skip duplicates; resume; warn before closing. Tests: queue, resume, duplicates, time left.

@@ -563,3 +563,82 @@ export const rateWindows = sqliteTable('rate_windows', {
   count: integer('count').notNull(),
   lockedUntil: integer('locked_until'),
 });
+
+/** Photo selection (SPEC 8). One live gallery per booking; a deleted one stays as a record with no photos. */
+export const galleries = sqliteTable(
+  'galleries',
+  {
+    id: text('id').primaryKey(),
+    bookingId: text('booking_id')
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    /** The 6-digit PIN, encrypted, so the owner can send it again. */
+    pinEnc: text('pin_enc').notNull(),
+    /** Raised when the PIN changes: every customer session made with the old one stops working. */
+    pinVersion: integer('pin_version').notNull().default(1),
+    selectionLimit: integer('selection_limit'), // null = unlimited
+    extraPrice: integer('extra_price').notNull().default(0), // paise per photo over the limit
+    downloads: integer('downloads').notNull().default(1),
+    status: text('status').notNull().default('open'), // open | submitted | deleted
+    submittedAt: text('submitted_at'),
+    /** Extra-photo money from this gallery that is in the booking's total now. */
+    extraCharged: integer('extra_charged').notNull().default(0),
+    deliveryUrl: text('delivery_url').notNull().default(''),
+    deliveredAt: text('delivered_at'),
+    remindedAt: text('reminded_at'),
+    createdAt: createdAt(),
+    updatedAt: text('updated_at')
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (t) => [
+    uniqueIndex('galleries_live_booking_idx')
+      .on(t.bookingId)
+      .where(sql`status != 'deleted'`),
+    check('galleries_numbers', sql`(selection_limit IS NULL OR selection_limit > 0) AND extra_price >= 0`),
+  ],
+);
+
+/** A preview and its thumbnail in the gallery bucket. The original never leaves the studio's computer. */
+export const galleryPhotos = sqliteTable(
+  'gallery_photos',
+  {
+    id: text('id').primaryKey(),
+    galleryId: text('gallery_id')
+      .notNull()
+      .references(() => galleries.id, { onDelete: 'cascade' }),
+    /** Folder and file name as picked, e.g. `Haldi/IMG_0001.JPG`: what the selection kit looks for. */
+    path: text('path').notNull(),
+    pathKey: text('path_key').notNull(), // lower case: two files differing only in capitals are one
+    /** Random, 128 bits or more: whoever knows it can fetch the file (DECISIONS #39). */
+    objectKey: text('object_key').notNull(),
+    width: integer('width').notNull().default(0),
+    height: integer('height').notNull().default(0),
+    bytes: integer('bytes').notNull().default(0), // preview and thumbnail together
+    status: text('status').notNull().default('pending'), // pending | ready
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex('gallery_photos_path_idx').on(t.galleryId, t.pathKey),
+    uniqueIndex('gallery_photos_object_idx').on(t.objectKey),
+  ],
+);
+
+/** A photo the customer picked; the owner may add a print size to it. */
+export const selections = sqliteTable(
+  'selections',
+  {
+    photoId: text('photo_id')
+      .primaryKey()
+      .references(() => galleryPhotos.id, { onDelete: 'cascade' }),
+    galleryId: text('gallery_id')
+      .notNull()
+      .references(() => galleries.id, { onDelete: 'cascade' }),
+    printSize: text('print_size').notNull().default(''),
+    quantity: integer('quantity').notNull().default(1),
+    selectedAt: text('selected_at')
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`),
+  },
+  (t) => [index('selections_gallery_idx').on(t.galleryId)],
+);

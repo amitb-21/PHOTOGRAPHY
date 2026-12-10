@@ -34,9 +34,9 @@ Conventions: `id` = text (ULID/nanoid) unless noted. Money = integer **paise**. 
 | `refunds` | booking_id, number (unique, refund-note series), suggested_amount, amount, method (`upi`/`bank`/`cash`/`razorpay`), utr, status (`pending`/`refunded`), refunded_at, note | Subtracted in ledger/totals |
 | `reschedule_requests` | booking_id, proposed_days (JSON), status (`open`/`accepted`/`declined`), created_at | |
 | `enquiries` | name, phone, email (optional), event_type, date, venue, budget, message, status (`new`/`contacted`/`converted`), ip_hash, created_at | migration `0011`; index on status + created_at |
-| `galleries` (P6) | booking_id, pin_hash, selection_limit, extra_price, deadline, status (`open`/`submitted`/`closed`), submitted_at, delete_after | |
-| `gallery_photos` (P6) | gallery_id, r2_key, original_filename, sort_order | |
-| `selections` (P6) | gallery_photo_id, comment, selected_at | |
+| `galleries` | booking_id, pin_enc, pin_version, selection_limit (null = unlimited), extra_price, downloads, status (`open`/`submitted`/`deleted`), submitted_at, extra_charged, delivery_url, delivered_at, reminded_at | migration `0013`. One live gallery per booking (partial unique index). `extra_charged` is this gallery's money inside the booking's total |
+| `gallery_photos` | gallery_id, path (folder and file name), path_key (lower case, unique per gallery), object_key (random, 128+ bits), width, height, bytes, status (`pending`/`ready`) | Preview and thumbnail only; originals stay with the studio |
+| `selections` | photo_id (PK), gallery_id, print_size, quantity, selected_at | The customer's picks; the owner adds print sizes later |
 
 **Migration 0007 (Phase 3) — what the rows above gained:**
 - `settings`: `upi_id`, `upi_name`, `bank_account_name`, `bank_account_no`, `ifsc`, `bank_name`; `enabled_methods` (JSON, default all three); `hold_hours` (JSON `{upi:24, bank:48, cash:48, admin:48}`; `admin` = hold on a booking the owner creates); `refund_policy` (JSON tiers, default >60 d 100%, 30–60 d 50%, else 0%); `booking_prefix` (code prefix, 2–4 chars), `receipt_prefix` (1–3), `refund_prefix`; the two counters `receipt_fy`/`next_receipt_no` and `refund_fy`/`next_refund_no`; `gstin` (empty = receipt mode), `gst_rate_bp` (1800 = 18%), `gst_inclusive`. All empty or default until the owner sets them; seed data carries placeholders only.

@@ -106,12 +106,23 @@ The static site rebuilds ~1–2 min after an admin save, so a customer can see a
 
 ## 8. Photo selection (Phase 6)
 
-- Owner creates a gallery per booking; bulk-uploads ~1,000 previews (browser-resized to ~2000 px, ~300 KB, watermarked). Originals stay with the studio.
-- Owner sets selection limit (e.g. 100), deadline, optional price per extra photo.
-- Customer opens private link + PIN; hearts photos; counter ("64 / 100"); filters selected/unseen; comments per photo; submits → selection locks.
-- Owner is notified; exports the **original filenames** of the selection (CSV/text) to find them in editing software.
-- Galleries auto-delete N days after submission (keeps R2 under free 10 GB).
-- Uploads parallel + retried per file through the Worker; resizing in a Web Worker.
+**Owner**
+- One gallery per booking: a 6-digit PIN, a selection limit (a number or unlimited), a price per extra photo (0 = none), downloads on or off (default on).
+- Upload a whole folder (pick or drag and drop). In the browser each photo becomes a preview (about 2048 px long edge, about 300 KB, studio-name watermark) and a thumbnail (about 400 px). Originals never leave the studio's computer. Three at a time, progress and time left, retries; a file already uploaded (same folder and name) is skipped, so picking the folder again resumes. A warning before the tab closes mid-upload.
+- Share by email and a WhatsApp link, with the gallery link and PIN.
+- See the selection; reopen the gallery; optionally set a print size and quantity on chosen photos.
+- "Download selection kit": a Windows `.bat` and a CSV, made in the browser. Run in the originals folder it copies (never moves or deletes) every file whose name without extension matches a pick (so JPG and RAW both), keeping the folder path, into `Selected - <name> - <booking code>`, with size folders when sizes are set, and writes `missing.txt`. No network.
+- "Copy filenames for Lightroom".
+- A delivery link (for example Google Drive): the customer is emailed "Your photos are ready".
+- "Work done, delete gallery" removes the previews after a confirmation. A storage meter (against 10 GB) and a reminder for galleries delivered more than 30 days ago.
+
+**Customer (no login)**
+- Gallery link and PIN; wrong PINs are rate limited and lock; the session works for that gallery only.
+- A grid that stays fast with 1,000 photos, a large view, a heart to pick, "73 of 100" or "73 selected", "show selected only", saved as they go.
+- Over the limit the extra cost is shown live. Submit shows the picks and asks to confirm; the extra cost is added to the booking's balance and logged. After that it is read-only unless the owner reopens it.
+- Downloads are the watermarked previews only: one at a time, or the selection as a ZIP built in the browser (parts of 200).
+
+Serving and safeguards: DECISIONS.md #39.
 
 ## 8a. Legal pages
 

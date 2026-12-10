@@ -92,6 +92,8 @@ export const WINDOWS = {
   booking: { limit: 5, seconds: 600 },
   quote: { limit: 3, seconds: 600 },
   enquiry: { limit: 3, seconds: 60 },
+  pay: { limit: 10, seconds: 600 },
+  screenshot: { limit: 5, seconds: 600 },
 } as const;
 /** The wrong-phone-number lock on cancel and reschedule. */
 export const PHONE_TRIES = { max: 5, seconds: 3600, lockSeconds: 3600 } as const;

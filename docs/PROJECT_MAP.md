@@ -104,7 +104,9 @@ immediate call posts to the Pages deploy hook (secret `REBUILD_HOOK_URL`). Local
 
 | Problem | Look at |
 |---|---|
-| A price on the site is wrong | `packages/booking-core/src/pricing.ts` (the rules), `apps/api/src/modules/packages/repository.ts` (what is read), then `service.ts` |
+| A price on the site is wrong | `packages/booking-core/src/gallery.ts` | Photo selection: gallery states and the extra-photo charge (pure) |
+| `packages/booking-core/src/gallery.test.ts` | Tests for the extra cost, resubmitting and states |
+| `packages/booking-core/src/pricing.ts` (the rules), `apps/api/src/modules/packages/repository.ts` (what is read), then `service.ts` |
 | "This date is full" but it should not be | `packages/booking-core/src/capacity.ts`, `modules/packages/repository.ts` `tierLoad` (holds, blocks), table `date_blocks` |
 | A date outside 7 days to 18 months | `packages/booking-core/src/window.ts`, settings `min_lead_days` / `max_horizon_months` |
 | A price changed but the old one still shows | `price_version` bump in `modules/packages/service.ts` (`priceChanged`); static pages never decide prices (`apps/web/src/scripts/live-prices.ts`) |

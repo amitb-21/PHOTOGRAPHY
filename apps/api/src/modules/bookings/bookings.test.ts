@@ -796,7 +796,7 @@ describe('payment screenshots: who can upload and who can read', () => {
     expect(res.map((r) => r.status).sort()).toEqual([200, 409, 409]);
   });
 
-  it('has its own limit: 5 uploads a minute per address, answered 429', async () => {
+  it('has its own limit: 5 uploads per 10 minutes per address, answered 429', async () => {
     const same = '61.1.1.1';
     const made = [];
     for (let i = 0; i < 6; i++) made.push(await submitted());
