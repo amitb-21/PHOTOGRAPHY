@@ -95,7 +95,10 @@ Plan written 2026-12-10 on branch `phase-5` (cut from `phase-4`). Part A needs n
 - [x] **5.1 Lint clean-up:** the unused `eslint-disable no-empty` in `apps/web/src/components/IntroCover.astro`.
 - [x] **5.2 Resend mailer:** the adapter and unit tests with a mocked `fetch` (no real key, nothing sent).
 - [ ] **5.3 Home page speed:** bring mobile LCP towards 2.5 s without shortening or removing the intro.
-- [ ] **5.4 Other browsers:** e2e on Firefox, WebKit, Pixel and iPhone emulation, one at a time, 3 GB free before each.
+- [x] **5.4 Other browsers:** public-site e2e on Firefox, WebKit, Pixel and iPhone emulation, one at a time, 3 GB free before each (admin e2e stays Chromium desktop, DECISIONS). Results 2026-12-10:
+  - WebKit: 51 passed, 1 skipped.
+  - Pixel 7: 49 passed, 3 failed; iPhone 14: 50 passed, 2 failed. Open: champagne package numbers fail contrast on phones; `/estimate` hides the WhatsApp and call buttons on phones.
+  - Firefox: 36 passed, 4 failed, 12 skipped. The accessibility scanner crashes the test browser on /book, /booking and /estimate; with the scan switched off all 19 booking and estimator tests pass.
 - [ ] **5.5 Deploy runbook** (`docs/DEPLOY.md`: first deploy, secrets, backup and restore, admin break-glass reset) and an up-to-date `docs/NEEDS_OWNER_ACCOUNT.md`.
 
 **B. Needs the owner's accounts** (docs/NEEDS_OWNER_ACCOUNT.md)
