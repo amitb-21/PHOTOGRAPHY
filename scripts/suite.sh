@@ -3,6 +3,7 @@
 #   bash scripts/suite.sh                    everything
 #   bash scripts/suite.sh checks             deps, map, lint, typecheck, unit tests
 #   bash scripts/suite.sh site admin done    browser tests (any of the three)
+#   bash scripts/suite.sh site:pixel-7       the site tests in one other browser or phone (a Playwright project)
 # Needs Node 22 on the PATH. Logs: tmp/suite/ (git-ignored).
 #
 # Memory safety:
@@ -67,15 +68,15 @@ checks() {
   grep -E ' FAIL |timed out|[0-9]+ failed' "$LOGS/unit.log" | head -10
 }
 
-e2e() { # $1 = suite name, the rest = Playwright arguments
-  local name=$1 free
-  shift
+e2e() { # $1 = suite name, $2 = log name, the rest = Playwright arguments
+  local suite=$1 name=$2 free
+  shift 2
   free=$(free_mb)
   if [ "${free:-0}" -lt "$MIN_FREE_MB" ]; then
     echo "$name: NOT STARTED, only ${free:-?} MB of memory free (needs $MIN_FREE_MB)"
     exit 3
   fi
-  if pnpm --filter web test:e2e "$name" "$@" --workers=1 >"$LOGS/$name.log" 2>&1; then
+  if pnpm --filter web test:e2e "$suite" "$@" --workers=1 >"$LOGS/$name.log" 2>&1; then
     echo "$name: ok (${free} MB free at start)"
   else
     echo "$name: FAILED"; FAILED=1
@@ -90,9 +91,10 @@ e2e() { # $1 = suite name, the rest = Playwright arguments
 for part in "$@"; do
   case $part in
     checks) checks ;;
-    site) e2e site --project=desktop-chrome --project=reduced-motion --project=no-js ;;
-    admin) e2e admin --project=desktop-chrome ;;
-    done) e2e done-when --project=desktop-chrome ;;
+    site) e2e site site --project=desktop-chrome --project=reduced-motion --project=no-js ;;
+    site:*) e2e site "site-${part#site:}" --project="${part#site:}" ;;
+    admin) e2e admin admin --project=desktop-chrome ;;
+    done) e2e done-when done-when --project=desktop-chrome ;;
     *) echo "unknown part: $part"; exit 2 ;;
   esac
 done
