@@ -101,6 +101,11 @@ test.describe('bookings: the owner checks payments', () => {
 
     await expect(notice(page).first()).toContainText(/Receipt AS\/\d\d-\d\d\/\d{4} issued/);
     await expect(page.getByRole('heading', { name: 'Payment to check' })).toHaveCount(0);
+    // 4.3: a team can be given to the confirmed day
+    const team = page.getByLabel(/^Team for /);
+    await team.selectOption({ index: 1 });
+    await expect(page.getByText('Team saved.')).toBeVisible();
+    await expect(team).not.toHaveValue('');
     await expect(page.getByText(/Confirmed/).first()).toBeVisible();
     await expect(page.getByRole('list', { name: 'Payments' })).toContainText(/received.*receipt AS\//);
     await expect(page.getByText('Received', { exact: true })).toBeVisible();

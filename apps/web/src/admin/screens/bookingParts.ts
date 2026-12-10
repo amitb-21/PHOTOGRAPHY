@@ -38,7 +38,15 @@ export type Detail = {
   source: string;
   packageName: string;
   customer: { name: string; phone: string; email: string };
-  days: { date: string; hours: number; state: string }[];
+  days: {
+    id: string;
+    date: string;
+    hours: number;
+    state: string;
+    teamId: string | null;
+    teamName: string | null;
+    teams: { id: string; name: string; busy: boolean }[];
+  }[];
   lines: { key: string; label: string; detail: string; amount: number }[];
   quoteTotal: number;
   total: number;

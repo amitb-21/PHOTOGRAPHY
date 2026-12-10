@@ -59,3 +59,6 @@ export const refundPaidBody = z.object({
   paidOn: z.string().refine(isDay, 'must be a real YYYY-MM-DD day'),
   note: z.string().trim().max(200).default(''),
 });
+
+/** Which team shoots a booked day; null takes the team off. */
+export const teamAssignBody = z.object({ teamId: z.string().min(1).max(64).nullable() });

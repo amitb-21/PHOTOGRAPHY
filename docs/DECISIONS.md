@@ -197,7 +197,7 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 
 | # | Topic | Decision |
 |---|---|---|
-| 20 | Assigning teams (owner) | By hand. When exactly one team of the booked tier is free on a date, it is filled in already; the owner can still change it. Unassigned days show "No team yet" |
+| 20 | Assigning teams (owner) | By hand. When exactly one team of the booked tier is free on a date, it is filled in and saved when the booking is confirmed; the owner can still change it. A team is set only on confirmed days and never on two bookings of one date. Unassigned days show "No team yet" |
 | 21 | Money by month | "Received" counts in the month the money was received (day checked, or the cash date). Booking value and balance due count in the month of the first event day. Only confirmed business counts (confirmed, completed, or asking to cancel); unpaid holds do not. Waiting payments and refunds owed are everything open now |
 | 22 | Money by team | A booking's value and balance are split equally across its days; days without a team are an "Unassigned" row |
 | 23 | Revenue year | Financial year, April to March, like receipt numbers |

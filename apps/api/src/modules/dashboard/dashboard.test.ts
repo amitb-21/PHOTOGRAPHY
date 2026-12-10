@@ -59,6 +59,32 @@ describe('dashboard figures', () => {
     expect(after.refundsOwed.count).toBe(before.refundsOwed.count + 1);
   });
 
+  it('the calendar shows confirmed days, live holds and closed dates', async () => {
+    const { tier, pkg } = await shop(cookie);
+    const date = day(75);
+    const s = await submitted(pkg, day(75));
+    await api('POST', `/payments/${s.paymentId}/verify`);
+    await book(pkg, [date]); // second team, on hold
+    await api('POST', '/date-blocks', {
+      tierId: tier,
+      date: day(76),
+      reason: 'Studio shut',
+      maxBookings: null,
+    });
+
+    const cal = await j(await api('GET', `/calendar?from=${date}&to=${day(76)}`));
+    expect(cal.days.map((d: { state: string }) => d.state).sort()).toEqual(['confirmed', 'held']);
+    expect(cal.blocks).toEqual([
+      expect.objectContaining({ date: day(76), reason: 'Studio shut', maxBookings: null }),
+    ]);
+    await env.DB.prepare(
+      "UPDATE bookings SET hold_expires_at = '2000-01-01T00:00:00.000Z' WHERE status != 'confirmed'",
+    ).run();
+    const later = await j(await api('GET', `/calendar?from=${date}&to=${date}`));
+    expect(later.days).toHaveLength(1);
+    expect((await api('GET', `/calendar?from=${date}&to=${day(200)}`)).status).toBe(400);
+  });
+
   it('revenue runs April to March, with money by the date it arrived', async () => {
     const { pkg } = await shop(cookie);
     const res = await j<{ code: string }>(await book(pkg, [day(62)]));

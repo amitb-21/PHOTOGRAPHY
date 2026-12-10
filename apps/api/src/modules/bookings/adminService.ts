@@ -197,6 +197,19 @@ export function createAdminService(deps: AdminServiceDeps) {
     },
     list: (f: { status?: string; q?: string; limit: number; offset: number }) => repo.list(f),
 
+    async assignTeam(dayId: string, teamId: string | null) {
+      const result = await repo.assignTeam(dayId, teamId);
+      if (result === 'not_found')
+        throw new ApiError(404, 'COMMON_NOT_FOUND', 'That booked day was not found.');
+      if (result === 'busy')
+        throw new ApiError(409, 'BOOKINGS_TEAM_BUSY', 'That team already has a booking on this date.');
+      if (result === 'wrong_team')
+        throw new ApiError(400, 'COMMON_BAD_REQUEST', 'Choose a team from the booked tier that is in use.');
+      if (result === 'not_confirmed')
+        throw new ApiError(409, 'BOOKINGS_WRONG_STATE', 'A team can be set once the booking is confirmed.');
+      return { ok: true };
+    },
+
     async detail(id: string) {
       const b = await repo.booking(id);
       if (!b) throw notFound('Booking');

@@ -7,6 +7,7 @@ import { Dialog, Field, Loading, Title, useFeedback } from '../ui';
 import { toPaise, toRupeeText } from './catalog';
 import { CancelDialog, RefundPaidDialog } from './CancelDialogs';
 import { AdminDocuments } from './AdminDocuments';
+import { DayTeams } from './DayTeams';
 import {
   bookingLink,
   dayText,
@@ -93,14 +94,7 @@ export function BookingDetail({ id }: { id: string }) {
       ))}
 
       <h2 className="a-subtitle">Dates</h2>
-      <ul className="a-plain">
-        {d.days.map((x) => (
-          <li key={x.date}>
-            {dayText(x.date)} · {x.hours} hours
-            {x.state === 'held' ? ' · held' : x.state === 'released' ? ' · released' : ''}
-          </li>
-        ))}
-      </ul>
+      <DayTeams days={d.days} onChange={reload} />
       <p>{d.packageName}</p>
       {d.status === 'pending_payment' && d.holdExpiresAt && (
         <p className="muted">

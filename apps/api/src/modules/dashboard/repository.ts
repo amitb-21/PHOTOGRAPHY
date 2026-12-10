@@ -88,6 +88,37 @@ export function createDashboardRepository(db: D1Database) {
       all<{ id: string; name: string; tierName: string }>(
         'SELECT t.id, t.name, x.name AS tierName FROM teams t JOIN tiers x ON x.id = t.tier_id ORDER BY x.name, t.name',
       ),
+    /** Booked days in the range: confirmed ones, and holds that are still alive. */
+    calendarDays: (first: string, last: string, nowIso: string) =>
+      all<{
+        date: string;
+        bookingId: string;
+        code: string;
+        customerName: string;
+        packageName: string;
+        tierName: string;
+        teamId: string | null;
+        teamName: string | null;
+        state: 'held' | 'confirmed';
+      }>(
+        `SELECT d.date, b.id AS bookingId, b.code, b.customer_name AS customerName, p.name AS packageName,
+                x.name AS tierName, d.team_id AS teamId, t.name AS teamName, d.state
+           FROM booking_days d JOIN bookings b ON b.id = d.booking_id JOIN packages p ON p.id = b.package_id
+           JOIN tiers x ON x.id = d.tier_id LEFT JOIN teams t ON t.id = d.team_id
+          WHERE d.date BETWEEN ?1 AND ?2 AND (d.state = 'confirmed'
+                OR (d.state = 'held' AND (b.status = 'payment_submitted' OR b.hold_expires_at > ?3)))
+          ORDER BY d.date, x.name, t.name, b.code`,
+        first,
+        last,
+        nowIso,
+      ),
+    calendarBlocks: (first: string, last: string) =>
+      all<{ date: string; tierName: string; maxBookings: number | null; reason: string }>(
+        `SELECT k.date, x.name AS tierName, k.max_bookings AS maxBookings, k.reason
+           FROM date_blocks k JOIN tiers x ON x.id = k.tier_id WHERE k.date BETWEEN ? AND ? ORDER BY k.date, x.name`,
+        first,
+        last,
+      ),
     upcoming: (from: string, limit: number) =>
       all<{
         bookingId: string;

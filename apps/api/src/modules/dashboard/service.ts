@@ -55,6 +55,14 @@ export function createDashboardService(deps: { repo: DashboardRepository; clock:
       };
     },
 
+    async calendar(from: string, to: string) {
+      const [days, blocks] = await Promise.all([
+        repo.calendarDays(from, to, clock.now().toISOString()),
+        repo.calendarBlocks(from, to),
+      ]);
+      return { from, to, days, blocks };
+    },
+
     async revenue(year: number) {
       const months = financialYearMonths(year);
       const first = `${months[0]}-01`;

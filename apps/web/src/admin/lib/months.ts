@@ -26,3 +26,16 @@ export const shortINR = (paise: number): string =>
     minimumFractionDigits: 0,
     maximumFractionDigits: 1,
   }).format(paise / 100);
+
+/** A month as calendar rows, Monday first (like the public calendar); null fills the gaps. */
+export function monthGrid(month: string): (string | null)[][] {
+  const first = new Date(`${month}-01T00:00:00Z`);
+  const lead = (first.getUTCDay() + 6) % 7;
+  const length = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const cells: (string | null)[] = [
+    ...Array.from({ length: lead }, () => null),
+    ...Array.from({ length }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`),
+  ];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+}

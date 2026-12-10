@@ -7,6 +7,7 @@ import {
   advanceBody,
   cancelBody,
   cashPaymentBody,
+  teamAssignBody,
   createBookingBody,
   quoteRequestBody,
   rejectPaymentBody,
@@ -43,6 +44,10 @@ bookingsAdminRoutes.post('/bookings', async (c) =>
   c.json(await admin(c).createBooking(await parseBody(c, adminCreateBookingBody)), 201),
 );
 bookingsAdminRoutes.get('/bookings/:id', async (c) => c.json(await admin(c).detail(c.req.param('id'))));
+bookingsAdminRoutes.patch('/booking-days/:id', async (c) => {
+  const body = await parseBody(c, teamAssignBody);
+  return c.json(await admin(c).assignTeam(c.req.param('id'), body.teamId));
+});
 bookingsAdminRoutes.get('/bookings/:id/documents', async (c) =>
   c.json(await admin(c).documents(c.req.param('id'))),
 );

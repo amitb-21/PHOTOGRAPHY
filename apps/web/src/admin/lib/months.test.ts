@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, monthName, niceMax, shortINR } from './months';
+import { addMonths, monthGrid, monthName, niceMax, shortINR } from './months';
 
 describe('dashboard months and scale', () => {
   it('steps across a year boundary both ways', () => {
@@ -19,5 +19,15 @@ describe('dashboard months and scale', () => {
   it('keeps axis labels short', () => {
     expect(shortINR(0)).toBe('₹0');
     expect(shortINR(1_50_000_00).length).toBeLessThanOrEqual(6);
+  });
+});
+
+describe('month grid', () => {
+  it('starts on Monday and holds every day once', () => {
+    const weeks = monthGrid('2027-02'); // 1 February 2027 is a Monday
+    expect(weeks).toHaveLength(4);
+    expect(weeks[0]![0]).toBe('2027-02-01');
+    expect(weeks.flat().filter(Boolean)).toHaveLength(28);
+    expect(monthGrid('2027-05')[0]!.indexOf('2027-05-01')).toBe(5); // Saturday
   });
 });

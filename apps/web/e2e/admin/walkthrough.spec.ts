@@ -33,6 +33,7 @@ const SCREENS = [
   ['new-story', '/admin/stories/new', 'New story'],
   ['categories', '/admin/categories', 'Categories'],
   ['films', '/admin/films', 'Films'],
+  ['calendar', '/admin/calendar', 'Calendar'],
   ['bookings', '/admin/bookings', 'Bookings'],
   ['quote-requests', '/admin/quotes', 'Quote requests'],
   ['new-booking', '/admin/bookings/new', 'New booking'],

@@ -9,6 +9,7 @@ import { $session } from './session';
 import { FeedbackProvider } from './ui';
 import { Login, ResetPassword, type Brand } from './screens/Auth';
 import { Addons } from './screens/Addons';
+import { Calendar } from './screens/Calendar';
 import { Categories } from './screens/Categories';
 import { Dashboard } from './screens/Dashboard';
 import { waitingCount, type Summary } from './screens/summary';
@@ -35,6 +36,7 @@ const TABS = [
   { href: '/stories', label: 'Stories', match: /^\/stories/ },
   { href: '/categories', label: 'Categories', match: /^\/categories/ },
   { href: '/films', label: 'Films', match: /^\/films/ },
+  { href: '/calendar', label: 'Calendar', match: /^\/calendar/ },
   { href: '/bookings', label: 'Bookings', match: /^\/(bookings|quotes)/ },
   { href: '/packages', label: 'Packages', match: /^\/(packages|addons|teams|dates|pricing)/ },
   { href: '/more', label: 'More', match: /^\/(more|settings|payments|testimonials|account)/ },
@@ -99,6 +101,7 @@ function Screens({
           <Route path="/stories/:id">{({ id }) => <Story key={id} id={id!} />}</Route>
           <Route path="/categories" component={Categories} />
           <Route path="/films" component={Films} />
+          <Route path="/calendar" component={Calendar} />
           <Route path="/bookings" component={Bookings} />
           <Route path="/bookings/new" component={NewBooking} />
           <Route path="/bookings/:id">{({ id }) => <BookingDetail key={id} id={id!} />}</Route>

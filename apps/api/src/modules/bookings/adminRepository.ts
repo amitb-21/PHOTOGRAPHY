@@ -1,4 +1,5 @@
 /** All SQL for the owner's side: lists, detail, verifying money (with receipt numbers), adjustments, quote requests. */
+import { assignTeam, daysWithTeams, fillOnlyFreeTeam } from './teamDays';
 export interface QueueRow {
   paymentId: string;
   bookingId: string;
@@ -150,11 +151,8 @@ export function createAdminRepository(db: D1Database) {
            FROM bookings b JOIN customers c ON c.id = b.customer_id JOIN packages p ON p.id = b.package_id WHERE b.id = ?`,
         id,
       ),
-    days: (bookingId: string) =>
-      all<{ date: string; hours: number; state: string }>(
-        'SELECT date, hours, state FROM booking_days WHERE booking_id = ? ORDER BY date',
-        bookingId,
-      ),
+    days: (bookingId: string) => daysWithTeams(db, bookingId),
+    assignTeam: (dayId: string, teamId: string | null) => assignTeam(db, dayId, teamId),
     payments: (bookingId: string) =>
       all<{ hasScreenshot: number; status: string; createdAt: string } & Record<string, unknown>>(
         `SELECT p.id, p.method, p.kind, p.amount, p.utr, p.status, p.paid_on AS paidOn, p.note,
@@ -278,6 +276,7 @@ export function createAdminRepository(db: D1Database) {
                     "UPDATE booking_days SET state = 'confirmed' WHERE booking_id = ? AND state = 'held'",
                   )
                   .bind(v.bookingId),
+                fillOnlyFreeTeam(db, v.bookingId),
               ]
             : []),
         );
