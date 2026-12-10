@@ -3,8 +3,11 @@ import type { AppEnv } from './env';
 import { ApiError, publicCache } from './lib/http';
 import { authRoutes, originCheck } from './modules/auth';
 import { createDomainBus } from './modules/events';
+import { notificationsFromEnv } from './modules/notifications';
 import { requireAdmin } from './modules/auth';
+import { bookingsAdminRoutes, bookingsLiveRoutes } from './modules/bookings';
 import { orderingRoutes } from './modules/ordering';
+import { paymentsLiveRoutes, paymentsRoutes } from './modules/payments';
 import { packagesLiveRoutes, packagesPublicRoutes, packagesRoutes } from './modules/packages';
 import { portfolioPublicRoutes, portfolioRoutes } from './modules/portfolio';
 import { rebuildFromEnv, rebuildRoutes } from './modules/rebuild';
@@ -28,6 +31,7 @@ export function createApp() {
         return undefined; // no ExecutionContext (tests, scripts)
       }
     })();
+    notificationsFromEnv(c.env).listen(events, ctx ? (p) => ctx.waitUntil(p) : undefined);
     events.on('site.changed', async () => {
       await rebuildFromEnv(c.env).request(ctx ? (p) => ctx.waitUntil(p) : undefined);
     });
@@ -45,6 +49,8 @@ export function createApp() {
   pub.route('/', packagesPublicRoutes);
   app.route('/api/public', pub);
   app.route('/api', packagesLiveRoutes);
+  app.route('/api', paymentsLiveRoutes);
+  app.route('/api', bookingsLiveRoutes);
 
   // Admin responses are never cached anywhere (registered first so even early 401/403 answers get it).
   app.use('/api/admin/*', async (c, next) => {
@@ -62,6 +68,8 @@ export function createApp() {
   admin.route('/', studioRoutes);
   admin.route('/', orderingRoutes);
   admin.route('/', packagesRoutes);
+  admin.route('/', paymentsRoutes);
+  admin.route('/', bookingsAdminRoutes);
   admin.route('/', rebuildRoutes);
   app.route('/api/admin', admin);
 

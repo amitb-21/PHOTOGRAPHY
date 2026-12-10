@@ -3,6 +3,7 @@
 //   pnpm --filter web test:e2e                      everything
 //   pnpm --filter web test:e2e admin -g "upload"    one suite, with Playwright arguments
 import { spawn, spawnSync } from 'node:child_process';
+import { cpSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,7 +28,13 @@ const run = (args, env = {}) =>
     env: { ...process.env, ...env },
   }).status ?? 1;
 
-if (run(['astro', 'build']) !== 0) process.exit(1);
+// Build beside the live folder and copy it over when finished (as the rebuild watcher does). `wrangler dev` watches
+// dist and reloads on every change: building straight into it, it can read one of Astro's temporary files just as
+// Astro deletes it, and the local server dies. with-api.mjs starts with an empty dist, so nothing needs removing.
+const next = resolve(web, 'dist-next');
+if (run(['astro', 'build'], { BUILD_OUT_DIR: next }) !== 0) process.exit(1);
+cpSync(next, resolve(web, 'dist'), { recursive: true, force: true });
+rmSync(next, { recursive: true, force: true });
 
 /** The local stand-in for the Pages deploy hook; only the done-when suite wants real rebuilds. */
 async function startWatcher() {

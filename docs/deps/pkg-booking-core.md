@@ -11,56 +11,100 @@ subgraph 0["apps"]
 subgraph 1["api"]
 subgraph 2["src"]
 subgraph 3["modules"]
-4["packages"]
+4["bookings"]
+5["notifications"]
+6["packages"]
+7["payments"]
 end
 end
 end
-subgraph 5["web"]
-subgraph 6["src"]
-7["admin"]
-8["estimator"]
-9["lib"]
-A["scripts"]
+subgraph 8["web"]
+subgraph 9["src"]
+A["admin"]
+B["booking"]
+C["documents"]
+D["estimator"]
+E["lib"]
+F["scripts"]
 end
 end
 end
-subgraph B["packages"]
-subgraph C["booking-core"]
-subgraph D["src"]
-E["bookingStatus.ts"]
-F["capacity.ts"]
-G["dates.ts"]
-H["index.ts"]
-I["money.ts"]
-J["priceVersion.ts"]
-K["pricing.ts"]
-L["window.ts"]
+subgraph G["packages"]
+subgraph H["booking-core"]
+subgraph I["src"]
+J["adjustments.ts"]
+K["advance.ts"]
+L["bookingCode.ts"]
+M["bookingStatus.ts"]
+N["capacity.ts"]
+O["dates.ts"]
+P["gst.ts"]
+Q["index.ts"]
+R["money.ts"]
+S["paymentStatus.ts"]
+T["phone.ts"]
+U["priceVersion.ts"]
+V["pricing.ts"]
+W["receiptNumber.ts"]
+X["refund.ts"]
+Y["window.ts"]
 end
 end
-M["shared"]
+Z["shared"]
 end
-4-->H
-7-->H
-8-->H
-9-->H
-A-->H
-H-->E
-H-->F
-H-->G
-H-->I
-H-->J
-H-->K
-H-->L
-K-->I
-L-->G
-M-->H
+4-->Q
+5-->Q
+6-->Q
+7-->Q
+A-->Q
+B-->Q
+B-->D
+B-->C
+C-->Q
+D-->Q
+E-->Q
+F-->Q
+J-->R
+K-->R
+K-->V
+P-->R
+Q-->J
+Q-->K
+Q-->L
+Q-->M
+Q-->N
+Q-->O
+Q-->P
+Q-->R
+Q-->S
+Q-->T
+Q-->U
+Q-->V
+Q-->W
+Q-->X
+Q-->Y
+S-->R
+V-->R
+W-->O
+X-->O
+X-->R
+Y-->O
+Z-->Q
 
-style E fill:lime,color:black
-style F fill:lime,color:black
-style G fill:lime,color:black
-style H fill:lime,color:black
-style I fill:lime,color:black
 style J fill:lime,color:black
 style K fill:lime,color:black
 style L fill:lime,color:black
+style M fill:lime,color:black
+style N fill:lime,color:black
+style O fill:lime,color:black
+style P fill:lime,color:black
+style Q fill:lime,color:black
+style R fill:lime,color:black
+style S fill:lime,color:black
+style T fill:lime,color:black
+style U fill:lime,color:black
+style V fill:lime,color:black
+style W fill:lime,color:black
+style X fill:lime,color:black
+style Y fill:lime,color:black
 ```

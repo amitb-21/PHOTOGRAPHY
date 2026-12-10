@@ -120,7 +120,7 @@ The static site rebuilds ~1–2 min after an admin save, so a customer can see a
 
 ## 9. Emails (Resend)
 
-- Customer: booking received (with payment instructions), payment verified (with receipt link), payment rejected, balance reminder, gallery ready (P6).
+- Customer: booking received (with payment instructions), payment verified (with receipt link), payment rejected, new dates declined, balance reminder, gallery ready (P6).
 - Owner: new booking, new payment submitted, new enquiry, cancellation/reschedule request, selection submitted (P6). Plus a badge count in the dashboard. Optional later: a free Telegram bot for instant owner alerts.
 
 ## Out of scope (v1)

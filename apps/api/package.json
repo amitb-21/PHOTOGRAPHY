@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@studio/booking-core": "workspace:*",
+    "@studio/payments": "workspace:*",
     "@studio/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",

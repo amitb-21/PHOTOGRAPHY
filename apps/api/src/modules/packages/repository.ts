@@ -219,7 +219,7 @@ export function createPackagesRepository(db: D1Database) {
           .prepare(
             `SELECT d.date AS date, COUNT(*) AS n FROM booking_days d JOIN bookings b ON b.id = d.booking_id
               WHERE d.tier_id = ?1 AND d.date >= ?2 AND d.date <= ?3
-                AND (d.state = 'confirmed' OR (d.state = 'held' AND b.hold_expires_at > ?4))
+                AND (d.state = 'confirmed' OR (d.state = 'held' AND (b.status = 'payment_submitted' OR b.hold_expires_at > ?4)))
               GROUP BY d.date`,
           )
           .bind(tierId, range.from, to, now.toISOString()),
@@ -312,6 +312,11 @@ export function createPackagesRepository(db: D1Database) {
           `${PACKAGE_SELECT} WHERE p.visible = 1 AND c.visible = 1 ORDER BY c.sort_order, p.sort_order, p.rowid`,
         )
       ).map(toPackage);
+    },
+    /** Any package, hidden or not: the owner may book one that is not on the site (a custom package). */
+    async anyPackage(id: string): Promise<PackageRow | null> {
+      const r = await one<RawPackage>(`${PACKAGE_SELECT} WHERE p.id = ?`, id);
+      return r ? toPackage(r) : null;
     },
     async visiblePackage(id: string): Promise<PackageRow | null> {
       const r = await one<RawPackage>(

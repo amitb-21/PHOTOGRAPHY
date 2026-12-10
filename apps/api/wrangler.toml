@@ -15,6 +15,7 @@ ALLOWED_ORIGINS = "http://localhost:8787,http://127.0.0.1:8787,http://localhost:
 # Dev-only media route (/media/*) stands in for the R2 custom domain (img.<domain>) in production.
 PUBLIC_MEDIA_URL = "/media"
 EMAIL_MODE = "log"
+SITE_URL = "http://localhost:8787"
 
 [[d1_databases]]
 binding = "DB"
@@ -27,9 +28,15 @@ migrations_dir = "migrations"
 binding = "BUCKET"
 bucket_name = "studio-media"
 
+# Payment screenshots. A separate bucket that is NEVER made public (no custom domain, no r2.dev), read only through
+# the admin route. Kept apart from studio-media because that bucket is served publicly.
+[[r2_buckets]]
+binding = "PROOFS"
+bucket_name = "studio-proofs"
+
 # Every 5 min: fire a pending site rebuild. Hourly: housekeeping (old login_failures, later: expired holds).
 [triggers]
-crons = ["*/5 * * * *", "0 * * * *"]
+crons = ["*/5 * * * *", "0 * * * *", "0 3 * * *"]
 
 # Serves the built site from the Worker so `wrangler dev` is a single origin for e2e and preview.
 # LOCAL-DEV ONLY: production is Cloudflare Pages (static) + this Worker on /api/*. See docs/ARCHITECTURE.md.
@@ -44,4 +51,4 @@ not_found_handling = "404-page"
 ENV = "production"
 COOKIE_SECURE = "true"
 EMAIL_MODE = "resend"
-# ALLOWED_ORIGINS and PUBLIC_MEDIA_URL are set on the owner's account; secrets (REBUILD_HOOK_URL, RESEND_API_KEY) via `wrangler secret put` (docs/NEEDS_OWNER_ACCOUNT.md).
+# ALLOWED_ORIGINS, SITE_URL and PUBLIC_MEDIA_URL are set on the owner's account; secrets (REBUILD_HOOK_URL, RESEND_API_KEY) via `wrangler secret put` (docs/NEEDS_OWNER_ACCOUNT.md).

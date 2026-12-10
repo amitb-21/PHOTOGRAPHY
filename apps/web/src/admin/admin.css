@@ -992,3 +992,60 @@ p {
   min-height: 44px;
   margin-right: 4px;
 }
+
+/* ---- bookings (3.5) */
+.a-panel {
+  margin: 12px 0;
+  padding: 12px 14px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.a-panel > :where(p) {
+  margin: 4px 0;
+}
+.a-panel .a-subtitle {
+  margin-top: 0;
+}
+.a-plain {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+.a-plain li {
+  margin: 4px 0;
+}
+.a-facts {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 12px;
+}
+.a-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.a-facts dt {
+  color: var(--muted);
+}
+.a-facts dd {
+  margin: 0;
+  text-align: right;
+}
+.a-waiting {
+  color: var(--muted);
+}
+/* Waiting over 24 hours: stronger than colour alone (bold, a marker, and words in the text). */
+.a-waiting--stale {
+  color: var(--ink);
+  font-weight: 600;
+}
+.a-waiting--stale::before {
+  content: '⚠ ';
+}
+.a-list > li > .a-item--stale {
+  border-color: currentColor;
+  border-width: 2px;
+}

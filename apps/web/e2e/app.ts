@@ -54,7 +54,7 @@ export async function phoneLayout(page: Page, isMobile: boolean, label: string) 
   expect(found, `phone layout on ${label}`).toEqual({ overflow: 0, small: [] });
 }
 
-/** Bring every picture into view (also sideways, in swipe rows) so lazy ones load; none may be broken. */
+/** Bring every picture into view (also sideways, in swipe rows) so lazy ones load; none may be broken. Failures name the pictures. */
 export async function imagesLoad(page: Page) {
   await page.evaluate(async () => {
     for (const img of document.images) {
@@ -63,19 +63,26 @@ export async function imagesLoad(page: Page) {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     }
     window.scrollTo(0, 0);
+    // Pictures in a moving strip (the films page marquee) can sit far outside the screen at this moment, where the
+    // browser would not load them yet. Whether they are broken is what is checked here, so load them now.
+    for (const img of document.images) if (img.loading === 'lazy' && !img.complete) img.loading = 'eager';
   });
   await expect
     .poll(
       () =>
-        page.evaluate(
-          () =>
-            [...document.images].filter(
+        page.evaluate(() =>
+          [...document.images]
+            .filter(
               (i) => i.getAttribute('src') && i.offsetParent !== null && !(i.complete && i.naturalWidth > 0),
-            ).length,
+            )
+            .map((i) => {
+              const r = i.getBoundingClientRect();
+              return `${i.currentSrc || i.src} (complete: ${i.complete}, ${i.loading}, at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}, viewport ${innerWidth}x${innerHeight}, in <${i.parentElement?.className}> of <${i.closest('[data-effect]')?.getAttribute('data-effect')}>)`;
+            }),
         ),
       { timeout: 15_000 },
     )
-    .toBe(0);
+    .toEqual([]);
 }
 
 /** Each test signs in from its own address, so the 5-per-minute login limit is not shared between tests. */

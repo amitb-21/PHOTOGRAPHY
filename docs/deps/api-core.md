@@ -17,55 +17,76 @@ subgraph 5["lib"]
 7["db.ts"]
 8["email.ts"]
 9["http.ts"]
-A["ratelimit.ts"]
+A["iphash.ts"]
+B["ratelimit.ts"]
+C["turnstile.ts"]
 end
-subgraph B["modules"]
-C["auth"]
-D["media"]
-E["ordering"]
-F["packages"]
-G["portfolio"]
-H["rebuild"]
-I["studio"]
+subgraph D["modules"]
+E["auth"]
+F["bookings"]
+G["media"]
+H["notifications"]
+I["ordering"]
+J["packages"]
+K["payments"]
+L["portfolio"]
+M["rebuild"]
+N["studio"]
 end
-J["routes"]
+O["routes"]
 end
 end
 end
 3-->4
 3-->9
-3-->J
+3-->O
 8-->4
-A-->4
+A-->9
+B-->4
 C-->4
-C-->6
-C-->8
-C-->A
 C-->9
-D-->9
 E-->4
+E-->6
+E-->8
+E-->B
 E-->9
-F-->4
 F-->6
-F-->7
 F-->9
-G-->4
-G-->6
-G-->7
+F-->B
+F-->C
+F-->4
+F-->A
 G-->9
 H-->4
 H-->6
-H-->9
-H-->A
-I-->7
-I-->9
+H-->8
 I-->4
+I-->9
 J-->4
-J-->8
+J-->6
+J-->7
+J-->9
+K-->4
+K-->9
+L-->4
+L-->6
+L-->7
+L-->9
+M-->4
+M-->6
+M-->9
+M-->B
+N-->7
+N-->9
+N-->4
+O-->4
+O-->8
 
 style 6 fill:lime,color:black
 style 7 fill:lime,color:black
 style 8 fill:lime,color:black
 style 9 fill:lime,color:black
 style A fill:lime,color:black
+style B fill:lime,color:black
+style C fill:lime,color:black
 ```

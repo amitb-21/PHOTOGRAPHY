@@ -7,32 +7,42 @@ Files in `packages/payments/`, and what they import and who imports them (other 
 ```mermaid
 flowchart LR
 
-subgraph 0["packages"]
-subgraph 1["payments"]
+subgraph 0["apps"]
+subgraph 1["api"]
 subgraph 2["src"]
-3["bank.ts"]
-4["cash.ts"]
-5["index.ts"]
-6["method.ts"]
-7["registry.ts"]
-8["upi.ts"]
+subgraph 3["modules"]
+4["payments"]
 end
 end
 end
-3-->6
-4-->6
-5-->3
-5-->4
-5-->6
-5-->7
-5-->8
-7-->6
-8-->6
+end
+subgraph 5["packages"]
+subgraph 6["payments"]
+subgraph 7["src"]
+8["bank.ts"]
+9["cash.ts"]
+A["index.ts"]
+B["method.ts"]
+C["registry.ts"]
+D["upi.ts"]
+end
+end
+end
+4-->A
+8-->B
+9-->B
+A-->8
+A-->9
+A-->B
+A-->C
+A-->D
+C-->B
+D-->B
 
-style 3 fill:lime,color:black
-style 4 fill:lime,color:black
-style 5 fill:lime,color:black
-style 6 fill:lime,color:black
-style 7 fill:lime,color:black
 style 8 fill:lime,color:black
+style 9 fill:lime,color:black
+style A fill:lime,color:black
+style B fill:lime,color:black
+style C fill:lime,color:black
+style D fill:lime,color:black
 ```

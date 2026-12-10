@@ -4,3 +4,6 @@ export * from './public';
 export * from './contact';
 export * from './video';
 export * from './catalog';
+export * from './payments';
+export * from './bookings';
+export * from './bookingsAdmin';

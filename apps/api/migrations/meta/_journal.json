@@ -50,6 +50,34 @@
       "when": 1796809678409,
       "tag": "0006_category_cover",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796836917787,
+      "tag": "0007_phase3_bookings_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796840652260,
+      "tag": "0008_customers_phone_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796844932349,
+      "tag": "0009_reschedule_note",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796902247295,
+      "tag": "0010_booking_customer_snapshot",
+      "breakpoints": true
     }
   ]
 }

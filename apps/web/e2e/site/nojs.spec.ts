@@ -42,6 +42,13 @@ test.describe('public pages without JavaScript', () => {
     });
   }
 
+  test('the booking pages say they need JavaScript and offer another way', async ({ page }) => {
+    await page.goto('/book/');
+    await expect(page.locator('.nojs')).toContainText('Booking online needs JavaScript.');
+    await page.goto('/booking/');
+    await expect(page.locator('.nojs')).toContainText('This page needs JavaScript to show your booking.');
+  });
+
   test('the packages page shows every price and add-on without JavaScript', async ({ page }) => {
     await page.goto('/packages/');
     const essential = page.locator('ol[data-draw] > li', { hasText: 'Essential' });

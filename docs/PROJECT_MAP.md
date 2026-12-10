@@ -16,25 +16,30 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 <!-- deps:begin -->
 | Module | Folder | Imports | Imported by |
 |---|---|---|---|
-| `pkg-booking-core` | `packages/booking-core/` | none | `api-packages`, `pkg-shared`, `web-admin`, `web-estimator`, `web-lib`, `web-scripts` |
+| `pkg-booking-core` | `packages/booking-core/` | none | `api-bookings`, `api-notifications`, `api-packages`, `api-payments`, `pkg-shared`, `web-admin`, `web-booking`, `web-documents`, `web-estimator`, `web-lib`, `web-scripts` |
 | `pkg-media` | `packages/media/` | `pkg-shared` | `pkg-ui`, `web-admin`, `web-lib` |
 | `pkg-motion` | `packages/motion/` | none | `web-motion`, `web-scripts` |
-| `pkg-payments` | `packages/payments/` | none | none |
-| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-media`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-estimator`, `web-lib` |
+| `pkg-payments` | `packages/payments/` | none | `api-payments` |
+| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-bookings`, `api-media`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-booking`, `web-estimator`, `web-lib` |
 | `pkg-ui` | `packages/ui/` | `pkg-media` | none |
 | `api-auth` | `apps/api/src/modules/auth/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts` |
-| `api-events` | `apps/api/src/modules/events/` | none | `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/env.ts` |
+| `api-bookings` | `apps/api/src/modules/bookings/` | `api-core`, `api-events`, `api-packages`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-notifications`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
+| `api-events` | `apps/api/src/modules/events/` | none | `api-bookings`, `api-notifications`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts`, `apps/api/src/env.ts` |
 | `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
+| `api-notifications` | `apps/api/src/modules/notifications/` | `api-bookings`, `api-core`, `api-events`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-ordering` | `apps/api/src/modules/ordering/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
-| `api-packages` | `apps/api/src/modules/packages/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `apps/api/src/app.ts` |
+| `api-packages` | `apps/api/src/modules/packages/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-bookings`, `apps/api/src/app.ts` |
+| `api-payments` | `apps/api/src/modules/payments/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-payments`, `pkg-shared` | `api-bookings`, `api-notifications`, `apps/api/src/app.ts` |
 | `api-portfolio` | `apps/api/src/modules/portfolio/` | `api-core`, `api-events`, `api-media`, `apps/api/src/env.ts`, `pkg-shared` | `api-studio`, `apps/api/src/app.ts` |
 | `api-rebuild` | `apps/api/src/modules/rebuild/` | `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-studio` | `apps/api/src/modules/studio/` | `api-core`, `api-events`, `api-media`, `api-portfolio`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
-| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-media`, `api-ordering`, `api-packages`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
+| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-bookings`, `api-media`, `api-notifications`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
 | `api-routes` | `apps/api/src/routes/` | `api-auth`, `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts` |
-| `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-media`, `pkg-shared` | none |
-| `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | none |
-| `web-motion` | `apps/web/src/motion/` | `pkg-motion`, `web-lib`, `web-scripts` | `web-scripts` |
+| `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-media`, `pkg-shared`, `web-booking`, `web-documents` | none |
+| `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | `web-booking` |
+| `web-booking` | `apps/web/src/booking/` | `pkg-booking-core`, `pkg-shared`, `web-documents`, `web-estimator`, `web-motion` | `web-admin`, `web-documents` |
+| `web-documents` | `apps/web/src/documents/` | `pkg-booking-core`, `web-booking` | `web-admin`, `web-booking` |
+| `web-motion` | `apps/web/src/motion/` | `pkg-motion`, `web-lib`, `web-scripts` | `web-booking`, `web-scripts` |
 | `web-lib` | `apps/web/src/lib/` | `pkg-booking-core`, `pkg-media`, `pkg-shared` | `web-motion` |
 | `web-scripts` | `apps/web/src/scripts/` | `apps/web/src/data`, `pkg-booking-core`, `pkg-motion`, `web-motion` | `web-motion` |
 <!-- deps:end -->
@@ -45,7 +50,7 @@ Entry point is the module's `index.ts` (packages: `src/index.ts`). Each module h
 
 | Module | Purpose | Request chain (page → route → service → repository → store) |
 |---|---|---|
-| `pkg-booking-core` | Money, dates, booking window, capacity, pricing, price-version check, booking status machine | Called by `api-packages` service and the estimator island; no I/O |
+| `pkg-booking-core` | Money, dates, booking window, capacity, pricing, price-version check, booking status machine, refunds, advance rules, receipt numbers, GST, payment status, billing adjustments, booking codes | Called by `api-packages` service and the estimator island; no I/O |
 | `pkg-payments` | PaymentMethod strategy and registry (UPI, bank, cash) | Not wired yet (Phase 3): booking service → registry → method |
 | `pkg-shared` | Zod schemas, slug and catalog helpers | Imported by web and api |
 | `pkg-media` | Browser photo pipeline and upload queue, focal points | `Uploader` → queue → image worker → `PUT /api/admin/uploads` |
@@ -56,6 +61,7 @@ Entry point is the module's `index.ts` (packages: `src/index.ts`). Each module h
 | `api-media` | R2 storage of photo sizes, public photo shape | portfolio service → `storage.ts` → R2 |
 | `api-portfolio` | Categories, stories, photos, films | `/api/admin/*` and `/api/public/*` → routes → service → repository → D1 `categories`, `stories`, `photos`, `videos` (+ R2) |
 | `api-studio` | Studio details, about page, testimonials | `/api/admin/settings`, `/api/public/site` → routes → service → repository → D1 `settings`, `testimonials` |
+| `api-payments` | Payment and booking settings (methods, UPI, bank, holds, refund tiers, numbering, GST); payments follow in 3.4+ | `/api/admin/payment-settings`, `/api/payment-options` → routes → service → repository → D1 `settings` |
 | `api-ordering` | Drag-and-drop order | `POST /api/admin/reorder` → service → repository → `sort_order` columns |
 | `api-packages` | Tiers, teams, packages, add-ons, date limits, pricing, live prices, availability, estimate | `/api/admin/*`, `/api/prices`, `/api/availability`, `/api/estimate` → routes → service → repository → D1 (+ booking-core) |
 | `api-events` | In-process event bus | `app.ts` connects listeners; services `emit` |
@@ -79,6 +85,7 @@ at build time) → page script (`apps/web/src/scripts/main.ts`) adds motion. No 
 `PUT /api/admin/packages/:id` → `app.ts` (`requireAdmin` from `modules/auth`) → `modules/packages/routes.ts` (validates with a
 Zod schema from `packages/shared`) → `service.ts` → `repository.ts` → D1 (`packages`) → `bumpPriceVersion` → event
 `site.changed` → `modules/rebuild` (asks for a site rebuild).
+Booking events (`booking.created`, `quote.requested`, `payment.submitted`, `payment.rejected`, `payment.verified`, `booking.confirmed`, `booking.adjusted`, `booking.advance_changed`, `booking.cancelled`, `booking.cancel_requested`, `booking.cancel_declined`, `refund.paid`, `reschedule.requested`) → `modules/notifications` (email through the Mailer port).
 
 **Photo upload:** browser → `admin/upload/Uploader.tsx` → `packages/media` `queue.ts` → image worker
 (`worker.ts`, `render.ts`: resize and WebP in the browser) → `PUT /api/admin/uploads/:photoBase/:size` →
@@ -124,6 +131,9 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `PORTFOLIO_NOT_FOUND / PORTFOLIO_SLUG_TAKEN / PORTFOLIO_CATEGORY_NOT_EMPTY / PORTFOLIO_ALREADY_REGISTERED` | `modules/portfolio/service.ts` |
 | `STUDIO_NOT_FOUND` | `modules/studio/service.ts` |
 | `ORDERING_NOT_FOUND` | `modules/ordering/service.ts` |
+| `PAYMENTS_NOT_FOUND` | `modules/payments` (reserved) |
+| `BOOKINGS_PRICE_CHANGED / BOOKINGS_SLOT_TAKEN / BOOKINGS_METHOD_UNAVAILABLE / BOOKINGS_TOO_MANY_UNPAID / BOOKINGS_RATE_LIMITED / BOOKINGS_HUMAN_CHECK_FAILED / BOOKINGS_QUOTE_NEEDED / BOOKINGS_NOT_FOUND / BOOKINGS_NOT_PAYABLE / BOOKINGS_HOLD_EXPIRED / BOOKINGS_PAYMENT_PENDING / BOOKINGS_UTR_USED / BOOKINGS_BAD_REFERENCE / BOOKINGS_PAY_AT_STUDIO / BOOKINGS_PAYMENT_NOT_PENDING / BOOKINGS_AMOUNT_TOO_HIGH / BOOKINGS_ADJUSTMENT_INVALID / BOOKINGS_ADVANCE_INVALID / BOOKINGS_QUOTE_HANDLED / BOOKINGS_SCREENSHOT_EXISTS / BOOKINGS_SCREENSHOT_TYPE (415) / BOOKINGS_SCREENSHOT_TOO_LARGE (413) / BOOKINGS_LENGTH_REQUIRED (411)` | `modules/bookings/service.ts`, `routes.ts` |
+| `COMMON_MISCONFIGURED` | `lib/iphash.ts` (IP_HASH_SECRET missing or too short) |
 | `PACKAGES_NOT_FOUND / PACKAGES_TIER_IN_USE / PACKAGES_PACKAGE_IN_USE / PACKAGES_CAPACITY_BELOW_BOOKED / PACKAGES_DATE_OUT_OF_WINDOW / PACKAGES_RANGE_TOO_LONG` | `modules/packages/service.ts` |
 | `PACKAGES_NO_DAYS / _UNKNOWN_ADDON / _BAD_QTY / _UNKNOWN_ZONE / _BAD_HOURS (pricing rules)` | `packages/booking-core pricing.ts, mapped in modules/packages/service.ts` |
 | `PAYMENTS_UNKNOWN_METHOD / _DUPLICATE_METHOD / _BAD_CONFIG / _BAD_AMOUNT / _BAD_REFERENCE` | `packages/payments (not wired to the API until Phase 3)` |
@@ -237,6 +247,9 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `packages/shared/src/index.ts` | Public entry point of `@studio/shared` |
 | `packages/shared/src/schemas.ts` | Zod schemas for portfolio and settings requests |
 | `packages/shared/src/catalog.ts` | Zod schemas for packages, add-ons, teams, dates, estimate requests |
+| `packages/shared/src/bookingsAdmin.ts` | Zod schemas for the owner's booking requests (reject, cash, adjustment, advance, create) |
+| `packages/shared/src/bookings.ts` | Zod schemas: create booking, quote request, customer |
+| `packages/shared/src/payments.ts` | Zod schema for the payment and booking settings (methods, UPI, bank, holds, refund tiers, prefixes, GST) |
 | `packages/shared/src/public.ts` | Shapes of `GET /api/public/*` responses |
 | `packages/shared/src/slug.ts` | URL slugs |
 | `packages/shared/src/contact.ts` | WhatsApp and phone link helpers |
@@ -253,7 +266,16 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `packages/booking-core/src/window.ts` | Booking window and day arithmetic (pure) |
 | `packages/booking-core/src/priceVersion.ts` | Price-version and quote check behind `price_changed` (pure) |
 | `packages/booking-core/src/bookingStatus.ts` | Booking statuses as a transition table and one pure `transition()` (used by Phase 3) |
-| `packages/booking-core/src/dates.ts` | IST dates and UTC timestamps |
+| `packages/booking-core/src/refund.ts` | Refund tiers: validation and the suggested refund from a booking's frozen tiers (pure) |
+| `packages/booking-core/src/advance.ts` | Advance amount (percent or fixed) and the rules for a custom advance on one booking (pure) |
+| `packages/booking-core/src/receiptNumber.ts` | Financial-year receipt and refund-note numbers `PREFIX/YY-YY/NNNN` (pure) |
+| `packages/booking-core/src/gst.ts` | Receipt or tax invoice, tax split inclusive/exclusive (pure) |
+| `packages/booking-core/src/paymentStatus.ts` | Derived payment status and the next amount due (pure) |
+| `packages/booking-core/src/adjustments.ts` | Billing adjustments: discount, extra charge, different total (pure) |
+| `packages/booking-core/src/phone.ts` | Phone numbers to one stored form (10-digit Indian mobile, or + international) |
+| `packages/booking-core/src/phone.test.ts` | Unit tests |
+| `packages/booking-core/src/bookingCode.ts` | Booking code from an unambiguous alphabet, phone mask (pure) |
+| `packages/booking-core/src/dates.ts` | IST dates, UTC timestamps, days between two dates |
 | `packages/booking-core/src/money.ts` | Integer paise and rupee formatting |
 | `packages/booking-core/src/*.test.ts` | Unit tests next to each file |
 
@@ -286,6 +308,12 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/auth/crypto.ts` | Password hashing and token helpers (WebCrypto) |
 | `apps/api/src/modules/auth/crypto.test.ts` | Unit tests |
 | `apps/api/src/modules/auth/auth.test.ts` | Sign-in, lockout, reset, session tests |
+| `apps/api/src/modules/notifications/index.ts` | Public exports of the notifications module |
+| `apps/api/src/modules/notifications/compose.ts` | Wires the notifications service to the Worker |
+| `apps/api/src/modules/notifications/repository.ts` | Read-only SQL for the emails |
+| `apps/api/src/modules/notifications/service.ts` | Event listeners that send the mails, and the daily reminder |
+| `apps/api/src/modules/notifications/templates.ts` | The words of every email, customer and owner |
+| `apps/api/src/modules/notifications/notifications.test.ts` | Tests for every email and the daily reminder |
 | `apps/api/src/modules/rebuild/index.ts` | Public entry point of the rebuild module (see its README.md) |
 | `apps/api/src/modules/rebuild/errors.ts` | Error codes this module raises |
 | `apps/api/src/modules/rebuild/repository.ts` | All SQL for the module |
@@ -324,6 +352,31 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/ordering/service.ts` | The module's rules (factory function; takes repository, clock, events) |
 | `apps/api/src/modules/ordering/routes.ts` | Hono routes (thin: parse, call the service, answer) |
 | `apps/api/src/modules/ordering/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `apps/api/src/modules/payments/index.ts` | Public entry point of the payments module (see its README.md) |
+| `apps/api/src/modules/payments/errors.ts` | Error codes this module raises |
+| `apps/api/src/modules/payments/repository.ts` | All SQL for the payment and booking settings |
+| `apps/api/src/modules/payments/service.ts` | Settings, next numbers, document type, public options (no account numbers) |
+| `apps/api/src/modules/payments/routes.ts` | `GET/PUT /payment-settings` (admin), `GET /payment-options` (public, live) |
+| `apps/api/src/modules/payments/compose.ts` | The service wired to the Worker's D1 |
+| `apps/api/src/modules/payments/payments.test.ts` | Tests: validation, defaults, public options, no leaks |
+| `apps/api/src/modules/payments/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `apps/api/src/modules/bookings/index.ts` | Public entry point of the bookings module (see its README.md) |
+| `apps/api/src/modules/bookings/errors.ts` | Error codes this module raises |
+| `apps/api/src/modules/bookings/repository.ts` | All SQL: the guarded booking batch, unpaid counts, hold expiry, quote requests |
+| `apps/api/src/modules/bookings/adminRepository.ts` | SQL for the owner's side: queue, lists, detail, verify with receipt number in one batch, reject, price and advance changes, quote requests |
+| `apps/api/src/modules/bookings/adminService.ts` | Verify / reject / cash with receipts and GST, billing adjustments, custom advance, quote requests, owner-made bookings |
+| `apps/api/src/modules/bookings/documents.ts` | Data for receipt and refund-note PDFs |
+| `apps/api/src/modules/bookings/customerSnapshot.test.ts` | Each booking keeps its own name and email |
+| `apps/api/src/modules/bookings/place.ts` | Writes a planned booking through the capacity guard (customers and the owner share it) |
+| `apps/api/src/modules/bookings/cancel.test.ts` | Tests for cancellation, refunds and reschedule requests |
+| `apps/api/src/modules/bookings/admin.test.ts` | Tests for the owner's side |
+| `apps/api/src/modules/bookings/service.ts` | Create a booking (price check, limits, holds), quote requests, expire holds |
+| `apps/api/src/modules/bookings/routes.ts` | `POST /bookings`, `POST /quote-requests`, `GET /bookings/:code`, `POST /bookings/:code/payments`, `PUT …/payments/:id/screenshot` (public, live) |
+| `apps/api/src/modules/bookings/compose.ts` | The service wired to D1, prices, settings, Turnstile |
+| `apps/api/src/modules/bookings/bookings.test.ts` | Tests: holds, price_changed, capacity race, expiry, limits, Turnstile, quote requests |
+| `apps/api/src/modules/bookings/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `apps/api/src/lib/turnstile.ts` | Turnstile human check as a port (real siteverify, offline stand-in) |
+| `apps/api/src/lib/iphash.ts` | HMAC-SHA256 of a client IP with `IP_HASH_SECRET` (what is stored instead of an address) |
 | `apps/api/src/modules/packages/index.ts` | Public entry point of the packages module (see its README.md) |
 | `apps/api/src/modules/packages/errors.ts` | Error codes this module raises |
 | `apps/api/src/modules/packages/repository.ts` | All SQL for the module |
@@ -386,6 +439,31 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/styles/lightbox.css` | Viewer styles |
 | `apps/web/src/styles/fonts-v2.css` | Self-hosted fonts |
 | `apps/web/src/lib/api.ts` | Build-time API client |
+| `apps/web/src/pages/book.astro` | Book online: package and dates, details, how to pay; or ask for a custom quote |
+| `apps/web/src/pages/booking.astro` | The customer’s booking page (/booking/?c=CODE) |
+| `apps/web/src/booking/Book.tsx` | /book: estimator, then details and payment method; price changes and taken dates |
+| `apps/web/src/booking/QuoteForm.tsx` | Request a custom quote |
+| `apps/web/src/booking/BookingPage.tsx` | Status, timeline, summary, notices, petals on confirmation |
+| `apps/web/src/booking/PayPanel.tsx` | Payment instructions, UPI QR (loaded on demand), reference and screenshot |
+| `apps/web/src/booking/Actions.tsx` | Cancel and request new dates, with the booking phone |
+| `apps/web/src/booking/Documents.tsx` | Receipts and refund notes to download |
+| `apps/web/src/booking/Policy.tsx` | The refund policy, shown before and after booking |
+| `apps/web/src/booking/Field.tsx` | A labelled form control with hint and error |
+| `apps/web/src/booking/Turnstile.tsx` | Cloudflare’s human check (stand-in without a site key) |
+| `apps/web/src/booking/http.ts` | The customer’s API calls and their errors |
+| `apps/web/src/booking/types.ts` | Shapes of the public booking API |
+| `apps/web/src/booking/words.ts` | Field messages, policy sentences, headlines, timeline |
+| `apps/web/src/booking/words.test.ts` | Tests for those |
+| `apps/web/src/booking/booking.css` | Styles for the booking pages |
+| `apps/web/src/documents/model.ts` | What a receipt or refund note says, as data |
+| `apps/web/src/documents/model.test.ts` | Tests for the receipt and refund-note content |
+| `apps/web/src/documents/pdf.ts` | Makes and downloads the PDF: real text, or the picture fallback |
+| `apps/web/src/documents/layout.ts` | Where everything on a receipt goes, shared by both PDF writers |
+| `apps/web/src/documents/textPdf.ts` | The text PDF (pdf-lib + fontkit, font subset) |
+| `apps/web/src/documents/picturePdf.ts` | The fallback for other scripts: the page drawn as a picture |
+| `apps/web/src/documents/fonts.ts` | Fetches the font files for the text PDF |
+| `apps/web/src/documents/pdf.test.ts` | Text can be extracted; other scripts use the fallback |
+| `apps/web/src/admin/screens/AdminDocuments.tsx` | The owner’s receipt and refund-note downloads |
 | `apps/web/src/lib/site.ts` | The API client for this build |
 | `apps/web/src/lib/embed.ts` | Click-to-load video players |
 | `apps/web/src/lib/spreads.ts` | Photo spread layout |
@@ -455,6 +533,13 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/admin/screens/Testimonials.tsx` | Testimonials |
 | `apps/web/src/admin/screens/Entries.tsx` | List with add, edit, order (films, testimonials) |
 | `apps/web/src/admin/screens/Settings.tsx` | Studio settings |
+| `apps/web/src/admin/screens/Bookings.tsx` | Bookings: payments to check (with waiting time, over 24 h highlighted), all bookings with search and status |
+| `apps/web/src/admin/screens/BookingDetail.tsx` | One booking: mark received / not received, record cash, change price, change advance, share link, log |
+| `apps/web/src/admin/screens/NewBooking.tsx` | The owner makes a booking (from a quote request or a phone enquiry) with agreed total and advance |
+| `apps/web/src/admin/screens/QuoteRequests.tsx` | Quote requests: make a booking, WhatsApp, decline |
+| `apps/web/src/admin/screens/CancelDialogs.tsx` | Approve / direct cancellation with refund amount, and mark a refund paid |
+| `apps/web/src/admin/screens/bookingParts.ts` | Shapes, words and links (wa.me, booking link) shared by the bookings screens |
+| `apps/web/src/admin/screens/PaymentSettings.tsx` | Payments and bookings: methods, UPI and bank details, holds, refund tiers, prefixes, GST |
 | `apps/web/src/admin/screens/More.tsx` | More menu |
 | `apps/web/src/admin/screens/catalog.tsx` | Catalog types, getters, shared helpers |
 | `apps/web/src/admin/screens/Packages.tsx` | Packages |

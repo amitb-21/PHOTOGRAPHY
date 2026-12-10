@@ -236,6 +236,30 @@ await call('PUT', '/settings', {
     mapsUrl: 'https://maps.google.com/?q=Bhubaneswar',
   },
 });
+// Placeholder payment details: made-up values, only for local testing. The owner enters the real ones.
+await call('PUT', '/payment-settings', {
+  json: {
+    enabledMethods: ['upi', 'bank', 'cash'],
+    upiId: 'placeholder@examplebank',
+    upiName: 'Aarambh Studio (placeholder)',
+    bankAccountName: 'Aarambh Studio (placeholder)',
+    bankAccountNo: '000000000000',
+    ifsc: 'DEMO0000001',
+    bankName: 'Placeholder Bank',
+    holdHours: { upi: 24, bank: 48, cash: 48, admin: 48 },
+    refundPolicy: [
+      { minDays: 60, pct: 100 },
+      { minDays: 30, pct: 50 },
+      { minDays: 0, pct: 0 },
+    ],
+    bookingPrefix: 'AS',
+    receiptPrefix: 'AS',
+    refundPrefix: 'RN',
+    gstin: '',
+    gstRateBp: 1800,
+    gstInclusive: true,
+  },
+});
 // Placeholder packages, teams and travel zones. Every price is a made-up figure (rupees x 100 = paise).
 const rs = (n) => n * 100;
 const premium = (await call('POST', '/tiers', { json: { name: 'Premium' } })).id;

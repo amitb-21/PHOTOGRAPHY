@@ -1,0 +1,35 @@
+---
+import { BookingPage } from '../booking/BookingPage';
+import Base from '../layouts/Base.astro';
+import { getSite } from '../lib/site';
+
+const site = await getSite();
+---
+
+<Base site={site} title="Your booking" quietFoot>
+  <div class="page">
+    <h1 class="label">Your booking</h1>
+    <noscript>
+      <p class="nojs">
+        This page needs JavaScript to show your booking. <a href="/contact/">Ask us directly</a> and quote
+        your booking code.
+      </p>
+    </noscript>
+    <BookingPage client:only="react" />
+  </div>
+</Base>
+
+<style>
+  .page {
+    padding: clamp(112px, 12vw, 160px) var(--pad) var(--section);
+  }
+  h1 {
+    margin: 0 0 24px;
+  }
+  /* on a phone the contact buttons would sit on the payment details */
+  @media (max-width: 959px) {
+    :global(.contact-fab) {
+      display: none;
+    }
+  }
+</style>

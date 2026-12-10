@@ -22,8 +22,10 @@ Conventions: `id` = text (ULID/nanoid) unless noted. Money = integer **paise**. 
 | `addons` | name, description, pricing_type (`flat`/`per_hour`/`per_unit`/`per_day` (travel is via settings.travel_zones)), unit_price, visible, sort_order | `flat` once; `per_unit` price × qty; `per_hour` price × hours × days; `per_day` price × days |
 | `package_addons` | package_id, addon_id | Which packages offer an add-on. An add-on with no rows is offered with every package |
 | `date_blocks` | tier_id, date, reason, max_bookings (nullable) | Owner closes a tier on a date (`max_bookings` null) or lowers that day's limit. UNIQUE(tier_id, date). Capacity = `min(active teams, max_bookings)`, or the active teams when no row exists |
-| `customers` | name, phone, email | |
-| `bookings` | code (unique), customer_id, package_id, package_price (frozen), price_version (at booking), status, estimate_total, final_total (nullable = override), advance_due, payment_method, hold_expires_at, refund_policy_snapshot (JSON), status_before_cancel_request, cancel_reason, cancel_requested_at, cancelled_at, notes, created_at, updated_at | |
+| `customers` | name, phone (normalised; indexed), email | One row per phone, holding the latest name and email |
+| `quote_requests` | name, phone, email, event_type, dates (JSON), location, notes, status (`new`/`booked`/`declined`), booking_id, ip_hash, handled_at | A custom-quote request from /book. **Holds no capacity, takes no payment.** The owner turns it into a booking (Phase 3 step 3.5). Never deleted once a booking points to it |
+| `booking_changes` | booking_id, kind (`advance`/`price`), admin_id, before (JSON), after (JSON), reason, created_at | Who changed a booking's advance or price, when and why. Custom advance (per booking) and billing adjustments are logged here |
+| `bookings` | code (unique), customer_id, customer_name, customer_email (frozen at creation), package_id, package_price (frozen), price_version (at booking), status, estimate_total, final_total (nullable = override), advance_due, payment_method, hold_expires_at, refund_policy_snapshot (JSON), status_before_cancel_request, cancel_reason, cancel_requested_at, cancelled_at, notes, created_at, updated_at | |
 | `booking_days` | booking_id, date, event_labels (JSON, e.g. ["Haldi","Sangeet"]), hours, tier_id, team_id (nullable), state (`held`/`confirmed`/`released`) | **One row per distinct date per booking = one team slot.** Several events on the same date share that day's team. UNIQUE(booking_id, date) |
 | `booking_addons` | booking_id, addon_id, qty, unit_price, line_total, travel_zone (nullable) | Prices frozen at booking time |
 | `payments` | booking_id, method (`upi`/`bank`/`cash`/`razorpay`), amount, utr, screenshot_r2_key, status, verified_at, rejected_reason, external_id (razorpay) | |
@@ -34,6 +36,15 @@ Conventions: `id` = text (ULID/nanoid) unless noted. Money = integer **paise**. 
 | `galleries` (P6) | booking_id, pin_hash, selection_limit, extra_price, deadline, status (`open`/`submitted`/`closed`), submitted_at, delete_after | |
 | `gallery_photos` (P6) | gallery_id, r2_key, original_filename, sort_order | |
 | `selections` (P6) | gallery_photo_id, comment, selected_at | |
+
+**Migration 0007 (Phase 3) — what the rows above gained:**
+- `settings`: `upi_id`, `upi_name`, `bank_account_name`, `bank_account_no`, `ifsc`, `bank_name`; `enabled_methods` (JSON, default all three); `hold_hours` (JSON `{upi:24, bank:48, cash:48, admin:48}`; `admin` = hold on a booking the owner creates); `refund_policy` (JSON tiers, default >60 d 100%, 30–60 d 50%, else 0%); `booking_prefix` (code prefix, 2–4 chars), `receipt_prefix` (1–3), `refund_prefix`; the two counters `receipt_fy`/`next_receipt_no` and `refund_fy`/`next_refund_no`; `gstin` (empty = receipt mode), `gst_rate_bp` (1800 = 18%), `gst_inclusive`. All empty or default until the owner sets them; seed data carries placeholders only.
+- `bookings`: `source` (`public`/`admin`), `quote_request_id`, `advance_mode`/`advance_value` (how the advance was worked out; a custom advance changes these and `advance_due`, and is logged in `booking_changes`), `lines_snapshot` (JSON of the estimate lines, for receipts), `ip_hash` (SHA-256, for the 2-unpaid limit; the address is never stored).
+- `booking_addons`: also `name` (frozen), `addon_id` is set to null if the add-on is later deleted.
+- `payments`: `kind` (`advance`/`balance`), `paid_on` (cash date), `note`, `verified_by`. Index on `utr` (the same UTR on two bookings is a warning for the owner, not an error).
+- `receipts`: `snapshot` (JSON: studio details, totals, discount, paid, balance at issue; a receipt never changes afterwards).
+- `refunds`: `number` is null until the refund is marked paid (so numbers never skip).
+- `reschedule_requests`: `proposed_days` JSON `[{ date, label }]`, `decided_at`.
 
 Indexes: `booking_days(date, tier_id, state)`, `bookings(status, hold_expires_at)`, `payments(status)`, `stories(category_id, published, sort_order)`, `photos(story_id, sort_order)`.
 

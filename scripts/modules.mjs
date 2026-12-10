@@ -24,6 +24,8 @@ export const areas = [
   { name: 'api-routes', path: 'apps/api/src/routes/' },
   { name: 'web-admin', path: 'apps/web/src/admin/' },
   { name: 'web-estimator', path: 'apps/web/src/estimator/' },
+  { name: 'web-booking', path: 'apps/web/src/booking/' },
+  { name: 'web-documents', path: 'apps/web/src/documents/' },
   { name: 'web-motion', path: 'apps/web/src/motion/' },
   { name: 'web-lib', path: 'apps/web/src/lib/' },
   { name: 'web-scripts', path: 'apps/web/src/scripts/' },

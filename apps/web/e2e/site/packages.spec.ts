@@ -161,8 +161,9 @@ test.describe('estimator', () => {
     await page.getByLabel('Essential', { exact: false }).check();
     await pick(page, 1);
     await expect(total(page)).toBeVisible();
-    await page.getByRole('button', { name: 'Ask about these dates' }).click();
-    await expect(page).toHaveURL(/\/contact\/$/);
+    await page.getByRole('button', { name: 'Book these dates' }).click();
+    await expect(page).toHaveURL(/\/book\/\?.*step=details/);
+    await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible();
     const saved = await page.evaluate(() => sessionStorage.getItem('studio-estimate'));
     expect(JSON.parse(saved!)).toMatchObject({ hours: 6, travelZone: 'Within the city', days: [{}] });
   });
@@ -187,8 +188,8 @@ test.describe('estimator', () => {
     await expect(page.getByLabel('Up to 50 km')).toBeChecked();
     await expect(total(page)).toHaveText('₹2,20,000');
 
-    await page.getByRole('button', { name: 'Ask about these dates' }).click(); // away, then Back
-    await expect(page).toHaveURL(/\/contact\/$/);
+    await page.getByRole('button', { name: 'Book these dates' }).click(); // away, then Back
+    await expect(page).toHaveURL(/\/book\/\?.*step=details/);
     await page.goBack();
     await expect(page.locator('.est-days li')).toHaveCount(2);
     await expect(total(page)).toHaveText('₹2,20,000');

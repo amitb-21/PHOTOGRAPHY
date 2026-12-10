@@ -11,11 +11,13 @@ Phase 1 is built and tested locally. Everything below needs a real account (the 
 | 5 | Bot Fight Mode | Cloudflare zone | none | Enabled |
 | 6 | WAF rate-limiting rule on `/api/*` | Cloudflare zone (Free plan includes 1 rule) | none | Rule active (e.g. 100 req/min per IP) |
 | 7 | Workers Rate Limiting binding | Cloudflare account | In-memory limiter with the same interface | Binding `LOGIN_LIMITER` exists and `429` shows up in a manual test |
-| 8 | Resend: account, domain DNS, API key | Resend, domain | Mail goes to a stub outbox (`/api/dev/outbox`, console) | `wrangler secret put RESEND_API_KEY`; `MAIL_FROM` set; the password-reset email arrives |
+| 8 | Resend: account, domain DNS, API key | Resend, domain | Mail goes to a stub outbox (`/api/dev/outbox`, console) | `wrangler secret put RESEND_API_KEY`, set `SITE_URL` (public site address, for email links); `MAIL_FROM` set; the password-reset email arrives |
 | 9 | R2 bucket + custom domain `img.<domain>` | Cloudflare, domain | `/media/*` dev route reads the local R2 binding | `PUBLIC_MEDIA_URL` set to the custom domain; photos load from it |
 | 10 | D1 database, secrets, cron triggers, first admin | Cloudflare account | Local D1, `pnpm --filter api admin:create` | `wrangler d1 create studio`, real `database_id` in the production env, `db:migrate:remote`, `admin:create -- <email> --remote` |
 | 11 | `nosniff` on the R2 custom domain | Cloudflare zone | The dev `/media/*` route already sends it | A Transform Rule (response header) sets `X-Content-Type-Options: nosniff` on `img.<domain>`; checked with `curl -I` |
-| 12 | Turnstile site + secret keys | Cloudflare account | Not needed until Phase 3 (public POSTs) | Keys created |
+| 12 | Turnstile site + secret keys | Cloudflare account | Cloudflare's published always-pass test keys, or `TURNSTILE_STUB=1` offline (local and tests only; ignored in production) | Set the site key as `PUBLIC_TURNSTILE_SITE_KEY` in the Pages build settings. Real keys created; secret via `wrangler secret put TURNSTILE_SECRET` |
+| 13 | `IP_HASH_SECRET` (key for the HMAC of client IPs, used by the "2 unpaid bookings per IP" limit) | Cloudflare account | `apps/api/.dev.vars` (git-ignored); the e2e stack passes a throwaway one | `wrangler secret put IP_HASH_SECRET` with 32+ random characters (for example `openssl rand -base64 32`). Never in git or `wrangler.toml`. Changing it later only resets the per-IP counts |
+| 14 | Private R2 bucket `studio-proofs` for payment screenshots | Cloudflare account | The local `PROOFS` binding (no account needed) | Create the bucket and **never** give it a custom domain or turn on public access (r2.dev). Screenshots are read only through `GET /api/admin/payments/:id/screenshot` with a session |
 
 ## Needs a real phone
 

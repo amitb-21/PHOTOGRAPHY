@@ -20,6 +20,11 @@ export async function sendMail(env: Env, mail: Mail): Promise<void> {
     if (!res.ok) throw new Error(`Resend failed: ${res.status}`);
     return;
   }
+  if (env.ENV === 'production') {
+    // The console mailer is a dev stand-in: in production mail must go through Resend, never vanish quietly.
+    console.error('EMAIL_MODE is not "resend" in production; mail was not sent');
+    throw new Error('Email is not configured');
+  }
   outbox.push(mail);
   console.log(`[mail:stub] to=${mail.to} subject=${mail.subject}\n${mail.text}`);
 }

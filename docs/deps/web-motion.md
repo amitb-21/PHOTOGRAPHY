@@ -10,48 +10,49 @@ flowchart LR
 subgraph 0["apps"]
 subgraph 1["web"]
 subgraph 2["src"]
-3["lib"]
-subgraph 4["motion"]
-5["effects.ts"]
-6["gallery.ts"]
-7["hero.ts"]
-8["home.ts"]
-9["index.ts"]
-A["lightbox.ts"]
-B["petals.ts"]
-C["portfolio.ts"]
-D["site.ts"]
+3["booking"]
+4["lib"]
+subgraph 5["motion"]
+6["effects.ts"]
+7["gallery.ts"]
+8["hero.ts"]
+9["home.ts"]
+A["index.ts"]
+B["lightbox.ts"]
+C["petals.ts"]
+D["portfolio.ts"]
+E["site.ts"]
 end
-E["scripts"]
+F["scripts"]
 end
 end
 end
-subgraph F["packages"]
-G["motion"]
+subgraph G["packages"]
+H["motion"]
 end
-5-->E
-5-->B
-5-->G
-6-->3
-6-->E
-6-->9
-6-->A
-7-->G
-8-->3
-8-->E
-8-->9
-8-->G
-9-->5
-9-->G
-A-->G
-B-->G
-C-->9
-D-->9
-E-->G
-E-->7
+3-->C
+6-->F
+6-->C
+6-->H
+7-->4
+7-->F
+7-->A
+7-->B
+8-->H
+9-->4
+9-->F
+9-->A
+9-->H
+A-->6
+A-->H
+B-->H
+C-->H
+D-->A
 E-->A
+F-->H
+F-->8
+F-->B
 
-style 5 fill:lime,color:black
 style 6 fill:lime,color:black
 style 7 fill:lime,color:black
 style 8 fill:lime,color:black
@@ -60,4 +61,5 @@ style A fill:lime,color:black
 style B fill:lime,color:black
 style C fill:lime,color:black
 style D fill:lime,color:black
+style E fill:lime,color:black
 ```

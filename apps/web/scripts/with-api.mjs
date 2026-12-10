@@ -5,7 +5,7 @@
 // `wrangler dev`, applies migrations, seeds when STACK_SEED=1, runs your command with PUBLIC_API_URL set, and always stops it.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,7 +28,9 @@ const run = (args, opts = {}) =>
   spawnSync('pnpm', ['exec', ...args], { cwd: apiDir, stdio: 'inherit', shell: win, ...opts });
 
 rmSync(state, { recursive: true, force: true });
-if (!existsSync(distDir)) mkdirSync(distDir, { recursive: true }); // wrangler needs the assets folder to exist
+// every command run here builds the site again, so start empty: no old files to remove while wrangler is watching
+rmSync(distDir, { recursive: true, force: true });
+mkdirSync(distDir, { recursive: true }); // wrangler needs the assets folder to exist
 // no keyboard input: in a terminal window wrangler would stop and ask before applying
 const mig = run(['wrangler', 'd1', 'migrations', 'apply', 'studio', '--local', '--persist-to', state], {
   stdio: ['ignore', 'inherit', 'inherit'],
@@ -70,6 +72,12 @@ const api = spawn(
     // the local rebuild watcher (not a secret; production uses a Pages deploy hook stored as one)
     '--var',
     'REBUILD_HOOK_URL:http://127.0.0.1:8788/rebuild',
+    // a throwaway key for this local stack only (production uses a Worker secret)
+    '--var',
+    `IP_HASH_SECRET:${randomBytes(24).toString('base64url')}`,
+    // offline stand-in for the Turnstile check (local only; the real one needs the studio's Cloudflare account)
+    '--var',
+    'TURNSTILE_STUB:1',
     // the address a phone uses must pass the Origin check
     ...(process.env.STACK_ORIGIN
       ? ['--var', `ALLOWED_ORIGINS:http://127.0.0.1:${port},${process.env.STACK_ORIGIN}`]

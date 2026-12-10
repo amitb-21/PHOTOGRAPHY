@@ -9,7 +9,12 @@ export default defineConfig(async () => {
       cloudflareTest({
         wrangler: { configPath: './wrangler.toml' },
         miniflare: {
-          bindings: { TEST_MIGRATIONS: migrations, REBUILD_HOOK_URL: 'http://127.0.0.1:8788/rebuild' },
+          bindings: {
+            TEST_MIGRATIONS: migrations,
+            REBUILD_HOOK_URL: 'http://127.0.0.1:8788/rebuild',
+            TURNSTILE_STUB: '1',
+            IP_HASH_SECRET: 'test-only-secret-for-vitest-0123456789',
+          },
         },
       }),
     ],

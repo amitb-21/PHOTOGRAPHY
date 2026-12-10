@@ -14,6 +14,11 @@ import { Dates } from './screens/Dates';
 import { Films } from './screens/Films';
 import { Account, More } from './screens/More';
 import { Packages } from './screens/Packages';
+import { BookingDetail } from './screens/BookingDetail';
+import { Bookings } from './screens/Bookings';
+import { NewBooking } from './screens/NewBooking';
+import { PaymentSettings } from './screens/PaymentSettings';
+import { QuoteRequests } from './screens/QuoteRequests';
 import { Rules } from './screens/Rules';
 import { Settings } from './screens/Settings';
 import { NewStory, Stories, Story } from './screens/Stories';
@@ -26,8 +31,9 @@ const TABS = [
   { href: '/', label: 'Stories', match: /^\/($|stories)/ },
   { href: '/categories', label: 'Categories', match: /^\/categories/ },
   { href: '/films', label: 'Films', match: /^\/films/ },
+  { href: '/bookings', label: 'Bookings', match: /^\/(bookings|quotes)/ },
   { href: '/packages', label: 'Packages', match: /^\/(packages|addons|teams|dates|pricing)/ },
-  { href: '/more', label: 'More', match: /^\/(more|settings|testimonials|account)/ },
+  { href: '/more', label: 'More', match: /^\/(more|settings|payments|testimonials|account)/ },
 ];
 
 function Nav({ studioName }: { studioName: string }) {
@@ -76,6 +82,10 @@ function Screens({
           <Route path="/stories/:id">{({ id }) => <Story key={id} id={id!} />}</Route>
           <Route path="/categories" component={Categories} />
           <Route path="/films" component={Films} />
+          <Route path="/bookings" component={Bookings} />
+          <Route path="/bookings/new" component={NewBooking} />
+          <Route path="/bookings/:id">{({ id }) => <BookingDetail key={id} id={id!} />}</Route>
+          <Route path="/quotes" component={QuoteRequests} />
           <Route path="/packages" component={Packages} />
           <Route path="/addons" component={Addons} />
           <Route path="/teams" component={Teams} />
@@ -83,6 +93,7 @@ function Screens({
           <Route path="/pricing" component={Rules} />
           <Route path="/testimonials" component={Testimonials} />
           <Route path="/settings" component={Settings} />
+          <Route path="/payments" component={PaymentSettings} />
           <Route path="/account">
             <Account email={email} />
           </Route>

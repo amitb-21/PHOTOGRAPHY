@@ -109,6 +109,7 @@ The code is a **modular monolith**: one Worker, one site, but split into feature
 5. Booking status → `payment_submitted`; owner notified.
 6. Owner verifies in dashboard → payment `verified`, receipt number allocated atomically, booking `confirmed`, hold cleared; email to customer.
 7. Owner rejects → payment `rejected`; booking back to `pending_payment` if hold still valid, else released.
+8a. Daily cron (`0 3 * * *`, 08:30 India time): one email to the owner listing payments in `submitted` for more than 24 hours (`modules/notifications`). Nothing expires; nothing is sent when none are waiting.
 8. Hourly cron: bookings in `pending_payment` with `hold_expires_at < now` → `expired`; their booking_days freed.
 
 ### Photo upload (decided: through the Worker's R2 binding, no signed URLs)
@@ -119,7 +120,7 @@ The code is a **modular monolith**: one Worker, one site, but split into feature
 - Customer payment screenshots use the same pattern: `PUT /api/bookings/:code/screenshot` (≤ 5 MB, image types only, Turnstile + rate limit).
 
 ### Receipt
-- Receipt data comes from `GET /api/bookings/:code/receipts/:id` (or admin equivalent); PDF built in the browser with pdf-lib. No server PDF work.
+- Receipt data comes from `GET /api/bookings/:code/documents` (or the admin equivalent); the PDF is built in the browser with pdf-lib: real text, or a picture of the page for scripts the embedded face lacks. No server PDF work.
 
 ## Security
 

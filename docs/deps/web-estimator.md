@@ -10,38 +10,43 @@ flowchart LR
 subgraph 0["apps"]
 subgraph 1["web"]
 subgraph 2["src"]
-subgraph 3["estimator"]
-4["Calendar.tsx"]
-5["Estimator.tsx"]
-6["estimator.css"]
-7["state.ts"]
-8["types.ts"]
-9["useCountUp.ts"]
+3["booking"]
+subgraph 4["estimator"]
+5["Calendar.tsx"]
+6["Estimator.tsx"]
+7["estimator.css"]
+8["state.ts"]
+9["types.ts"]
+A["useCountUp.ts"]
 end
 end
 end
 end
-subgraph A["packages"]
-B["booking-core"]
-C["shared"]
+subgraph B["packages"]
+C["booking-core"]
+D["shared"]
 end
-4-->B
-5-->4
-5-->6
-5-->7
-5-->8
-5-->9
-5-->B
+3-->6
+3-->9
+3-->C
+3-->D
 5-->C
-7-->8
-7-->B
-7-->C
-8-->B
+6-->5
+6-->7
+6-->8
+6-->9
+6-->A
+6-->C
+6-->D
+8-->9
+8-->C
+8-->D
+9-->C
 
-style 4 fill:lime,color:black
 style 5 fill:lime,color:black
 style 6 fill:lime,color:black
 style 7 fill:lime,color:black
 style 8 fill:lime,color:black
 style 9 fill:lime,color:black
+style A fill:lime,color:black
 ```
