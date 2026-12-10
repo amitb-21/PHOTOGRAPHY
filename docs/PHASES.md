@@ -72,14 +72,17 @@ Also in this phase: per-package advance override (`advance_mode_override`), bala
 
 ## Phase 4 — Dashboard
 
-Backend
-- [ ] Summary, calendar, revenue queries; payments ledger; CSV export
-- [ ] Rescheduling (request + admin atomic move)
-- [ ] Daily cron marking bookings completed
-- [ ] Balance payment links; enquiries endpoints; settings endpoints (payment toggles, advance %, hold hours, GST)
+Plan approved 2026-12-10 (answers in DECISIONS.md → Phase 4). Built on branch `phase-4`; every step ends with unit tests, desktop Chromium e2e, lint, map:check, PROJECT_MAP.md, a commit and a push.
 
-Front end
-- [ ] Admin dashboard: cards, calendar, bookings table + filters, booking detail, verification queue, payments ledger, revenue chart, enquiries, settings
+- [ ] **4.1 Money and event figures (API).** Received, waiting to be checked, balance due, refunds owed; per month and per team; upcoming events; revenue by month.
+- [ ] **4.2 Dashboard screen.** Summary cards, upcoming events, revenue chart, badges, refunds list. It becomes the admin home.
+- [ ] **4.3 Teams and calendar.** Assign a team to a booked day; calendar of teams, holds, bookings, closed and limited dates.
+- [ ] **4.4 Admin reschedule.** Atomic move through the capacity guard, directly or from a request; customer emailed.
+- [ ] **4.5 Balance.** "Send balance reminder" email and a WhatsApp share of the booking link.
+- [ ] **4.6 Enquiries.** Contact-page form (Turnstile, rate limit), owner email, admin list.
+- [ ] **4.7 Bookings table, ledger, CSV.** Payment-status and date filters; payments ledger; CSV made in the browser.
+- [ ] **4.8 Completed bookings and settings.** Daily job and a manual action; check every SPEC §7 setting is editable.
+- [ ] **4.9 Done-when e2e, audits** (a11y, perf, UX), docs and status.
 
 **Done when:** owner can run a month entirely from the dashboard.
 

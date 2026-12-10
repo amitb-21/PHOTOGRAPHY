@@ -120,7 +120,8 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 - Phase 1 built and tested **locally** on branch `phase-1`, not merged, awaiting owner review (2026-12-07). Playwright (last full run): passing apart from the known issue below, on Chrome, Firefox, WebKit, emulated Pixel 7 and iPhone 14, reduced motion and JS off, with axe on every page and admin screen. Published story appears on the locally rebuilt site in about 12 s. Lighthouse mobile (local, fonts self-hosted): performance 100, accessibility 100, best practices 100, LCP ≤ 1.2 s.
 - Not tested: real phones, live site, deployed CPU, real email. See `docs/NEEDS_OWNER_ACCOUNT.md`.
 - Phase 2 (packages, add-ons, tiers/teams, date limits, estimator, availability calendar) built on branch `phase-2`, awaiting owner review (2026-12-09). Unit tests: shared, API and web pass. Chromium desktop e2e passes for the new public pages (reduced motion and JS-off included for `/packages`) and the five new admin screens. Placeholder prices and travel zones only. Not merged; do not start Phase 3 until approved.
-- Phase 3 (booking, payments, receipts, refunds, emails, `/book`, `/booking`) built on branch `phase-3`, awaiting owner review (2026-12-10). Unit tests and desktop Chromium e2e (site, admin, done-when) pass locally. Placeholder UPI and bank details. Not tested: phones, Firefox, Safari, real UPI payment, real email, deployed CPU. Not merged; do not start Phase 4 until approved.
+- Phase 3 (booking, payments, receipts, refunds, emails, `/book`, `/booking`) done and merged to `main` (PR #2, `eabea7b`, 2026-12-10). Unit tests and desktop Chromium e2e passed locally. Placeholder UPI and bank details. Not tested: phones, Firefox, Safari, real UPI payment, real email, deployed CPU.
+- Phase 4 (dashboard) in progress on branch `phase-4`; plan in docs/PHASES.md.
 
 ## Known issues
 
