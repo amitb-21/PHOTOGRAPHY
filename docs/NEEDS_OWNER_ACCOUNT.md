@@ -1,6 +1,6 @@
 # NEEDS THE OWNER'S ACCOUNT
 
-Phase 1 is built and tested locally. Everything below needs a real account (the studio owner's, see CLAUDE.md rule 12), so it sits behind a stub or config locally. Do these when the accounts exist.
+Updated 2026-12-10 (Phases 1–4 built and tested locally, Phase 5 started). The order to do these in, with commands, is `docs/DEPLOY.md`. Add `--env production` to every `wrangler` command. Everything below needs a real account (the studio owner's, see CLAUDE.md rule 12), so it sits behind a stub or config locally. Do these when the accounts exist.
 
 | # | What | Needs | Local stand-in | Done when |
 |---|---|---|---|---|
@@ -18,6 +18,10 @@ Phase 1 is built and tested locally. Everything below needs a real account (the 
 | 12 | Turnstile site + secret keys | Cloudflare account | Cloudflare's published always-pass test keys, or `TURNSTILE_STUB=1` offline (local and tests only; ignored in production) | Set the site key as `PUBLIC_TURNSTILE_SITE_KEY` in the Pages build settings. Real keys created; secret via `wrangler secret put TURNSTILE_SECRET` |
 | 13 | `IP_HASH_SECRET` (key for the HMAC of client IPs, used by the "2 unpaid bookings per IP" limit) | Cloudflare account | `apps/api/.dev.vars` (git-ignored); the e2e stack passes a throwaway one | `wrangler secret put IP_HASH_SECRET` with 32+ random characters (for example `openssl rand -base64 32`). Never in git or `wrangler.toml`. Changing it later only resets the per-IP counts |
 | 14 | Private R2 bucket `studio-proofs` for payment screenshots | Cloudflare account | The local `PROOFS` binding (no account needed) | Create the bucket and **never** give it a custom domain or turn on public access (r2.dev). Screenshots are read only through `GET /api/admin/payments/:id/screenshot` with a session |
+| 15 | Production block in `wrangler.toml`: database, buckets, vars, route, `workers_dev = false` | Cloudflare, domain | Top-level local config. **A production deploy today would have no database or storage** (Wrangler does not inherit them) | DEPLOY.md step 2 done; the dry run lists DB, BUCKET, PROOFS and LOGIN_LIMITER |
+| 16 | Rate limits for public endpoints and the wrong-phone-number lock | Cloudflare account | In memory, per server instance (only the login limiter uses a binding) | Decided and set up: more bindings, or accept the WAF rule plus Turnstile |
+| 17 | Real UPI id, bank details, prices, travel zones, studio name, phone, address | The owner | Placeholders | Entered in the admin before the site is shared |
+| 18 | Migrations `0010` and `0011` on the real database; daily completion and reminder jobs | Cloudflare account | Local D1 and local scheduled runs | `wrangler tail` shows the 03:00 UTC job running |
 
 ## Needs a real phone
 
@@ -29,5 +33,8 @@ Tests use emulated phones on a laptop. Check these on a mid-range Android phone 
 - The screen stays on during a long upload; switch to another app and back mid-upload.
 - Drag to reorder with a finger, and scroll past the grid without dragging by accident.
 - WhatsApp and call buttons open the right app.
+- Book a date, pay by UPI from the phone (the UPI button opens a payment app with the right amount), upload a screenshot.
+- Send an enquiry from the contact page.
+- Owner: run the Home, Calendar and Bookings screens on a phone.
 - Public pages feel smooth: scroll, photo viewer swipe, theme toggle.
 - TalkBack or VoiceOver: sign in, add a story, publish.

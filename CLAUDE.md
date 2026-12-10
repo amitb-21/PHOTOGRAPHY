@@ -11,6 +11,7 @@ Read this file first in every session. Detailed docs live in `docs/`:
 | `docs/DESIGN.md` | Design V2: type, colour, layout, photo shapes, effects, performance rules |
 | `docs/PHASES.md` | Build phases 0–7 with tasks and "done when" checks |
 | `docs/DECISIONS.md` | Locked decisions, open questions, risks |
+| `docs/DEPLOY.md` | First deploy, updates, backup, restore, rollback (never run on a real account yet) |
 
 ## Project in one paragraph
 
@@ -123,6 +124,7 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 - Phase 2 (packages, add-ons, tiers/teams, date limits, estimator, availability calendar) built on branch `phase-2`, awaiting owner review (2026-12-09). Unit tests: shared, API and web pass. Chromium desktop e2e passes for the new public pages (reduced motion and JS-off included for `/packages`) and the five new admin screens. Placeholder prices and travel zones only. Not merged; do not start Phase 3 until approved.
 - Phase 3 (booking, payments, receipts, refunds, emails, `/book`, `/booking`) done and merged to `main` (PR #2, `eabea7b`, 2026-12-10). Unit tests and desktop Chromium e2e passed locally. Placeholder UPI and bank details. Not tested: phones, Firefox, Safari, real UPI payment, real email, deployed CPU.
 - Phase 4 (dashboard: figures, calendar, teams, reschedule, balance reminder, enquiries, ledger + CSV, completion) built on branch `phase-4`, PR open, **not merged** (2026-12-10). Unit tests and desktop Chromium e2e passed locally. New migration `0011`. Not tested: phones, Firefox, Safari, real email, deployed CPU.
+- Phase 5, the part needing no accounts, on branch `phase-5` (from `phase-4`), no PR yet (2026-12-10): lint clean, Resend adapter tested with a faked fetch, deploy runbook, other-browser runs (open failures in PHASES.md 5.4), home LCP partly improved (still about 3.6 s with real-size photos).
 
 ## Known issues
 

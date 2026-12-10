@@ -152,7 +152,7 @@ Layered, all on free features; verify each is available on the account during Ph
 ## Backups (decided)
 
 - D1 Time Travel gives point-in-time restore for the last 7 days on the free plan.
-- Weekly `wrangler d1 export --remote` to a `.sql` file kept by the developer or owner (manual at first; optionally a scheduled GitHub Action). Restore procedure documented in `docs/RUNBOOK.md` (Phase 5).
+- Weekly `wrangler d1 export --remote` to a `.sql` file kept by the developer or owner (manual at first; optionally a scheduled GitHub Action). Backup, restore and rollback steps are in `docs/DEPLOY.md`.
 - R2: photos can be re-uploaded from the studio's originals; no separate backup in v1.
 
 ## Accounts (decided default)

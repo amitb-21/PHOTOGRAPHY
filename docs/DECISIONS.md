@@ -63,7 +63,7 @@
 | Travel | Owner-defined zones replace per_km |
 | Booking window | `min_lead_days` (7) and `max_horizon_months` (18), owner-set |
 | Admin recovery | Email reset link + break-glass script |
-| Backups | D1 Time Travel (7 days) + weekly `wrangler d1 export`; RUNBOOK.md in Phase 5 |
+| Backups | D1 Time Travel (7 days) + weekly `wrangler d1 export`; steps in DEPLOY.md |
 | Owner notifications | Email + dashboard badge; Telegram bot optional later |
 | Legal | Privacy policy + terms pages and consent checkbox (Phase 5) |
 | Accounts | Owner's accounts from Phase 1 start, developer invited; Phase 0 needs none |

@@ -168,6 +168,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `docs/DESIGN_V2.md` | Design V2: type, colour, layout, effects |
 | `docs/PHASES.md` | Build phases and "done when" checks |
 | `docs/DECISIONS.md` | Locked decisions, open questions, risks |
+| `docs/DEPLOY.md` | First deploy, updates, backup, restore, lock-out and rollback steps |
 | `docs/NEEDS_OWNER_ACCOUNT.md` | What needs the owner's accounts |
 | `docs/PROJECT_MAP.md` | This file |
 
