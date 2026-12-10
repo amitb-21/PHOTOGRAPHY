@@ -46,6 +46,22 @@ test.describe('public pages', () => {
     await scan(page, '/demo');
   });
 
+  test('the home page preloads only the first photo this screen will show', async ({ page }) => {
+    await page.goto('/');
+    const shown = await page
+      .locator('.opening picture img')
+      .evaluate((img: HTMLImageElement) => img.currentSrc);
+    const preloaded = await page
+      .locator('link[rel="preload"][as="image"]')
+      .evaluateAll((links) =>
+        (links as HTMLLinkElement[])
+          .filter((l) => matchMedia(l.media || 'all').matches)
+          .map((l) => l.imageSrcset),
+      );
+    expect(preloaded).toHaveLength(1);
+    expect(preloaded[0]).toContain(new URL(shown).pathname);
+  });
+
   test('fonts come from the site itself: nothing is requested from anyone else', async ({
     page,
     baseURL,

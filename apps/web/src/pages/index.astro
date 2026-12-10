@@ -60,7 +60,9 @@ const when = { haldi: 'Morning', mehendi: 'Afternoon', pheras: 'Evening' };
 <Base
   site={site}
   intro
-  preload={hero ? { src: hero.wide.src, srcset: hero.wide.srcset, sizes: heroSizes } : undefined}
+  preload={
+    hero ? { src: hero.wide.src, srcset: hero.wide.srcset, sizes: heroSizes, tall: hero.tall } : undefined
+  }
 >
   <section class:list={['opening', { bare: !hero }]}>
     <p class="label kicker">Weddings and celebrations</p>

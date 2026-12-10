@@ -94,7 +94,7 @@ Plan written 2026-12-10 on branch `phase-5` (cut from `phase-4`). Part A needs n
 
 - [x] **5.1 Lint clean-up:** the unused `eslint-disable no-empty` in `apps/web/src/components/IntroCover.astro`.
 - [x] **5.2 Resend mailer:** the adapter and unit tests with a mocked `fetch` (no real key, nothing sent).
-- [ ] **5.3 Home page speed:** bring mobile LCP towards 2.5 s without shortening or removing the intro.
+- [ ] **5.3 Home page speed:** bring mobile LCP towards 2.5 s without shortening or removing the intro. Partly done 2026-12-10: phones now preload the photo they show (58 KB less). Lighthouse mobile, local, real-size test photos, median of 5: 3.83 s before, 3.63 s after, runs range 2.4–3.9 s. Still over target; the biggest item left is the 196 KB hero photo (needs a smaller upload size, owner decision).
 - [x] **5.4 Other browsers:** public-site e2e on Firefox, WebKit, Pixel and iPhone emulation, one at a time, 3 GB free before each (admin e2e stays Chromium desktop, DECISIONS). Results 2026-12-10:
   - WebKit: 51 passed, 1 skipped.
   - Pixel 7: 49 passed, 3 failed; iPhone 14: 50 passed, 2 failed. Open: champagne package numbers fail contrast on phones; `/estimate` hides the WhatsApp and call buttons on phones.
