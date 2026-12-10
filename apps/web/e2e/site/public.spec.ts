@@ -38,10 +38,12 @@ test.describe('public pages', () => {
         await expect(page.locator('.contact-fab a[href^="tel:"]')).toBeVisible();
       }
       await imagesLoad(page);
-      await phoneLayout(page, isMobile, path);
-      // Loaded again with motion off: rows that fade in on scroll would otherwise be scanned hidden or half faded.
+      // Loaded again with motion off, to measure and scan the settled page: cards that grow in and rows that fade in
+      // on scroll would otherwise be caught half way.
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.reload();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
+      await phoneLayout(page, isMobile, path);
       await scan(page, path);
       // the 404 page itself is the one "failed to load" we expect
       expect(status === 404 ? errors.filter((e) => !e.includes('404')) : errors).toEqual([]);
