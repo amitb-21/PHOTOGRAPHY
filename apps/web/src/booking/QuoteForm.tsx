@@ -1,7 +1,7 @@
 import { formatDay, todayIST } from '@studio/booking-core';
 import { quoteRequestBody } from '@studio/shared';
-import { useState, type FormEvent } from 'react';
-import { Field } from './Field';
+import { useCallback, useState, type FormEvent } from 'react';
+import { Field, focusInvalid } from './Field';
 import { asError, request } from './http';
 import { Turnstile } from './Turnstile';
 import { fieldErrors } from './words';
@@ -28,12 +28,18 @@ export function QuoteForm({ onBack }: { onBack?: () => void }) {
     setForm((f) => ({ ...f, [k]: e.target.value }));
   const withDate = () => (date && !dates.includes(date) ? [...dates, date].sort() : dates).slice(0, 10);
 
+  // the form, and later the thank-you, replace what was on screen: focus follows to the new heading
+  const arrive = useCallback((h: HTMLHeadingElement | null) => h?.focus({ preventScroll: true }), []);
+
   async function send(e: FormEvent) {
     e.preventDefault();
     setProblem('');
     const body = { ...form, dates: withDate(), turnstileToken: token || 'pending' };
     const parsed = quoteRequestBody.safeParse(body);
-    if (!parsed.success) return setErrors(fieldErrors(parsed.error.issues));
+    if (!parsed.success) {
+      setErrors(fieldErrors(parsed.error.issues));
+      return void focusInvalid();
+    }
     setErrors({});
     if (!token) return setProblem('One moment: we are still checking you are not a robot.');
     setBusy(true);
@@ -49,8 +55,10 @@ export function QuoteForm({ onBack }: { onBack?: () => void }) {
 
   if (sent)
     return (
-      <section className="bk-card" aria-live="polite">
-        <h2 className="bk-h">Your request is with us</h2>
+      <section className="bk-card">
+        <h2 className="bk-h" tabIndex={-1} ref={arrive}>
+          Your request is with us
+        </h2>
         <p>We will get back to you with a price. Nothing has been held or paid yet.</p>
         <a className="pill line" href="/portfolio/">
           See our work meanwhile
@@ -60,7 +68,7 @@ export function QuoteForm({ onBack }: { onBack?: () => void }) {
 
   return (
     <form className="bk-form" onSubmit={send} noValidate aria-labelledby="quote-h">
-      <h2 id="quote-h" className="bk-h">
+      <h2 id="quote-h" className="bk-h" tabIndex={-1} ref={arrive}>
         Request a custom quote
       </h2>
       <p className="bk-hint">Tell us about your day. No dates are held and nothing is paid.</p>

@@ -1,5 +1,5 @@
 import { formatDay, formatINR, todayIST } from '@studio/booking-core';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Field } from './Field';
 import { asError, request } from './http';
 import type { BookingView } from './types';
@@ -10,13 +10,21 @@ type Done = (said: string) => Promise<void>;
 /** Cancel and ask for new dates. Both need the phone used at booking: a forwarded link is not enough. */
 export function Actions({ view, onDone }: { view: BookingView; onDone: Done }) {
   const [open, setOpen] = useState<Open>(null);
+  const section = useRef<HTMLElement>(null);
+  const was = useRef<Open>(null);
+  // the button and the form take each other's place: focus follows, both ways
+  useEffect(() => {
+    const target = open ? 'form input, form textarea' : was.current && `[data-open="${was.current}"]`;
+    if (target) section.current?.querySelector<HTMLElement>(target)?.focus();
+    was.current = open;
+  }, [open]);
   if (!view.canCancel && !view.canReschedule && !view.cancelBlocked) return null;
   const finish: Done = async (said) => {
     setOpen(null);
     await onDone(said);
   };
   return (
-    <section className="bk-card" aria-labelledby="change-h">
+    <section className="bk-card" aria-labelledby="change-h" ref={section}>
       <h2 id="change-h" className="bk-h">
         Change this booking
       </h2>
@@ -30,12 +38,12 @@ export function Actions({ view, onDone }: { view: BookingView; onDone: Done }) {
       {open === null && (
         <div className="bk-actions">
           {view.canReschedule && !view.reschedule && (
-            <button type="button" className="pill line" onClick={() => setOpen('dates')}>
+            <button type="button" className="pill line" data-open="dates" onClick={() => setOpen('dates')}>
               Request new dates
             </button>
           )}
           {view.canCancel && (
-            <button type="button" className="pill line" onClick={() => setOpen('cancel')}>
+            <button type="button" className="pill line" data-open="cancel" onClick={() => setOpen('cancel')}>
               Request cancellation
             </button>
           )}

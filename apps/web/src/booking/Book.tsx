@@ -1,9 +1,9 @@
 import { formatDay, formatINR } from '@studio/booking-core';
 import { customerInput, type PublicPackages } from '@studio/shared';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { Estimator } from '../estimator/Estimator';
 import { SELECTION_KEY, type Selection } from '../estimator/types';
-import { Field } from './Field';
+import { Field, focusInvalid } from './Field';
 import { asError, request, type BookingError } from './http';
 import { Policy } from './Policy';
 import { QuoteForm } from './QuoteForm';
@@ -35,6 +35,8 @@ function keep(s: Selection | null) {
 export function Book({ data }: { data: PublicPackages }) {
   const [step, setStep] = useState<Step>('choose');
   const [selection, setSelection] = useState<Selection | null>(null);
+  // held here, so going back to change a date does not wipe what was typed
+  const [form, setForm] = useState({ name: '', phone: '', email: '' });
 
   // The step is in the address (?step=details, ?quote=1), so the Back button goes back one step.
   useEffect(() => {
@@ -67,7 +69,14 @@ export function Book({ data }: { data: PublicPackages }) {
   if (step === 'quote') return <QuoteForm onBack={() => go('choose')} />;
   if (step === 'details' && selection)
     return (
-      <Details data={data} selection={selection} onBack={() => go('choose')} onQuote={() => go('quote')} />
+      <Details
+        data={data}
+        selection={selection}
+        form={form}
+        setForm={setForm}
+        onBack={() => go('choose')}
+        onQuote={() => go('quote')}
+      />
     );
   return (
     <>
@@ -91,18 +100,23 @@ export function Book({ data }: { data: PublicPackages }) {
   );
 }
 
+type Who = { name: string; phone: string; email: string };
+
 function Details({
   data,
   selection,
+  form,
+  setForm,
   onBack,
   onQuote,
 }: {
   data: PublicPackages;
   selection: Selection;
+  form: Who;
+  setForm: Dispatch<SetStateAction<Who>>;
   onBack: () => void;
   onQuote: () => void;
 }) {
-  const [form, setForm] = useState({ name: '', phone: '', email: '' });
   const [method, setMethod] = useState('');
   const [options, setOptions] = useState<PaymentOptions | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -128,7 +142,10 @@ function Details({
   async function book(quote: Selection['estimate']) {
     setProblem(null);
     const parsed = customerInput.safeParse(form);
-    if (!parsed.success) return setErrors(fieldErrors(parsed.error.issues));
+    if (!parsed.success) {
+      setErrors(fieldErrors(parsed.error.issues));
+      return void focusInvalid();
+    }
     setErrors({});
     if (!token)
       return setProblem({ code: '', message: 'One moment: we are still checking you are not a robot.' });

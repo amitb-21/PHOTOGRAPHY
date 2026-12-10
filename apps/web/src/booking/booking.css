@@ -339,8 +339,15 @@
   padding-block: 8px;
   border-bottom: 1px solid var(--rule);
 }
-:where(.bk-page, .bk-form, .bk-two, .bk-card, .bk-aside)
-  :where(a, button, input, textarea, summary):focus-visible {
-  outline: 2px solid var(--champagne);
-  outline-offset: 2px;
+/* read out, not shown */
+.bk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.bk-said:focus {
+  outline: none;
 }

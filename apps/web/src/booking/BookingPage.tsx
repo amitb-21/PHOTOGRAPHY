@@ -39,6 +39,8 @@ export function BookingPage() {
     await load();
     setSaid(text);
     window.scrollTo({ top: 0, behavior: 'auto' });
+    // what was pressed is gone: start again from the message
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.bk-said')?.focus());
   };
 
   if (code === '') return <Lookup />;
@@ -57,7 +59,7 @@ export function BookingPage() {
   const at = progress(view.status);
   return (
     <div className="bk-page">
-      <p role="status" className="bk-said">
+      <p role="status" className="bk-said" tabIndex={-1}>
         {said}
       </p>
       <Hero view={view} />
@@ -103,10 +105,12 @@ export function BookingPage() {
             <dt>Paid</dt>
             <dd>{formatINR(view.paid)}</dd>
           </div>
-          <div>
-            <dt>Advance to confirm</dt>
-            <dd>{formatINR(view.advanceDue)}</dd>
-          </div>
+          {(view.status === 'pending_payment' || view.status === 'payment_submitted') && (
+            <div>
+              <dt>Advance to confirm</dt>
+              <dd>{formatINR(view.advanceDue)}</dd>
+            </div>
+          )}
         </dl>
         <Policy tiers={view.refundPolicy} />
       </section>
@@ -134,7 +138,9 @@ function Hero({ view }: { view: BookingView }) {
   }, [confirmed, view.code]);
   return (
     <header ref={host} className={`bk-hero${confirmed ? ' is-confirmed' : ''}`}>
-      <h2 className="bk-h">{HEADLINE[view.status]}</h2>
+      <h2 className="bk-h">
+        {HEADLINE[view.holdOver && view.status === 'pending_payment' ? 'expired' : view.status]}
+      </h2>
       <p>
         {view.customer.name}, your booking code is
         <strong className="bk-code">{view.code}</strong>

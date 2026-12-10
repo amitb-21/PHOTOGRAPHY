@@ -1,5 +1,9 @@
 import { useId, type ReactNode } from 'react';
 
+/** After a failed check, the first wrong field takes focus, so it is read out with its message. */
+export const focusInvalid = () =>
+  requestAnimationFrame(() => document.querySelector<HTMLElement>('.bk-form [aria-invalid="true"]')?.focus());
+
 /** A labelled control with an optional hint and an error that screen readers are told about. */
 export function Field({
   label,

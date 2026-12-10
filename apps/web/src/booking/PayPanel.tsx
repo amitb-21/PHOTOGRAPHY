@@ -1,5 +1,5 @@
 import { formatINR } from '@studio/booking-core';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Field } from './Field';
 import { asError, request } from './http';
 import type { BookingView } from './types';
@@ -28,19 +28,24 @@ function Qr({ text }: { text: string }) {
 function Copy({ value, label }: { value: string; label: string }) {
   const [done, setDone] = useState(false);
   return (
-    <button
-      type="button"
-      className="bk-copy"
-      aria-label={`Copy ${label}`}
-      onClick={() =>
-        void navigator.clipboard?.writeText(value).then(() => {
-          setDone(true);
-          setTimeout(() => setDone(false), 2000);
-        })
-      }
-    >
-      {done ? 'Copied' : 'Copy'}
-    </button>
+    <>
+      <button
+        type="button"
+        className="bk-copy"
+        aria-label={done ? `Copied ${label}` : `Copy ${label}`}
+        onClick={() =>
+          void navigator.clipboard?.writeText(value).then(() => {
+            setDone(true);
+            setTimeout(() => setDone(false), 2000);
+          })
+        }
+      >
+        {done ? 'Copied' : 'Copy'}
+      </button>
+      <span role="status" className="bk-sr">
+        {done ? `${label} copied` : ''}
+      </span>
+    </>
   );
 }
 
@@ -53,6 +58,7 @@ export function PayPanel({ view, onDone }: { view: BookingView; onDone: (said: s
   const [busy, setBusy] = useState(false);
   // the advance is asked for straight away; the balance waits behind a button until the customer wants to pay it
   const [open, setOpen] = useState(false);
+  const arrive = useCallback((h: HTMLHeadingElement | null) => h?.focus({ preventScroll: true }), []);
   if (!instructions || next.kind === 'none') return null;
 
   async function send(e: FormEvent) {
@@ -98,7 +104,13 @@ export function PayPanel({ view, onDone }: { view: BookingView; onDone: (said: s
 
   return (
     <section className="bk-card" aria-labelledby="pay-h">
-      <h2 id="pay-h" className="bk-h">
+      <h2
+        id="pay-h"
+        className="bk-h"
+        tabIndex={-1}
+        // opened by "Pay balance", which is gone now: focus moves to what it opened
+        ref={open ? arrive : undefined}
+      >
         Pay {formatINR(next.amount)}
         {next.kind === 'balance' ? ' (balance)' : ' to confirm'}
       </h2>
