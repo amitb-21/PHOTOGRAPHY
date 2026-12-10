@@ -391,6 +391,8 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/enquiries/compose.ts` | Wires enquiries to the Worker |
 | `apps/api/src/modules/enquiries/README.md` | What an enquiry is |
 | `apps/api/src/modules/enquiries/enquiries.test.ts` | Enquiry rules |
+| `apps/api/src/modules/bookings/completion.ts` | Marking finished bookings completed |
+| `apps/api/src/modules/bookings/completion.test.ts` | Completion by the daily job and by hand |
 | `apps/api/src/modules/bookings/documents.ts` | Data for receipt and refund-note PDFs |
 | `apps/api/src/modules/bookings/customerSnapshot.test.ts` | Each booking keeps its own name and email |
 | `apps/api/src/modules/bookings/place.ts` | Writes a planned booking through the capacity guard (customers and the owner share it) |

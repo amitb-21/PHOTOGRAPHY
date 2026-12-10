@@ -77,6 +77,9 @@ bookingsAdminRoutes.post('/bookings/:id/reschedule', async (c) => {
 bookingsAdminRoutes.post('/bookings/:id/balance-reminder', async (c) =>
   c.json(await admin(c).balanceReminder(c.req.param('id'))),
 );
+bookingsAdminRoutes.post('/bookings/:id/complete', async (c) =>
+  c.json(await admin(c).markCompleted(c.req.param('id'))),
+);
 bookingsAdminRoutes.get('/bookings/:id/documents', async (c) =>
   c.json(await admin(c).documents(c.req.param('id'))),
 );

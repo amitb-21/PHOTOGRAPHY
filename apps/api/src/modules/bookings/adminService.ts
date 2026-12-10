@@ -216,6 +216,13 @@ export function createAdminService(deps: AdminServiceDeps) {
       return { balance };
     },
 
+    async markCompleted(bookingId: string) {
+      if (!(await repo.booking(bookingId))) throw notFound('Booking');
+      if (!(await repo.complete(bookingId, clock.now())))
+        throw new ApiError(409, 'BOOKINGS_WRONG_STATE', 'Only a confirmed booking can be marked completed.');
+      return { status: 'completed' as const };
+    },
+
     async assignTeam(dayId: string, teamId: string | null) {
       const result = await repo.assignTeam(dayId, teamId);
       if (result === 'not_found')

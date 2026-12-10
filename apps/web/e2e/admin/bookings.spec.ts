@@ -423,6 +423,12 @@ test.describe('bookings: cancellation and refund', () => {
     await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\/919876543210\?text=/);
     await button(page, 'Email a balance reminder').click();
     await expect(notice(page).first()).toContainText('Reminder on its way');
+
+    await button(page, 'Mark as completed').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Mark as completed' }).click();
+    await expect(page.getByText('Completed').first()).toBeVisible();
+    await expect(button(page, 'Move to new dates')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /^Balance due/ })).toBeVisible();
   });
 
   test('the ledger shows the money and downloads it for Excel', async ({ page, api }, info) => {

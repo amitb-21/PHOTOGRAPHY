@@ -1,6 +1,7 @@
 /** All SQL for the owner's side: lists, detail, verifying money (with receipt numbers), adjustments, quote requests. */
 import { derivePaymentStatus } from '@studio/booking-core';
 import { ledger, type LedgerFilter } from './ledger';
+import { completeOne } from './completion';
 import { assignTeam, daysWithTeams, fillOnlyFreeTeam } from './teamDays';
 export interface QueueRow {
   paymentId: string;
@@ -119,6 +120,7 @@ export function createAdminRepository(db: D1Database) {
           WHERE p.status = 'submitted' ORDER BY p.created_at, p.rowid`,
       ),
     ledger: (f: LedgerFilter) => ledger(db, f),
+    complete: (bookingId: string, now: Date) => completeOne(db, bookingId, now),
     async list(f: {
       status?: string;
       q?: string;

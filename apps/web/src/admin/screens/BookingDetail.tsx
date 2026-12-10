@@ -28,6 +28,7 @@ type Which =
   | 'price'
   | 'advance'
   | 'cancel'
+  | 'complete'
   | { move: MoveFrom }
   | { refund: Detail['refunds'][number] }
   | { verify: Pay }
@@ -189,6 +190,11 @@ export function BookingDetail({ id }: { id: string }) {
         {canMove && (
           <button type="button" className="btn btn--ghost" onClick={() => setOpen({ move: { dates: [] } })}>
             Move to new dates
+          </button>
+        )}
+        {d.status === 'confirmed' && (
+          <button type="button" className="btn btn--ghost" onClick={() => setOpen('complete')}>
+            Mark as completed
           </button>
         )}
         {canAdjust && (
@@ -364,6 +370,7 @@ export function BookingDetail({ id }: { id: string }) {
       {open && typeof open === 'object' && 'move' in open && (
         <MoveDatesDialog d={d} from={open.move} onClose={() => setOpen(null)} onDone={done} />
       )}
+      {open === 'complete' && <CompleteDialog d={d} onClose={() => setOpen(null)} onDone={done} />}
       {open === 'cash' && <CashDialog d={d} onClose={() => setOpen(null)} onDone={done} />}
       {open === 'price' && <PriceDialog d={d} onClose={() => setOpen(null)} onDone={done} />}
       {open === 'advance' && <AdvanceDialog d={d} onClose={() => setOpen(null)} onDone={done} />}
@@ -446,6 +453,37 @@ function RejectDialog({ pay, onClose, onDone }: DialogProps & { pay: Pay }) {
           </button>
         </div>
       </form>
+    </Dialog>
+  );
+}
+
+function CompleteDialog({ d, onClose, onDone }: DialogProps & { d: Detail }) {
+  const { fail } = useFeedback();
+  const [busy, setBusy] = useState(false);
+  async function go() {
+    setBusy(true);
+    try {
+      await api('POST', `/bookings/${d.id}/complete`);
+      await onDone('Marked as completed.');
+    } catch (err) {
+      fail(err);
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog title="Is the work done?" onClose={onClose}>
+      <p>
+        A completed booking can no longer be moved or cancelled. Any balance can still be paid. This also
+        happens by itself the day after the last event day.
+      </p>
+      <div className="a-row">
+        <button type="button" className="btn" disabled={busy} onClick={go}>
+          Mark as completed
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={onClose}>
+          Not yet
+        </button>
+      </div>
     </Dialog>
   );
 }
