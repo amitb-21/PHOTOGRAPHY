@@ -6,6 +6,9 @@ import { defineConfig, devices } from '@playwright/test';
  *   site       public pages and the demo, in parallel
  *   admin      the dashboard, one test at a time (one shared database)
  *   done-when  publish a story, rebuild, see it on the site
+ *
+ * Accessibility (axe) scans run on Chromium and WebKit only (e2e/app.ts → scan); every functional check also runs
+ * on Firefox.
  */
 const suite = process.env.E2E_SUITE ?? 'site';
 // One folder per run, so a rerun never overwrites the trace of an earlier failure. Workers inherit the variable.

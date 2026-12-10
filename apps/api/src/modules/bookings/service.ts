@@ -106,6 +106,7 @@ export interface BookingsServiceDeps {
   random?: (n: number) => Uint8Array;
   viewLimiter: Limiter;
   payLimiter: Limiter;
+  changeLimiter: Limiter;
   /** Wrong phone numbers on cancel / reschedule: 5 an hour per booking, then locked for an hour. */
   phoneGuard: AttemptGuard;
   screenshotLimiter: Limiter;
@@ -139,9 +140,9 @@ export function createBookingsService(deps: BookingsServiceDeps) {
       );
   }
   /** The second factor for actions that change a booking: the phone used at booking, compared in its normal form. */
-  function verifyPhone(b: { id: string; customerPhone: string }, given: string, action: string) {
+  async function verifyPhone(b: { id: string; customerPhone: string }, given: string, action: string) {
     const key = `${b.id}:${action}`;
-    const wait = deps.phoneGuard.lockedFor(key);
+    const wait = await deps.phoneGuard.lockedFor(key);
     if (wait > 0)
       throw new ApiError(
         429,
@@ -152,7 +153,7 @@ export function createBookingsService(deps: BookingsServiceDeps) {
       );
     const a = normalizePhone(given);
     if (!a || a !== normalizePhone(b.customerPhone)) {
-      deps.phoneGuard.fail(key);
+      await deps.phoneGuard.fail(key);
       throw new ApiError(
         403,
         BOOKINGS_VERIFICATION_FAILED,
@@ -391,9 +392,9 @@ export function createBookingsService(deps: BookingsServiceDeps) {
      * a request the owner decides (with a refund from the booking's own tiers). Nothing is refunded here.
      */
     async cancel(rawCode: string, body: CancelBody, ip: string) {
-      await limit(deps.payLimiter, ip);
+      await limit(deps.changeLimiter, ip);
       const b = await load(rawCode);
-      verifyPhone(b, body.phone, 'cancel');
+      await verifyPhone(b, body.phone, 'cancel');
       const now = clock.now();
       if ((await repo.paymentsOf(b.id)).some((p) => p.status === 'submitted'))
         throw new ApiError(
@@ -431,9 +432,9 @@ export function createBookingsService(deps: BookingsServiceDeps) {
 
     /** The customer proposes new dates. Stored and the owner is told; the owner checks availability and moves it (Phase 4). */
     async requestReschedule(rawCode: string, body: RescheduleBody, ip: string) {
-      await limit(deps.payLimiter, ip);
+      await limit(deps.changeLimiter, ip);
       const b = await load(rawCode);
-      verifyPhone(b, body.phone, 'reschedule');
+      await verifyPhone(b, body.phone, 'reschedule');
       if (!['payment_submitted', 'confirmed'].includes(b.status))
         throw new ApiError(
           409,

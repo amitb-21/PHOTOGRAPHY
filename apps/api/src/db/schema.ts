@@ -164,7 +164,7 @@ export const stories = sqliteTable(
   ],
 );
 
-/** id doubles as the upload "photoBase": object keys are `photos/<id>-<640|1280|2048>.webp`. */
+/** id doubles as the upload "photoBase": object keys are `photos/<id>-<640|960|1280|2048>.webp`. */
 export const photos = sqliteTable(
   'photos',
   {
@@ -555,3 +555,11 @@ export const bookingDays = sqliteTable(
 export const capacityGuard = sqliteTable('capacity_guard', { ok: integer('ok').notNull() }, () => [
   check('capacity_guard_ok', sql`ok = 1`),
 ]);
+
+/** Rate-limit counters with windows longer than a minute (lib/ratelimit.ts). Times are epoch milliseconds. */
+export const rateWindows = sqliteTable('rate_windows', {
+  key: text('key').primaryKey(),
+  windowStart: integer('window_start').notNull(),
+  count: integer('count').notNull(),
+  lockedUntil: integer('locked_until'),
+});

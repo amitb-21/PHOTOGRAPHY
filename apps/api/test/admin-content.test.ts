@@ -25,7 +25,7 @@ async function cat(name = 'Weddings ' + Math.random().toString(36).slice(2, 7), 
 }
 async function photo(storyId: string) {
   const slot = await j(await post('/photos/pending', { storyId }));
-  for (const size of [640, 1280, 2048]) {
+  for (const size of [640, 960, 1280, 2048]) {
     await call(`/api/admin/uploads/${slot.base}/${size}`, {
       method: 'PUT',
       body: webpBytes(16),
@@ -146,7 +146,7 @@ describe('stories', () => {
     expect(await env.BUCKET.head(`photos/${p}-2048.webp`)).not.toBeNull();
     expect((await api('DELETE', '/stories/' + s.id)).status).toBe(200);
     expect(await env.DB.prepare('SELECT id FROM photos WHERE id = ?').bind(p).first()).toBeNull();
-    for (const size of [640, 1280, 2048])
+    for (const size of [640, 960, 1280, 2048])
       expect(await env.BUCKET.head(`photos/${p}-${size}.webp`)).toBeNull();
   });
 });

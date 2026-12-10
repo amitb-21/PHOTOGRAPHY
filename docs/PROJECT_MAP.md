@@ -35,7 +35,7 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `api-portfolio` | `apps/api/src/modules/portfolio/` | `api-core`, `api-events`, `api-media`, `apps/api/src/env.ts`, `pkg-shared` | `api-studio`, `apps/api/src/app.ts` |
 | `api-rebuild` | `apps/api/src/modules/rebuild/` | `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-studio` | `apps/api/src/modules/studio/` | `api-core`, `api-events`, `api-media`, `api-portfolio`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
-| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-bookings`, `api-dashboard`, `api-enquiries`, `api-media`, `api-notifications`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
+| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-bookings`, `api-dashboard`, `api-enquiries`, `api-media`, `api-notifications`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-routes` | `apps/api/src/routes/` | `api-auth`, `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts` |
 | `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-media`, `pkg-shared`, `web-booking`, `web-documents` | none |
 | `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | `web-booking` |
@@ -168,6 +168,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `docs/DESIGN_V2.md` | Design V2: type, colour, layout, effects |
 | `docs/PHASES.md` | Build phases and "done when" checks |
 | `docs/DECISIONS.md` | Locked decisions, open questions, risks |
+| `docs/DEPLOY.md` | First deploy, updates, backup, restore, lock-out and rollback steps |
 | `docs/NEEDS_OWNER_ACCOUNT.md` | What needs the owner's accounts |
 | `docs/PROJECT_MAP.md` | This file |
 
@@ -295,7 +296,11 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/lib/db.ts` | Small D1 helpers (next sort order) |
 | `apps/api/src/lib/email.ts` | Mailer port and email sender (local log, Resend later) |
 | `apps/api/src/lib/http.ts` | `ApiError`, `parseBody`, public cache middleware |
-| `apps/api/src/lib/ratelimit.ts` | Rate limits |
+| `apps/api/src/lib/resend.ts` | Sends one email through Resend |
+| `apps/api/src/lib/resend.test.ts` | Resend adapter and mailer choice, with a faked fetch |
+| `apps/api/src/lib/ratelimit.ts` | Rate limits: the production binding, in memory locally |
+| `apps/api/src/lib/ratelimit.test.ts` | Production uses the binding and wrangler.toml declares it |
+| `apps/api/test/raw.d.ts` | Types for reading a file as text in tests |
 | `apps/api/src/modules/events/index.ts` | Public entry point of the event bus module (see its README.md) |
 | `apps/api/src/modules/events/bus.ts` | In-process event bus: `on`, `emit`, failing handlers never break the emitter |
 | `apps/api/src/modules/events/events.ts` | The app's event names and payloads |
@@ -604,6 +609,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/scripts/with-api.mjs` | Runs a command with a throwaway local API |
 | `apps/web/scripts/e2e-run.mjs` | Builds and runs the Playwright suites |
 | `apps/web/scripts/phone.mjs` | Local stack for a phone or this computer |
+| `apps/web/scripts/backfill-960.mjs` | One-off: make the 960 px copy of older photos |
 | `apps/web/scripts/seed.mjs` | Placeholder content through the admin API |
 | `apps/web/scripts/gen-art.mjs` | Placeholder artwork |
 | `apps/web/scripts/design-photos.mjs` | Copies local test photos (never committed) |

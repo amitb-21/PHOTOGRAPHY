@@ -104,7 +104,12 @@ test('a month run from the dashboard', async ({ page, api }, info) => {
   await expect(notice(page).filter({ hasText: 'Cash recorded' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /^Balance due/ })).toHaveCount(0);
 
-  // the job is done
+  // the day arrives (moved to today, as the test cannot wait 46 days) and the job is done
+  await expect(button(page, 'Mark as completed')).toBeDisabled();
+  await button(page, 'Move to new dates').click();
+  await page.getByLabel(`New date for ${formatDay(second)}`).fill(todayIST());
+  await button(page, 'Move the booking').click();
+  await expect(page.getByLabel(`Team for ${formatDay(todayIST())}`)).toBeVisible();
   await button(page, 'Mark as completed').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Mark as completed' }).click();
   await expect(notice(page).filter({ hasText: 'Marked as completed' })).toBeVisible();
@@ -123,7 +128,7 @@ test('a month run from the dashboard', async ({ page, api }, info) => {
 
   // and Home agrees: the whole value is this team's, with nothing left to collect
   await link(page, 'Home').click();
-  await goToMonth(page, second);
+  await goToMonth(page, todayIST()); // the event now falls in this month
   await expect(
     page.getByRole('list', { name: 'Teams' }).getByRole('listitem').filter({ hasText: name }),
   ).toContainText('value ₹1,00,000 · balance ₹0');

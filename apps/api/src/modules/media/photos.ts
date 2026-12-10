@@ -7,7 +7,7 @@ export interface PublicPhoto {
   height: number;
   alt: string;
   src: string; // 1280 px: the default
-  srcset: string; // 640w, 1280w, 2048w
+  srcset: string; // one per upload size, with real widths
   focalX: number;
   focalY: number;
   chapter: Chapter | null;

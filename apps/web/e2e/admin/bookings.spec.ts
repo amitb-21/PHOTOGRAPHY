@@ -424,6 +424,12 @@ test.describe('bookings: cancellation and refund', () => {
     await button(page, 'Email a balance reminder').click();
     await expect(notice(page).first()).toContainText('Reminder on its way');
 
+    // not before the last event day; then the day is moved to today
+    await expect(button(page, 'Mark as completed')).toBeDisabled();
+    await expect(page.getByText(/You can mark it completed from/)).toBeVisible();
+    await api('POST', `/bookings/${mine.bookingId}/reschedule`, { days: [{ date: todayIST() }] });
+    await page.reload();
+
     await button(page, 'Mark as completed').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Mark as completed' }).click();
     await expect(page.getByText('Completed').first()).toBeVisible();

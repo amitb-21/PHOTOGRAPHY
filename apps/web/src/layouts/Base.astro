@@ -15,7 +15,8 @@ interface Props {
   /** Header link to mark as the current page: portfolio | films | about | contact */
   current?: string;
   /** Preload the first (largest) image of the page. */
-  preload?: { src: string; srcset: string; sizes: string };
+  /** the first photo; `tall` is the one screens under 900 px show instead */
+  preload?: { src: string; srcset: string; sizes: string; tall?: { src: string; srcset: string } };
   /** Shutter intro on this page (the page script must run it). */
   intro?: boolean;
   /** Leave the footer's big invitation to pages that don't end in their own way. */
@@ -46,6 +47,18 @@ const desc = description || site.tagline;
         href={preload.src}
         imagesrcset={preload.srcset}
         imagesizes={preload.sizes}
+        media={preload.tall ? '(min-width: 900px)' : undefined}
+        fetchpriority="high"
+      />
+    )}
+    {preload?.tall && (
+      <link
+        rel="preload"
+        as="image"
+        href={preload.tall.src}
+        imagesrcset={preload.tall.srcset}
+        imagesizes={preload.sizes}
+        media="(max-width: 899px)"
         fetchpriority="high"
       />
     )}

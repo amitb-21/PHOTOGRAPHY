@@ -6,7 +6,7 @@ const file = (name: string, type = 'image/jpeg') => new File(['x'], name, { type
 const prepared = {
   width: 2048,
   height: 1365,
-  files: [640, 1280, 2048].map((size) => ({ size, blob: new Blob(['abc']) })),
+  files: [640, 960, 1280, 2048].map((size) => ({ size, blob: new Blob(['abc']) })),
 };
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
@@ -22,7 +22,7 @@ function deps(over: Partial<UploadDeps> = {}) {
 }
 
 describe('upload queue', () => {
-  it('uploads three sizes per photo and reports each saved photo', async () => {
+  it('uploads every size of each photo and reports each saved photo', async () => {
     const prepare = vi.fn<UploadDeps['prepare']>(async () => prepared);
     const d = deps({ prepare });
     const q = createUploadQueue(d);
@@ -31,7 +31,7 @@ describe('upload queue', () => {
     q.add([file('a.jpg'), file('b.png', 'image/png')], 'story1', 'Studio');
     await settle();
     expect(q.getSnapshot().map((i) => i.status)).toEqual(['done', 'done']);
-    expect(d.put).toHaveBeenCalledTimes(6);
+    expect(d.put).toHaveBeenCalledTimes(8);
     expect(prepare.mock.calls[0]?.[1]).toBe('Studio');
     expect(saved.mock.calls).toEqual([
       ['story1', { id: 'slot1', width: prepared.width, height: prepared.height }],
@@ -68,7 +68,7 @@ describe('upload queue', () => {
     q.add([file('a.jpg')], 's');
     await settle();
     expect(q.getSnapshot()[0]).toMatchObject({ status: 'failed', error: 'No connection', retryable: true });
-    expect(d.put).toHaveBeenCalledTimes(6);
+    expect(d.put).toHaveBeenCalledTimes(8);
     broken = false;
     q.retry(q.getSnapshot()[0]!.key);
     await settle();

@@ -188,8 +188,9 @@ let n = 0;
     transform: scaleX(var(--draw, 1));
     transform-origin: left;
   }
+  /* champagne is only decoration on cream (DESIGN.md): the numbers are muted ink there */
   ol[data-draw] > li > .num {
-    color: var(--champagne-d);
+    color: light-dark(var(--muted), var(--champagne-d));
   }
   .inc {
     list-style: none;

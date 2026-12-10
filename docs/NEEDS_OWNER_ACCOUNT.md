@@ -1,6 +1,6 @@
 # NEEDS THE OWNER'S ACCOUNT
 
-Phase 1 is built and tested locally. Everything below needs a real account (the studio owner's, see CLAUDE.md rule 12), so it sits behind a stub or config locally. Do these when the accounts exist.
+Updated 2026-12-10 (Phases 1–4 built and tested locally, Phase 5 started). The order to do these in, with commands, is `docs/DEPLOY.md`. Add `--env production` to every `wrangler` command. Everything below needs a real account (the studio owner's, see CLAUDE.md rule 12), so it sits behind a stub or config locally. Do these when the accounts exist.
 
 | # | What | Needs | Local stand-in | Done when |
 |---|---|---|---|---|
@@ -10,7 +10,7 @@ Phase 1 is built and tested locally. Everything below needs a real account (the 
 | 4 | Check the Pages free monthly build limit | Cloudflare Pages | none | Limit noted in ARCHITECTURE.md; debounce settings adjusted if needed |
 | 5 | Bot Fight Mode | Cloudflare zone | none | Enabled |
 | 6 | WAF rate-limiting rule on `/api/*` | Cloudflare zone (Free plan includes 1 rule) | none | Rule active (e.g. 100 req/min per IP) |
-| 7 | Workers Rate Limiting binding | Cloudflare account | In-memory limiter with the same interface | Binding `LOGIN_LIMITER` exists and `429` shows up in a manual test |
+| 7 | Workers Rate Limiting bindings | Cloudflare account | In-memory limiter with the same interface and numbers | `LIMIT_3`, `LIMIT_5`, `LIMIT_30` (declared in `wrangler.toml`) show on the deployed Worker and `429` shows up in a manual test |
 | 8 | Resend: account, domain DNS, API key | Resend, domain | Mail goes to a stub outbox (`/api/dev/outbox`, console) | `wrangler secret put RESEND_API_KEY`, set `SITE_URL` (public site address, for email links); `MAIL_FROM` set; the password-reset email arrives |
 | 9 | R2 bucket + custom domain `img.<domain>` | Cloudflare, domain | `/media/*` dev route reads the local R2 binding | `PUBLIC_MEDIA_URL` set to the custom domain; photos load from it |
 | 10 | D1 database, secrets, cron triggers, first admin | Cloudflare account | Local D1, `pnpm --filter api admin:create` | `wrangler d1 create studio`, real `database_id` in the production env, `db:migrate:remote`, `admin:create -- <email> --remote` |
@@ -18,6 +18,10 @@ Phase 1 is built and tested locally. Everything below needs a real account (the 
 | 12 | Turnstile site + secret keys | Cloudflare account | Cloudflare's published always-pass test keys, or `TURNSTILE_STUB=1` offline (local and tests only; ignored in production) | Set the site key as `PUBLIC_TURNSTILE_SITE_KEY` in the Pages build settings. Real keys created; secret via `wrangler secret put TURNSTILE_SECRET` |
 | 13 | `IP_HASH_SECRET` (key for the HMAC of client IPs, used by the "2 unpaid bookings per IP" limit) | Cloudflare account | `apps/api/.dev.vars` (git-ignored); the e2e stack passes a throwaway one | `wrangler secret put IP_HASH_SECRET` with 32+ random characters (for example `openssl rand -base64 32`). Never in git or `wrangler.toml`. Changing it later only resets the per-IP counts |
 | 14 | Private R2 bucket `studio-proofs` for payment screenshots | Cloudflare account | The local `PROOFS` binding (no account needed) | Create the bucket and **never** give it a custom domain or turn on public access (r2.dev). Screenshots are read only through `GET /api/admin/payments/:id/screenshot` with a session |
+| 15 | Production block in `wrangler.toml`: database, buckets, vars, route, `workers_dev = false` | Cloudflare, domain | Top-level local config. **A production deploy today would have no database or storage** (Wrangler does not inherit them) | DEPLOY.md step 2 done; the dry run lists DB, BUCKET, PROOFS and LOGIN_LIMITER |
+| 16 | Migration `0012` (rate-limit counters) on the real database | Cloudflare account | Local D1 | Applied with the other migrations; a sixth booking within 10 minutes answers `429` |
+| 17 | Real UPI id, bank details, prices, travel zones, studio name, phone, address | The owner | Placeholders | Entered in the admin before the site is shared |
+| 18 | Migrations `0010` and `0011` on the real database; daily completion and reminder jobs | Cloudflare account | Local D1 and local scheduled runs | `wrangler tail` shows the 03:00 UTC job running |
 
 ## Needs a real phone
 
@@ -29,5 +33,8 @@ Tests use emulated phones on a laptop. Check these on a mid-range Android phone 
 - The screen stays on during a long upload; switch to another app and back mid-upload.
 - Drag to reorder with a finger, and scroll past the grid without dragging by accident.
 - WhatsApp and call buttons open the right app.
+- Book a date, pay by UPI from the phone (the UPI button opens a payment app with the right amount), upload a screenshot.
+- Send an enquiry from the contact page.
+- Owner: run the Home, Calendar and Bookings screens on a phone.
 - Public pages feel smooth: scroll, photo viewer swipe, theme toggle.
 - TalkBack or VoiceOver: sign in, add a story, publish.

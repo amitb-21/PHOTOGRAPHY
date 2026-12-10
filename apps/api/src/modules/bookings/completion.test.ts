@@ -55,9 +55,30 @@ describe('completed bookings', () => {
     expect(await status(id)).toBe('completed');
   });
 
+  const moveDay = (id: string, from: string, to: string) =>
+    env.DB.prepare('UPDATE booking_days SET date = ? WHERE booking_id = ? AND date = ?')
+      .bind(to, id, from)
+      .run();
+
+  it('the owner cannot mark it completed before the last event day', async () => {
+    const { pkg } = await shop(cookie);
+    const id = await confirmed(pkg, day(140));
+    const early = await api('POST', `/bookings/${id}/complete`);
+    expect(early.status).toBe(409);
+    expect((await j(early)).error.code).toBe('BOOKINGS_TOO_EARLY');
+    // tomorrow is still too early; today (India) is the first day it is allowed
+    await moveDay(id, day(140), addDays(todayIST(), 1));
+    expect((await api('POST', `/bookings/${id}/complete`)).status).toBe(409);
+    expect(await status(id)).toBe('confirmed');
+    await moveDay(id, addDays(todayIST(), 1), todayIST());
+    expect((await api('POST', `/bookings/${id}/complete`)).status).toBe(200);
+    expect(await status(id)).toBe('completed');
+  });
+
   it('the owner can mark a confirmed booking completed, and only that', async () => {
     const { pkg } = await shop(cookie);
     const id = await confirmed(pkg, day(127));
+    await moveDay(id, day(127), addDays(todayIST(), -1));
     expect((await api('POST', `/bookings/${id}/complete`)).status).toBe(200);
     expect(await status(id)).toBe('completed');
     expect((await api('POST', `/bookings/${id}/complete`)).status).toBe(409);

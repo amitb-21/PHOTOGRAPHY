@@ -63,7 +63,7 @@
 | Travel | Owner-defined zones replace per_km |
 | Booking window | `min_lead_days` (7) and `max_horizon_months` (18), owner-set |
 | Admin recovery | Email reset link + break-glass script |
-| Backups | D1 Time Travel (7 days) + weekly `wrangler d1 export`; RUNBOOK.md in Phase 5 |
+| Backups | D1 Time Travel (7 days) + weekly `wrangler d1 export`; steps in DEPLOY.md |
 | Owner notifications | Email + dashboard badge; Telegram bot optional later |
 | Legal | Privacy policy + terms pages and consent checkbox (Phase 5) |
 | Accounts | Owner's accounts from Phase 1 start, developer invited; Phase 0 needs none |
@@ -181,7 +181,7 @@ Skill advice (web-animation-design, make-interfaces-feel-better, emil-design-eng
 | 8 | Booking code | Prefix from settings + 8 characters from an unambiguous alphabet (no 0/O/1/I/L), e.g. `AS-7K3M9QX2`. `GET /api/bookings/:code` is rate-limited; the public page shows only the last 4 digits of the phone |
 | 9 | Custom advance per booking (owner, A) | The settings advance stays the default. The owner can override it on any one booking (percent or fixed), logged with who, when and why; never below what is already paid, never above the total; the customer's page shows it at once; an event emails the customer |
 | 10 | Custom / on-request bookings (owner, B) | "Request a custom quote" on /book makes a quote request: no hold, no payment, owner emailed. The owner creates a booking from it (or from scratch) with a custom total and advance, through the same capacity guard, with a hold of the hours set in settings (`hold_hours.admin`, default 48). The customer gets the booking link by email; the admin gets a WhatsApp share link. Admin-created bookings skip Turnstile and the 2-unpaid limit, but not the guard or the state machine |
-| 11 | Booking creation details (3.3) | Phone numbers are stored in one normalised form (10-digit Indian mobile, or `+` and digits from abroad) so the per-phone limit cannot be dodged by typing. "Unpaid" means `pending_payment` with a hold still running. Travel priced "quoted by the studio" cannot be booked online (`BOOKINGS_QUOTE_NEEDED`): it goes through a quote request. Limits: 5 bookings and 3 quote requests per address per 10 minutes. Turnstile uses a port: real check with `TURNSTILE_SECRET`, offline stand-in `TURNSTILE_STUB=1` (never in production). A `payment_submitted` booking keeps its days counted whatever its hold time says (the capacity rule looks at the status), so submitted bookings never expire and `hold_expires_at` stays for the reject rule (3.4) |
+| 11 | Booking creation details (3.3) | Phone numbers are stored in one normalised form (10-digit Indian mobile, or `+` and digits from abroad) so the per-phone limit cannot be dodged by typing. "Unpaid" means `pending_payment` with a hold still running. Travel priced "quoted by the studio" cannot be booked online (`BOOKINGS_QUOTE_NEEDED`): it goes through a quote request. Limits: 5 bookings and 3 quote requests per address per 10 minutes (changed by #32: per minute). Turnstile uses a port: real check with `TURNSTILE_SECRET`, offline stand-in `TURNSTILE_STUB=1` (never in production). A `payment_submitted` booking keeps its days counted whatever its hold time says (the capacity rule looks at the status), so submitted bookings never expire and `hold_expires_at` stays for the reject rule (3.4) |
 | 12 | Dev-only stand-ins fail closed in production | `TURNSTILE_STUB` is ignored when `ENV=production`; a missing `TURNSTILE_SECRET` rejects the booking and logs an error. The console mailer is refused in production (error logged; mail failures never fail a request). Tested. Any new dev-only stand-in follows the same rule |
 | 13 | Stale `payment_submitted` bookings (owner, 2026-12-10) | Submitted bookings never expire, so the queue shows each one's waiting time, highlights over 24 h, and the daily cron emails the owner a reminder (3.7). Never auto-expired |
 | 14 | Advance after a price change (owner, 2026-12-10) | A percent advance is worked out again on the new total. A custom fixed advance stays fixed but is capped at the new total (the amount the owner chose is kept, so it comes back if the total rises again). Never below what is already paid. When the advance changes, a separate `advance` row is logged next to the `price` row (who, when, why) and the customer is told (`booking.advance_changed`) |
@@ -205,6 +205,31 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 | 25 | Reschedule (owner) | Same number of days; price unchanged unless the owner changes it; a full or closed date is refused. The frozen refund tiers stay, but days-before-event are counted from the NEW first event date. Old and new dates are logged in `booking_changes`. A booking can be moved while held, waiting for a payment check, or confirmed (not after it is cancelled, done or its hold ran out); moving closes every open request for it (own call in 4.4) |
 | 26 | Enquiries | name, phone, optional email, event type, date, venue, budget, message. Without JavaScript the contact page shows WhatsApp, phone and email instead of the form |
 | 27 | Admin home | The dashboard replaces Stories as the first screen; Stories gets its own menu item |
+
+## Phase 5 decisions (2026-12-10)
+
+| # | Topic | Decision |
+|---|---|---|
+| 28 | Photo sizes | A 960 px (long edge) size is added to 640, 1280 and 2048; `photos:backfill-960` makes it for older photos. Measured: on its own it does not lighten the home hero on a mid-density phone, because a portrait copy is only 640 px wide |
+| 29 | Package numbers | Muted ink on the light page, champagne in dark |
+| 30 | Contact on `/estimate` phones | A compact WhatsApp icon button inside the sticky total bar (named for screen readers, 44 px) |
+| 31 | Completing a booking by hand | Not before the last event day; from that day on |
+| 32 | Public rate limits | Production uses Workers Rate Limiting bindings; the in-memory limiter is for local development and tests only. The binding counts over 10 or 60 seconds only, so every limit is per minute as in API.md (the earlier 10-minute windows are gone). Longer windows and the wrong-phone lock: see #37 |
+| 33 | Accessibility scans in tests | Chromium and WebKit only; every functional test still runs on Firefox |
+| 34 | Kept as built | Reschedule while a payment waits; team pre-fill saved at confirmation; enquiry budget as free text; eight admin tabs |
+
+## Phase 5 decisions (2026-12-11)
+
+| # | Topic | Decision |
+|---|---|---|
+| 35 | Home page speed | Mobile LCP of about 3.9 s is accepted (target 2.5 s); the phone hero photo is not made softer |
+| 36 | Effects on other browsers | Effects are judged on Chromium browsers only. Safari (iPhone included) and Firefox need working functionality |
+
+## Rate-limit windows (2026-12-11)
+
+| # | Topic | Decision |
+|---|---|---|
+| 37 | Longer rate-limit windows | The binding stays for per-minute bursts. D1 counters hold the original windows for the low-volume writes: bookings 5 per 10 min, quote requests 3 per 10 min, enquiries 3 a minute, wrong phone numbers 5 per hour (then locked for an hour), and the gallery PIN when it is built. Keys: HMAC of the address, or booking and action. This changes #32 and is a second exception to "no rate limiting with D1 writes" |
 
 ## Open (ask the user before building the affected part)
 

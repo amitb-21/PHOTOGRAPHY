@@ -36,14 +36,7 @@ test.describe('every admin screen', () => {
     });
   }
 
-  test('story editor, photo options and delete confirmation', async ({
-    page,
-    api,
-    isMobile,
-    browserName,
-  }, info) => {
-    // Known issue (CLAUDE.md): the Firefox test browser sometimes crashes when switched to dark mode here.
-    test.fixme(browserName === 'firefox', 'Page crashed in Firefox; manual check before launch');
+  test('story editor, photo options and delete confirmation', async ({ page, api, isMobile }, info) => {
     const story = await ownStory(api, unique(info, 'Scan'));
     try {
       await page.goto(`/admin/stories/${story.id}`);

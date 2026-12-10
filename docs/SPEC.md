@@ -20,7 +20,7 @@
 
 ## 2. Portfolio management (admin)
 
-- Bulk upload. In the browser: resize to web sizes (640, 1280, 2048 px long edge), convert to WebP, strip EXIF/location (canvas re-encode does this), optional watermark.
+- Bulk upload. In the browser: resize to web sizes (640, 960, 1280, 2048 px long edge), convert to WebP, strip EXIF/location (canvas re-encode does this), optional watermark.
 - Upload through the API Worker, which streams files into R2; then register photo rows via API.
 - Create stories, assign to categories, set cover, drag-to-reorder, publish/hide.
 - Edit testimonials, about text, contact details, WhatsApp number.

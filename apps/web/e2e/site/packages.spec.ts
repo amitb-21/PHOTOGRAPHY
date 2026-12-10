@@ -12,7 +12,7 @@ test.describe('packages page', () => {
     const essential = page.locator('ol[data-draw] > li', { hasText: 'Essential' });
     // the rows are drawn as they come into view
     await essential.scrollIntoViewIfNeeded();
-    await page.mouse.wheel(0, 200);
+    await page.evaluate(() => window.scrollBy(0, 200)); // mobile WebKit has no mouse wheel
     await expect(essential.getByRole('heading', { name: 'Essential' })).toBeVisible();
     await expect(essential).toContainText('₹95,000');
     await expect(essential).toContainText('6 hours a day included');

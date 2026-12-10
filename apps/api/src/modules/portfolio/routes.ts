@@ -68,7 +68,7 @@ portfolioRoutes.put('/uploads/:photoBase/:size', async (c) => {
   const base = c.req.param('photoBase');
   if (!NANOID_RE.test(base)) throw bad('photoBase: invalid');
   const size = uploadSize.safeParse(c.req.param('size'));
-  if (!size.success) throw bad('size must be 640, 1280 or 2048');
+  if (!size.success) throw bad('size must be 640, 960, 1280 or 2048');
   const key = await svc(c).storeUpload(base, size.data, c.req.raw.body, c.req.header('Content-Length'));
   return c.json({ key });
 });

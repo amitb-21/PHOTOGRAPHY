@@ -26,7 +26,7 @@ dev.get('/api/dev/pbkdf2-bench', async (c) => {
 
 dev.get('/media/*', async (c) => {
   const key = decodeURIComponent(c.req.path.replace(/^\/media\//, ''));
-  if (!/^photos\/[A-Za-z0-9_-]{21}-(640|1280|2048)\.webp$/.test(key)) return c.notFound();
+  if (!/^photos\/[A-Za-z0-9_-]{21}-(640|960|1280|2048)\.webp$/.test(key)) return c.notFound();
   const obj = await c.env.BUCKET.get(key);
   if (!obj) return c.notFound();
   return new Response(obj.body, {

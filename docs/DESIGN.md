@@ -210,7 +210,7 @@ gsap.ticker.lagSmoothing(0);
 - Three.js/WebGL: desktop only, loaded only on pages that use it, paused off-screen.
 - `prefers-reduced-motion: reduce` → no intro, no Lenis, no reveals, no petals; content shown immediately.
 - Public pages fully readable with JS off; never set hidden initial states in CSS — set them in JS.
-- Images: WebP, `srcset` (640/1280/2048), `loading="lazy"` except hero; explicit width/height to avoid layout shift.
+- Images: WebP, `srcset` (640/960/1280/2048), `loading="lazy"` except hero; explicit width/height to avoid layout shift.
 - Targets (check with Lighthouse on mobile): LCP ≤ 2.5 s, CLS ≤ 0.1, JS for motion ≤ ~100 KB gzipped on public pages (excluding optional Three.js).
 - Touch targets ≥ 44 px; visible focus; keyboard access for carousel, lightbox, prints (shuffle button as alternative to drag).
 

@@ -25,8 +25,10 @@ export interface Env {
   TURNSTILE_SECRET?: string;
   /** '1' = offline stand-in for Turnstile (local stack and tests only; ignored in production). */
   TURNSTILE_STUB?: string;
-  /** Workers Rate Limiting binding (5/min). Absent locally: an in-memory stub is used. */
-  LOGIN_LIMITER?: RateLimit;
+  /** Workers Rate Limiting bindings (requests a minute), required in production. Local dev and tests count in memory. */
+  LIMIT_3?: RateLimit;
+  LIMIT_5?: RateLimit;
+  LIMIT_30?: RateLimit;
 }
 
 export const isDev = (env: Env) => env.ENV === 'development';

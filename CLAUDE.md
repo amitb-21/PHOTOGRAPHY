@@ -11,6 +11,7 @@ Read this file first in every session. Detailed docs live in `docs/`:
 | `docs/DESIGN.md` | Design V2: type, colour, layout, photo shapes, effects, performance rules |
 | `docs/PHASES.md` | Build phases 0–7 with tasks and "done when" checks |
 | `docs/DECISIONS.md` | Locked decisions, open questions, risks |
+| `docs/DEPLOY.md` | First deploy, updates, backup, restore, rollback (never run on a real account yet) |
 
 ## Project in one paragraph
 
@@ -76,7 +77,7 @@ pnpm --filter web phone                   # local stack open to the Wi-Fi networ
 pnpm --filter web laptop                  # the same stack, only for this computer (http://127.0.0.1:8787/)
 pnpm --filter web test:quick              # site suite on desktop Chromium, reduced motion and JS off (2 workers)
 pnpm test                                 # vitest, one package at a time, at most 2 workers
-bash scripts/suite.sh [checks site admin done]  # a step's checks; stops its own processes, needs 3 GB free for e2e
+bash scripts/suite.sh [checks site admin done]  # a step's checks (site:<project> = one other browser); stops its own processes, needs 3 GB free for e2e
 pnpm lint && pnpm typecheck
 pnpm deps:check                           # module boundaries + circular imports (dependency-cruiser)
 pnpm deps:graph                           # rewrite docs/deps/*.md and the module table in docs/PROJECT_MAP.md
@@ -122,9 +123,9 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 - Not tested: real phones, live site, deployed CPU, real email. See `docs/NEEDS_OWNER_ACCOUNT.md`.
 - Phase 2 (packages, add-ons, tiers/teams, date limits, estimator, availability calendar) built on branch `phase-2`, awaiting owner review (2026-12-09). Unit tests: shared, API and web pass. Chromium desktop e2e passes for the new public pages (reduced motion and JS-off included for `/packages`) and the five new admin screens. Placeholder prices and travel zones only. Not merged; do not start Phase 3 until approved.
 - Phase 3 (booking, payments, receipts, refunds, emails, `/book`, `/booking`) done and merged to `main` (PR #2, `eabea7b`, 2026-12-10). Unit tests and desktop Chromium e2e passed locally. Placeholder UPI and bank details. Not tested: phones, Firefox, Safari, real UPI payment, real email, deployed CPU.
-- Phase 4 (dashboard: figures, calendar, teams, reschedule, balance reminder, enquiries, ledger + CSV, completion) built on branch `phase-4`, PR open, **not merged** (2026-12-10). Unit tests and desktop Chromium e2e passed locally. New migration `0011`. Not tested: phones, Firefox, Safari, real email, deployed CPU.
+- Phase 4 (dashboard: figures, calendar, teams, reschedule, balance reminder, enquiries, ledger + CSV, completion) done and merged to `main` (PR #3, `b27b749`, 2026-12-11). Unit tests and desktop Chromium e2e passed locally. New migration `0011`. Not tested: phones, Firefox, Safari, real email, deployed CPU.
+- Phase 5, the part needing no accounts, done on branch `phase-5` (2026-12-11): lint clean, Resend adapter (faked fetch only), deploy runbook, 960 px photo size, rate-limit bindings for production with longer windows in D1 (migration `0012`), other-browser runs. Mobile LCP about 3.9 s accepted. Left: SEO, privacy and terms (need the owner's details), going live (needs accounts), real devices and screen reader.
 
 ## Known issues
 
-- **`apps/web/src/components/IntroCover.astro` lint warning** (unused `eslint-disable no-empty` directive). Harmless; left as is, to be fixed in Phase 5 (launch polish).
-- **Desktop Firefox, test browser only so far:** "Page crashed" when a test switches to dark mode on public pages or the story editor. Not caused by parallel workers or the self-hosted fonts (same with one worker and on the commit before). The page checks and the story editor scan are `test.fixme` on Firefox. **Manual check in real Firefox before launch.**
+- **Testing in Firefox:** the accessibility (axe) scans crash the Firefox test browser ("Page crashed"), so they run on Chromium and WebKit only (DECISIONS #33, `apps/web/e2e/app.ts`). Every functional test still runs on Firefox. **Manual check in real Firefox, including dark mode, before launch.**

@@ -1,19 +1,17 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../env';
 import { ApiError } from '../../lib/http';
-import { memoryLimiter } from '../../lib/ratelimit';
+import { limiterFor } from '../../lib/ratelimit';
 import { REBUILD_HOOK_FAILED, REBUILD_RATE_LIMITED } from './errors';
 import { rebuildFromEnv } from './compose';
 
 export const rebuildRoutes = new Hono<AppEnv>();
 
-const manualLimit = memoryLimiter(3, 60);
-
 rebuildRoutes.get('/rebuild', async (c) => c.json(await rebuildFromEnv(c.env).state()));
 
 /** Start a site build right now (the "Rebuild site" button). Saves already trigger builds on their own. */
 rebuildRoutes.post('/rebuild', async (c) => {
-  const rl = await manualLimit.hit(`rebuild:${c.get('adminId')}`);
+  const rl = await limiterFor(c.env, 'rebuild').hit(c.get('adminId'));
   if (!rl.ok)
     throw new ApiError(
       429,

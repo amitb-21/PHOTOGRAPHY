@@ -6,13 +6,13 @@ export const NANOID_RE = /^[A-Za-z0-9_-]{21}$/;
 export const photoBase = z.string().regex(NANOID_RE, 'invalid id');
 export const id = z.string().regex(NANOID_RE, 'invalid id');
 
-export const UPLOAD_SIZES = [640, 1280, 2048] as const;
+export const UPLOAD_SIZES = [640, 960, 1280, 2048] as const;
 export const uploadSize = z.coerce
   .number()
   .int()
   .refine(
     (n): n is (typeof UPLOAD_SIZES)[number] => (UPLOAD_SIZES as readonly number[]).includes(n),
-    'size must be 640, 1280 or 2048',
+    'size must be 640, 960, 1280 or 2048',
   );
 
 const text = (max: number) => z.string().trim().max(max);
@@ -70,7 +70,7 @@ export const storyInput = z.object({
 });
 /** Step 1 of an upload: the server issues a slot (photos row, status 'pending') and returns its base id. */
 export const pendingPhotoInput = z.object({ storyId: id.nullish() });
-/** Step 3: after the three sizes are uploaded, register dimensions and alt text; the photo becomes 'ready'. */
+/** Step 3: after every size is uploaded, register dimensions and alt text; the photo becomes 'ready'. */
 export const photoCompleteInput = z.object({
   width: z.number().int().min(1).max(10000),
   height: z.number().int().min(1).max(10000),

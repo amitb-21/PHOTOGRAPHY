@@ -113,10 +113,10 @@ The code is a **modular monolith**: one Worker, one site, but split into feature
 8. Hourly cron: bookings in `pending_payment` with `hold_expires_at < now` → `expired`; their booking_days freed.
 
 ### Photo upload (decided: through the Worker's R2 binding, no signed URLs)
-1. Admin selects files (JPEG, PNG, WebP; HEIC where the browser can decode it) → one photo at a time, a Web Worker makes 3 WebP sizes (long edge 640/1280/2048, never enlarged), watermark optional; redrawing strips EXIF and location. Where the browser cannot write WebP (Safari) a WASM encoder (`@jsquash/webp`, loaded only then) is used. Where workers have no canvas (iOS before 16.4) the page draws and the worker encodes.
+1. Admin selects files (JPEG, PNG, WebP; HEIC where the browser can decode it) → one photo at a time, a Web Worker makes 4 WebP sizes (long edge 640/960/1280/2048, never enlarged), watermark optional; redrawing strips EXIF and location. Where the browser cannot write WebP (Safari) a WASM encoder (`@jsquash/webp`, loaded only then) is used. Where workers have no canvas (iOS before 16.4) the page draws and the worker encodes.
 2. `POST /api/admin/photos/pending` → the server issues a slot (a `photos` row with status `pending` and a nanoid `base`).
-3. Browser sends each size with `PUT /api/admin/uploads/:base/:size` (the three sizes of one photo in parallel; a retry simply overwrites while the slot is pending). The Worker checks the first 12 bytes (`RIFF....WEBP`), picks the object key itself, sets the content type itself and **streams** the body into `env.BUCKET.put`. This is I/O, not CPU work; measure on the deployed Worker (NEEDS_OWNER_ACCOUNT.md). No S3 credentials, no SigV4 library, no bucket CORS. Request bodies are capped at 100 MB on the free plan; photos are ≤ 15 MB.
-4. `POST /api/admin/photos/:base/complete` (width, height, alt) checks all three sizes exist and marks the photo `ready`; after that the slot refuses uploads (409). Hourly cron deletes `pending` rows older than 24 h with their R2 objects.
+3. Browser sends each size with `PUT /api/admin/uploads/:base/:size` (the sizes of one photo in parallel; a retry simply overwrites while the slot is pending). The Worker checks the first 12 bytes (`RIFF....WEBP`), picks the object key itself, sets the content type itself and **streams** the body into `env.BUCKET.put`. This is I/O, not CPU work; measure on the deployed Worker (NEEDS_OWNER_ACCOUNT.md). No S3 credentials, no SigV4 library, no bucket CORS. Request bodies are capped at 100 MB on the free plan; photos are ≤ 15 MB.
+4. `POST /api/admin/photos/:base/complete` (width, height, alt) checks every size exists and marks the photo `ready`; after that the slot refuses uploads (409). Hourly cron deletes `pending` rows older than 24 h with their R2 objects.
 - Customer payment screenshots use the same pattern: `PUT /api/bookings/:code/screenshot` (≤ 5 MB, image types only, Turnstile + rate limit).
 
 ### Receipt
@@ -137,7 +137,7 @@ Layered, all on free features; verify each is available on the account during Ph
 4. **Turnstile** on every public POST.
 5. **Slot-hold abuse:** max 2 active `pending_payment` bookings per phone number and per IP; holds are short; owner can release any hold manually; dashboard shows suspicious bursts.
 6. **Graceful failure:** static site is unaffected by API trouble (static assets are separate and unlimited). If the API returns 429/5xx, booking pages show "Booking is busy — message us on WhatsApp" with the WhatsApp button.
-7. Do **not** implement rate limiting with D1 writes (burns the 100k writes/day quota). **One decided exception:** the admin login lockout stores one `login_failures` row per *failed* login only (already capped at 5/min by the limiter), clears it on success and deletes rows older than 1 h in the hourly cron.
+7. Do **not** implement rate limiting with D1 writes (burns the 100k writes/day quota). **Decided exceptions:** the low-volume writes with windows longer than a minute (`rate_windows`, DECISIONS #37; the per-minute binding is asked first, so a flood costs no writes), and the admin login lockout stores one `login_failures` row per *failed* login only (already capped at 5/min by the limiter), clears it on success and deletes rows older than 1 h in the hourly cron.
 - **Booking codes** are unguessable (e.g. `BK-2412-7F3Q` with ≥ 40 bits randomness in the suffix). Booking page shows only that booking.
 - **Gallery PINs** (P6): hashed; attempt limiting.
 - **Uploads:** via Worker; server picks the object key (never trusts client paths); size checks (photos ≤ 15 MB, screenshots ≤ 5 MB); **magic bytes are checked on the first chunk while streaming** (photos: WebP; screenshots: JPEG/PNG/WebP); the stored `Content-Type` is set by the server, never taken from the client; media is served with `X-Content-Type-Options: nosniff` (the R2 custom domain needs a Transform Rule adding that header: see NEEDS_OWNER_ACCOUNT.md).
@@ -152,7 +152,7 @@ Layered, all on free features; verify each is available on the account during Ph
 ## Backups (decided)
 
 - D1 Time Travel gives point-in-time restore for the last 7 days on the free plan.
-- Weekly `wrangler d1 export --remote` to a `.sql` file kept by the developer or owner (manual at first; optionally a scheduled GitHub Action). Restore procedure documented in `docs/RUNBOOK.md` (Phase 5).
+- Weekly `wrangler d1 export --remote` to a `.sql` file kept by the developer or owner (manual at first; optionally a scheduled GitHub Action). Backup, restore and rollback steps are in `docs/DEPLOY.md`.
 - R2: photos can be re-uploaded from the studio's originals; no separate backup in v1.
 
 ## Accounts (decided default)

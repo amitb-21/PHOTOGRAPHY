@@ -59,7 +59,7 @@ export function overallProgress(items: UploadItem[]) {
 
 /**
  * One photo at a time from start to finish, so a phone never holds two decoded originals.
- * The three sizes of that photo upload together. The queue lives outside React, so it survives navigation.
+ * The sizes of that photo upload together. The queue lives outside React, so it survives navigation.
  */
 export function createUploadQueue(deps: UploadDeps) {
   let items: UploadItem[] = [];

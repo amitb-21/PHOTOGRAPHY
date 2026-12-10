@@ -18,20 +18,31 @@ const PAGES = [
 
 test.describe('public pages', () => {
   for (const { path, h1, status = 200 } of PAGES) {
-    test(`${path}: content, images, contact buttons, layout, accessibility`, async ({
-      page,
-      isMobile,
-      browserName,
-    }) => {
-      // Known issue (CLAUDE.md): the Firefox test browser sometimes crashes when switched to dark mode here.
-      test.fixme(browserName === 'firefox', 'Page crashed in Firefox; manual check before launch');
+    test(`${path}: content, images, contact buttons, layout, accessibility`, async ({ page, isMobile }) => {
       const errors = collectErrors(page);
       const res = await page.goto(path);
       expect(res?.status()).toBe(status);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
-      await expect(page.locator('.contact-fab a[href^="https://wa.me/"]')).toBeVisible();
-      await expect(page.locator('.contact-fab a[href^="tel:"]')).toBeVisible();
+      if (isMobile && path === '/estimate/') {
+        // the total bar carries WhatsApp here; the floating buttons would cover it
+        const wa = page.getByRole('complementary', { name: 'Your estimate' }).getByRole('link', {
+          name: 'Message the studio on WhatsApp',
+        });
+        await expect(wa).toBeInViewport();
+        await expect(wa).toHaveAttribute('href', /^https:\/\/wa\.me\//);
+        const box = (await wa.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        await expect(page.locator('.contact-fab')).toBeHidden();
+      } else {
+        await expect(page.locator('.contact-fab a[href^="https://wa.me/"]')).toBeVisible();
+        await expect(page.locator('.contact-fab a[href^="tel:"]')).toBeVisible();
+      }
       await imagesLoad(page);
+      // Loaded again with motion off, to measure and scan the settled page: cards that grow in and rows that fade in
+      // on scroll would otherwise be caught half way.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.reload();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
       await phoneLayout(page, isMobile, path);
       await scan(page, path);
       // the 404 page itself is the one "failed to load" we expect
@@ -44,6 +55,22 @@ test.describe('public pages', () => {
     await page.goto('/demo');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await scan(page, '/demo');
+  });
+
+  test('the home page preloads only the first photo this screen will show', async ({ page }) => {
+    await page.goto('/');
+    const shown = await page
+      .locator('.opening picture img')
+      .evaluate((img: HTMLImageElement) => img.currentSrc);
+    const preloaded = await page
+      .locator('link[rel="preload"][as="image"]')
+      .evaluateAll((links) =>
+        (links as HTMLLinkElement[])
+          .filter((l) => matchMedia(l.media || 'all').matches)
+          .map((l) => l.imageSrcset),
+      );
+    expect(preloaded).toHaveLength(1);
+    expect(preloaded[0]).toContain(new URL(shown).pathname);
   });
 
   test('fonts come from the site itself: nothing is requested from anyone else', async ({
