@@ -20,12 +20,13 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `pkg-media` | `packages/media/` | `pkg-shared` | `pkg-ui`, `web-admin`, `web-lib` |
 | `pkg-motion` | `packages/motion/` | none | `web-motion`, `web-scripts` |
 | `pkg-payments` | `packages/payments/` | none | `api-payments` |
-| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-bookings`, `api-media`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-booking`, `web-estimator`, `web-lib` |
+| `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-bookings`, `api-enquiries`, `api-media`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-booking`, `web-estimator`, `web-lib` |
 | `pkg-ui` | `packages/ui/` | `pkg-media` | none |
 | `api-auth` | `apps/api/src/modules/auth/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-routes`, `apps/api/src/app.ts` |
 | `api-bookings` | `apps/api/src/modules/bookings/` | `api-core`, `api-events`, `api-packages`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-notifications`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-dashboard` | `apps/api/src/modules/dashboard/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts` |
-| `api-events` | `apps/api/src/modules/events/` | none | `api-bookings`, `api-notifications`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts`, `apps/api/src/env.ts` |
+| `api-enquiries` | `apps/api/src/modules/enquiries/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
+| `api-events` | `apps/api/src/modules/events/` | none | `api-bookings`, `api-enquiries`, `api-notifications`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts`, `apps/api/src/env.ts` |
 | `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
 | `api-notifications` | `apps/api/src/modules/notifications/` | `api-bookings`, `api-core`, `api-events`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-ordering` | `apps/api/src/modules/ordering/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
@@ -34,7 +35,7 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `api-portfolio` | `apps/api/src/modules/portfolio/` | `api-core`, `api-events`, `api-media`, `apps/api/src/env.ts`, `pkg-shared` | `api-studio`, `apps/api/src/app.ts` |
 | `api-rebuild` | `apps/api/src/modules/rebuild/` | `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-studio` | `apps/api/src/modules/studio/` | `api-core`, `api-events`, `api-media`, `api-portfolio`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
-| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-bookings`, `api-dashboard`, `api-media`, `api-notifications`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
+| `api-core` | `apps/api/src/lib/` | `apps/api/src/env.ts` | `api-auth`, `api-bookings`, `api-dashboard`, `api-enquiries`, `api-media`, `api-notifications`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-rebuild`, `api-routes`, `api-studio`, `apps/api/src/app.ts` |
 | `api-routes` | `apps/api/src/routes/` | `api-auth`, `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts` |
 | `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-media`, `pkg-shared`, `web-booking`, `web-documents` | none |
 | `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | `web-booking` |
@@ -381,6 +382,13 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/bookings/balance.test.ts` | Balance reminder and paying after completion |
 | `apps/api/src/modules/bookings/teamDays.ts` | Team assignment on booked days |
 | `apps/api/src/modules/bookings/teamDays.test.ts` | Team assignment rules |
+| `apps/api/src/modules/enquiries/index.ts` | Public API of the enquiries module |
+| `apps/api/src/modules/enquiries/routes.ts` | Contact form and owner list routes |
+| `apps/api/src/modules/enquiries/service.ts` | Rate limit, robot check, store, announce |
+| `apps/api/src/modules/enquiries/repository.ts` | Enquiry SQL |
+| `apps/api/src/modules/enquiries/compose.ts` | Wires enquiries to the Worker |
+| `apps/api/src/modules/enquiries/README.md` | What an enquiry is |
+| `apps/api/src/modules/enquiries/enquiries.test.ts` | Enquiry rules |
 | `apps/api/src/modules/bookings/documents.ts` | Data for receipt and refund-note PDFs |
 | `apps/api/src/modules/bookings/customerSnapshot.test.ts` | Each booking keeps its own name and email |
 | `apps/api/src/modules/bookings/place.ts` | Writes a planned booking through the capacity guard (customers and the owner share it) |
@@ -482,12 +490,17 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/admin/screens/Calendar.tsx` | Owner calendar: teams, holds, bookings, closed dates |
 | `apps/web/src/admin/screens/MoveDates.tsx` | Move-to-new-dates dialog |
 | `apps/web/src/admin/screens/BalanceReminder.tsx` | Balance due: email and WhatsApp reminder |
+| `apps/web/src/admin/screens/Enquiries.tsx` | Owner’s enquiry list |
 | `apps/web/src/admin/screens/DayTeams.tsx` | Team picker on a booking’s dates |
 | `apps/web/src/admin/screens/Dashboard.tsx` | Admin home: figures, waiting items, teams, upcoming events, refunds |
 | `apps/web/src/admin/screens/RevenueChart.tsx` | Money received by month, bars and table |
 | `apps/web/src/admin/screens/summary.ts` | Shape of the dashboard figures and the tab count |
 | `apps/web/src/admin/lib/months.ts` | Month stepping and the chart scale |
 | `apps/web/src/admin/lib/months.test.ts` | Tests for months and scale |
+| `apps/web/e2e/admin/enquiries.spec.ts` | Contact form to owner list, in the browser |
+| `apps/web/src/booking/EnquiryForm.tsx` | Contact page message form |
+| `packages/shared/src/enquiries.ts` | Enquiry request shapes |
+| `apps/api/migrations/0011_enquiries.sql` | Enquiries table |
 | `apps/web/e2e/admin/dashboard.spec.ts` | Dashboard browser test |
 | `apps/web/src/admin/screens/AdminDocuments.tsx` | The owner’s receipt and refund-note downloads |
 | `apps/web/src/lib/site.ts` | The API client for this build |

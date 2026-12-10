@@ -6,6 +6,7 @@ const SCREENS = [
   { path: '/admin/', h1: 'Home' },
   { path: '/admin/stories', h1: 'Stories' },
   { path: '/admin/calendar', h1: 'Calendar' },
+  { path: '/admin/enquiries', h1: 'Enquiries' },
   { path: '/admin/stories/new', h1: 'New story' },
   { path: '/admin/categories', h1: 'Categories' },
   { path: '/admin/films', h1: 'Films' },

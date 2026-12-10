@@ -1,5 +1,6 @@
 ---
 import { instagramUrl, telUrl, whatsappUrl } from '@studio/shared';
+import { EnquiryForm } from '../booking/EnquiryForm';
 import Base from '../layouts/Base.astro';
 import Ending from '../components/Ending.astro';
 import { api, getSite } from '../lib/site';
@@ -65,6 +66,12 @@ const ask = wa || (site.email ? `mailto:${site.email}` : telUrl(site.phone));
       <span class="flap" data-flap />
     </div>
   </div>
+  <section class="write" aria-label="Write to us">
+    <noscript>
+      <p class="nojs">The message form needs JavaScript. Please use WhatsApp, phone or email above.</p>
+    </noscript>
+    <EnquiryForm client:only="react" />
+  </section>
   {ask && <Ending photos={covers} href={ask} external={Boolean(wa)} />}
   <script>
     import { motion } from '../motion';
@@ -124,6 +131,16 @@ const ask = wa || (site.email ? `mailto:${site.email}` : telUrl(site.phone));
   }
   .invite .empty p {
     margin-inline: auto;
+  }
+
+  .write {
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: var(--section) var(--pad);
+  }
+  .nojs {
+    padding: 24px;
+    border: 1px solid var(--rule);
   }
 
   /* the envelope only exists while it is opening */

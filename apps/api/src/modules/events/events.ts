@@ -6,6 +6,8 @@ export interface DomainEvents {
   'booking.created': { bookingId: string };
   /** A customer asked for a custom quote (nothing is held). */
   'quote.requested': { quoteRequestId: string };
+  /** Someone sent the contact form: the owner is told. */
+  'enquiry.received': { enquiryId: string };
   /** A customer said they paid (UTR, maybe a screenshot): the owner must check it. */
   'payment.submitted': { bookingId: string; paymentId: string };
   /** The owner rejected a payment: the customer is told why. */

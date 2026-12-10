@@ -83,6 +83,11 @@ export function createNotificationsRepository(db: D1Database) {
         'SELECT name, event_type AS eventType, location FROM quote_requests WHERE id = ?',
         id,
       ),
+    enquiry: (id: string) =>
+      one<{ name: string; eventType: string; date: string; venue: string }>(
+        'SELECT name, event_type AS eventType, date, venue FROM enquiries WHERE id = ?',
+        id,
+      ),
     rescheduleRequest: (id: string) =>
       one<{ days: string; note: string }>(
         'SELECT proposed_days AS days, note FROM reschedule_requests WHERE id = ?',

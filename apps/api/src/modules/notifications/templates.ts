@@ -177,6 +177,15 @@ export const ownerQuoteRequest = (
   subject: `New quote request: ${q.name}, ${q.eventType}`,
   text: `${q.name} asked for a custom quote for ${q.eventType}${q.location ? ` in ${q.location}` : ''}.\n\nOpen it: ${adminLink}`,
 });
+export const ownerEnquiry = (
+  e: { name: string; eventType: string; date: string; venue: string },
+  adminLink: string,
+): Mail => ({
+  subject: `New enquiry: ${e.name}, ${e.eventType}`,
+  text:
+    `${e.name} wrote about ${e.eventType}${e.date ? ` on ${formatDay(e.date)}` : ''}` +
+    `${e.venue ? ` in ${e.venue}` : ''}.\n\nTheir number and message are in the dashboard: ${adminLink}`,
+});
 export const ownerPaymentToCheck = (b: BookingFacts, amount: number, adminLink: string): Mail => ({
   subject: `Payment to check: ${b.customerName}, ${formatINR(amount)}`,
   text: `${b.customerName} says they paid ${formatINR(amount)} for ${about(b)}.\nCheck your account, then mark it received or not received.\n\nOpen it: ${adminLink}`,

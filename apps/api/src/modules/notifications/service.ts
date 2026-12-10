@@ -94,6 +94,17 @@ export function createNotifications(deps: NotificationsDeps) {
             );
         }),
       );
+      events.on('enquiry.received', ({ enquiryId }) =>
+        run(async () => {
+          const [e, studio] = await Promise.all([repo.enquiry(enquiryId), repo.studio()]);
+          if (e)
+            await send(
+              'enquiry.received',
+              studio.ownerEmails,
+              t.ownerEnquiry(e, `${deps.adminUrl}/enquiries`),
+            );
+        }),
+      );
       events.on('payment.submitted', ({ bookingId, paymentId }) =>
         run(async () => {
           const [f, p] = await Promise.all([facts(bookingId), repo.payment(paymentId)]);

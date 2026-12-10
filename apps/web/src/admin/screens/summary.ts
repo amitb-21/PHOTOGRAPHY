@@ -7,7 +7,7 @@ export interface Summary {
   received: number;
   waiting: { count: number; amount: number };
   refundsOwed: { count: number; amount: number };
-  requests: { cancellations: number; reschedules: number; quotes: number };
+  requests: { cancellations: number; reschedules: number; quotes: number; enquiries: number };
   teams: {
     teamId: string | null;
     name: string | null;
@@ -32,4 +32,5 @@ export const waitingCount = (s: Summary): number =>
   s.refundsOwed.count +
   s.requests.cancellations +
   s.requests.reschedules +
-  s.requests.quotes;
+  s.requests.quotes +
+  s.requests.enquiries;

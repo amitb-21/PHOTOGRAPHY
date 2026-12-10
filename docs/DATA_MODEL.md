@@ -32,7 +32,7 @@ Conventions: `id` = text (ULID/nanoid) unless noted. Money = integer **paise**. 
 | `receipts` | payment_id, number (unique), type (`receipt`/`tax_invoice`), taxable_amount, tax_amount, issued_at | Continuous series |
 | `refunds` | booking_id, number (unique, refund-note series), suggested_amount, amount, method (`upi`/`bank`/`cash`/`razorpay`), utr, status (`pending`/`refunded`), refunded_at, note | Subtracted in ledger/totals |
 | `reschedule_requests` | booking_id, proposed_days (JSON), status (`open`/`accepted`/`declined`), created_at | |
-| `enquiries` | name, phone, event_type, date, venue, budget, message, status (`new`/`contacted`/`converted`), created_at | |
+| `enquiries` | name, phone, email (optional), event_type, date, venue, budget, message, status (`new`/`contacted`/`converted`), ip_hash, created_at | migration `0011`; index on status + created_at |
 | `galleries` (P6) | booking_id, pin_hash, selection_limit, extra_price, deadline, status (`open`/`submitted`/`closed`), submitted_at, delete_after | |
 | `gallery_photos` (P6) | gallery_id, r2_key, original_filename, sort_order | |
 | `selections` (P6) | gallery_photo_id, comment, selected_at | |

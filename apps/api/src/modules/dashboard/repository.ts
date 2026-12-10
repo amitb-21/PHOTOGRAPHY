@@ -79,10 +79,11 @@ export function createDashboardRepository(db: D1Database) {
         "SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS amount FROM refunds WHERE status = 'pending'",
       ),
     requests: () =>
-      one<{ cancellations: number; reschedules: number; quotes: number }>(
+      one<{ cancellations: number; reschedules: number; quotes: number; enquiries: number }>(
         `SELECT (SELECT COUNT(*) FROM bookings WHERE status = 'cancellation_requested') AS cancellations,
                 (SELECT COUNT(*) FROM reschedule_requests WHERE status = 'open') AS reschedules,
-                (SELECT COUNT(*) FROM quote_requests WHERE status = 'new') AS quotes`,
+                (SELECT COUNT(*) FROM quote_requests WHERE status = 'new') AS quotes,
+                (SELECT COUNT(*) FROM enquiries WHERE status = 'new') AS enquiries`,
       ),
     teams: () =>
       all<{ id: string; name: string; tierName: string }>(

@@ -15,6 +15,7 @@ import { Dashboard } from './screens/Dashboard';
 import { waitingCount, type Summary } from './screens/summary';
 import { useResource } from './queries';
 import { Dates } from './screens/Dates';
+import { Enquiries } from './screens/Enquiries';
 import { Films } from './screens/Films';
 import { Account, More } from './screens/More';
 import { Packages } from './screens/Packages';
@@ -39,7 +40,7 @@ const TABS = [
   { href: '/calendar', label: 'Calendar', match: /^\/calendar/ },
   { href: '/bookings', label: 'Bookings', match: /^\/(bookings|quotes)/ },
   { href: '/packages', label: 'Packages', match: /^\/(packages|addons|teams|dates|pricing)/ },
-  { href: '/more', label: 'More', match: /^\/(more|settings|payments|testimonials|account)/ },
+  { href: '/more', label: 'More', match: /^\/(more|enquiries|settings|payments|testimonials|account)/ },
 ];
 
 function Nav({ studioName }: { studioName: string }) {
@@ -106,6 +107,7 @@ function Screens({
           <Route path="/bookings/new" component={NewBooking} />
           <Route path="/bookings/:id">{({ id }) => <BookingDetail key={id} id={id!} />}</Route>
           <Route path="/quotes" component={QuoteRequests} />
+          <Route path="/enquiries" component={Enquiries} />
           <Route path="/packages" component={Packages} />
           <Route path="/addons" component={Addons} />
           <Route path="/teams" component={Teams} />

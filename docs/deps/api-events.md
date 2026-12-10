@@ -15,40 +15,43 @@ subgraph 2["src"]
 5["env.ts"]
 subgraph 6["modules"]
 7["bookings"]
-subgraph 8["events"]
-9["bus.ts"]
-A["events.ts"]
-B["index.ts"]
+8["enquiries"]
+subgraph 9["events"]
+A["bus.ts"]
+B["events.ts"]
+C["index.ts"]
 end
-C["notifications"]
-D["ordering"]
-E["packages"]
-F["portfolio"]
-G["studio"]
+D["notifications"]
+E["ordering"]
+F["packages"]
+G["portfolio"]
+H["studio"]
 end
 end
 end
 end
 3-->5
-3-->B
+3-->C
 4-->5
-4-->B
-5-->B
-7-->B
+4-->C
+5-->C
+7-->C
 7-->5
-A-->9
-B-->9
+8-->5
+8-->C
 B-->A
+C-->A
 C-->B
-D-->B
-E-->5
-E-->B
+D-->C
+E-->C
 F-->5
-F-->B
+F-->C
 G-->5
-G-->B
+G-->C
+H-->5
+H-->C
 
-style 9 fill:lime,color:black
 style A fill:lime,color:black
 style B fill:lime,color:black
+style C fill:lime,color:black
 ```

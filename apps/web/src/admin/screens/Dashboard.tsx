@@ -28,6 +28,10 @@ function NeedsYou({ s }: { s: Summary }) {
       title: many(s.requests.reschedules, 'request for new dates', 'requests for new dates'),
     },
     s.requests.quotes > 0 && { href: '/quotes', title: many(s.requests.quotes, 'new quote request') },
+    s.requests.enquiries > 0 && {
+      href: '/enquiries',
+      title: many(s.requests.enquiries, 'new enquiry', 'new enquiries'),
+    },
   ].filter((x): x is { href: string; title: string; note?: string } => !!x);
   return (
     <>
