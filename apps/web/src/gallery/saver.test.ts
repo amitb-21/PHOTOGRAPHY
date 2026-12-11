@@ -102,3 +102,55 @@ describe('saving the hearts', () => {
     expect(sent).toHaveLength(1);
   });
 });
+
+describe('while one save is still on its way', () => {
+  /** Each send waits until the test answers it. */
+  function held(fatal = false) {
+    const sent: { add: string[]; remove: string[] }[] = [];
+    const answers: { ok(): void; no(): void }[] = [];
+    const saver = createSaver({
+      send: (c) => {
+        sent.push(c);
+        return new Promise<void>((ok, no) => answers.push({ ok, no: () => no(new Error('refused')) }));
+      },
+      onState: () => {},
+      fatal: () => fatal,
+    });
+    return { saver, sent, answers };
+  }
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('does not send a second one beside it', async () => {
+    const { saver, sent, answers } = held();
+    saver.set('a', true);
+    await vi.advanceTimersByTimeAsync(800);
+    saver.set('b', true);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(sent).toHaveLength(1);
+    answers[0]!.ok();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(sent[1]).toEqual({ add: ['b'], remove: [] });
+  });
+
+  it('keeps the newer tap when the older one fails', async () => {
+    const { saver, sent, answers } = held();
+    saver.set('a', true);
+    await vi.advanceTimersByTimeAsync(800);
+    saver.set('a', false); // changed their mind meanwhile
+    answers[0]!.no();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(sent[1]).toEqual({ add: [], remove: ['a'] });
+  });
+
+  it('after a final refusal, drops the taps made meanwhile too', async () => {
+    const { saver, sent, answers } = held(true);
+    saver.set('a', true);
+    await vi.advanceTimersByTimeAsync(800);
+    saver.set('b', true);
+    answers[0]!.no();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sent).toHaveLength(1);
+    expect(saver.pending()).toBe(false);
+  });
+});

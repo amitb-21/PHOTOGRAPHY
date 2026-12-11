@@ -240,6 +240,8 @@ describe("the customer's picks", () => {
     const theirPass = passOf(await unlock(theirs, '482913'));
     const photo = (await j(await open(theirs, theirPass))).photos[0].id;
     expect(await j(await picks(mine, pass, [photo]))).toEqual({ selected: 0 });
+    // and nothing was added to the other gallery through this one
+    expect((await j(await open(theirs, theirPass))).photos[0].on).toBe(0);
     expect((await picks(theirs, pass, [photo])).status).toBe(401);
 
     await env.DB.prepare("UPDATE galleries SET status = 'submitted' WHERE id = ?").bind(theirs).run();

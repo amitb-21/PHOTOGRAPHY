@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createFolderQueue, timeLeft, type FolderDeps } from './folderQueue';
 import { PermanentError } from './queue';
 
@@ -145,6 +145,28 @@ describe('uploading a folder', () => {
     late(); // the stopped upload's question is answered now
     await old;
     expect(q.getSnapshot()).toMatchObject({ galleryId: 'h', total: 2, done: 2, already: 0 });
+  });
+
+  it('a photo that finishes after a stop is not counted into the next upload', async () => {
+    const s = server();
+    let late!: () => void;
+    const send = s.deps.send;
+    let held = false;
+    s.deps.send = (g, ...rest) => {
+      if (g === 'g' && !held) {
+        held = true;
+        return new Promise<void>((resolve) => (late = resolve));
+      }
+      return send(g, ...rest);
+    };
+    const q = createFolderQueue({ ...s.deps, concurrency: 1 });
+    const old = q.start('g', files(3), '');
+    await vi.waitFor(() => expect(held).toBe(true));
+    q.stop();
+    await q.start('h', files(2), '');
+    late();
+    await old;
+    expect(q.getSnapshot()).toMatchObject({ galleryId: 'h', total: 2, done: 2 });
   });
 
   it('estimates the time left from how fast it is going', async () => {
