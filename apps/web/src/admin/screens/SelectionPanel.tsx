@@ -95,11 +95,19 @@ export function SelectionPanel({
           Copy filenames for Lightroom
         </button>
       </div>
+      <ol className="a-hint" aria-label="How to use the kit">
+        <li>Unzip the kit into your originals folder (the one you uploaded). Keep both files together.</li>
+        <li>
+          Double-click “{KIT_SCRIPT}”. It only copies, into a new “{kitFolder(customerName, code)}” folder.
+        </li>
+        <li>If Windows shows “Windows protected your PC”, click More info → Run anyway.</li>
+        <li>
+          If it still does not run, the file is marked as downloaded: right-click it → Properties → tick
+          Unblock → OK, then double-click it again.
+        </li>
+      </ol>
       <p className="a-hint">
-        Unzip the kit into the same folder you uploaded, then double-click “{KIT_SCRIPT}”. It only copies,
-        into a new “{kitFolder(customerName, code)}” folder. If Windows warns about the file, choose “More
-        info”, then “Run anyway”. In Lightroom, paste the names into the Library filter: Text, Filename,
-        Contains.
+        In Lightroom, paste the names into the Library filter: Text, Filename, Contains.
       </p>
       {names && (
         <Field label="File names" hint="Select all and copy.">
@@ -158,7 +166,7 @@ export function SelectionPanel({
         </button>
       </div>
 
-      <ul className="a-picks">
+      <ul className="a-picks" aria-label="Picked photos">
         {items.map((i) => (
           <li key={i.id}>
             <label>

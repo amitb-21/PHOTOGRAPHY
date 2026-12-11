@@ -223,6 +223,9 @@ test('the owner sets print sizes and downloads the kit that copies the originals
   await expect(panel.getByRole('listitem').filter({ hasText: 'IMG_1.webp' })).toContainText('No size');
   await scan(page, 'selected photos');
 
+  const steps = page.getByRole('list', { name: 'How to use the kit' });
+  await expect(steps).toContainText('More info → Run anyway');
+  await expect(steps).toContainText('Properties → tick Unblock');
   const saved = page.waitForEvent('download');
   await button(panel, 'Download selection kit').click();
   const download = await saved;

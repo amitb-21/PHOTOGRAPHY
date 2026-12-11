@@ -36,7 +36,9 @@ test('100 photos picked out of 1,000 reach the studio as copied originals', asyn
   await panel.getByRole('checkbox').first().check();
   await panel.getByLabel('Print size').fill('8x12');
   await panel.getByRole('button', { name: 'Set for ticked' }).click();
-  await expect(panel.getByRole('listitem').first()).toContainText('8x12');
+  await expect(
+    panel.getByRole('list', { name: 'Picked photos' }).getByRole('listitem').first(),
+  ).toContainText('8x12');
 
   const waiting = page.waitForEvent('download');
   await panel.getByRole('button', { name: 'Download selection kit' }).click();
