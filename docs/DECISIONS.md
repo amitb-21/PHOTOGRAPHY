@@ -241,12 +241,12 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 | 41 | Which file is which | Folder plus file name; the selection kit keeps the relative path. Originals are matched by name without the extension, so a JPG and a RAW (CR2, CR3, NEF, ARW and so on) of the same name are both copied |
 | 42 | Gallery PIN | 6 digits, stored encrypted so it can be sent again |
 | 43 | Resubmitted selection | The one extra-photo charge is recalculated, never below what is already paid |
-| 44 | Upload resume, ZIP, old spec | The owner picks the same folder again and uploaded photos are skipped; the ZIP comes in parts of 200 photos; no deadline, comments or auto-delete |
+| 44 | Upload resume, ZIP, old spec | The owner picks the same folder again and uploaded photos are skipped; the ZIP comes in parts of 200 photos; no deadline, comments or auto-delete (except cancelled bookings, #48) |
 | 45 | Launch | The site may go live before Phase 6 is finished |
 | 46 | Payment and screenshot uploads | Also keep their 10-minute windows in D1 (10 payment submissions, 5 screenshots), as #37 |
 | 47 | Wrong gallery PINs | One address: 10 wrong in 15 min locks it out of that gallery for 15 min. Any addresses: 50 wrong in an hour locks the gallery for an hour. The customer’s pass lasts 30 days and ends when the PIN changes (approved 2026-12-11). The gallery-wide lock stops **new** PIN entries only: customers already in keep access. The owner sees "Gallery locked" in admin and can unlock it or change the PIN (which signs everyone out) |
-| 48 | Automatic deletion of galleries (replaces "no auto-delete" in #44) | **Booking cancelled:** the owner is reminded every day and the online photos are deleted 7 days after the cancellation. **Otherwise:** deleted 30 days after the gallery is first shared. Only the online previews go: file names and the customer’s picks are kept, so the selection kit still works; originals are never touched |
-| 49 | Storage full while uploading | The oldest **whole gallery** is deleted to make room (never single photos out of it) (keeping names and picks), starting at about 9.5 of 10 GB. By itself only for galleries that are finished (selection sent, delivered, or booking cancelled); a gallery a customer is still choosing from is deleted only after the owner confirms it. Portfolio photos are never deleted. The owner is told what was removed |
+| 48 | Deleting galleries (2026-12-11, replaces the earlier wording) | **Booking cancelled:** the owner is reminded every day and the online photos are deleted automatically 7 days after the cancellation; file names and picks are kept, originals untouched. **Any other gallery is never deleted automatically:** from 30 days after delivery (delivery link sent) admin shows a reminder and the owner is emailed weekly; the owner clicks Delete |
+| 49 | Storage nearly full | Above 90% of 10 GB: an alert in admin and an email to the owner, and new uploads are refused with a clear message. Nothing is ever deleted to free space |
 
 ## Open (ask the user before building the affected part)
 
