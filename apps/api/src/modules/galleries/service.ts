@@ -10,7 +10,9 @@ import { ApiError } from '../../lib/http';
 import type { DomainEvents, EventBus } from '../events';
 import type { Billing } from './billing';
 import type { Mailer } from '../../lib/email';
-import { galleryReady } from './mails';
+import { STORAGE_TOTAL, type StorageUsage } from '../../lib/storageUsage';
+import type { GalleryCleanup } from './cleanup';
+import { galleryReady, photosReady } from './mails';
 import type { GalleriesRepository, GalleryRow } from './repository';
 import type { GalleryStorage } from './storage';
 
@@ -28,6 +30,8 @@ export function createGalleriesService(deps: {
   storage: GalleryStorage;
   mailer: Mailer;
   billing: Billing;
+  usage: StorageUsage;
+  cleanup: GalleryCleanup;
   events: EventBus<DomainEvents>;
   now?: () => Date;
 }) {
@@ -111,6 +115,8 @@ export function createGalleriesService(deps: {
      */
     async slots(galleryId: string, paths: string[]) {
       open((await found(galleryId)).status);
+      await deps.usage.countGalleries();
+      await deps.usage.refuseWhenFull();
       const byKey = new Map(paths.map((path) => [path.toLowerCase(), path]));
       const room = await repo.room(galleryId, [...byKey.keys()]);
       if (room.held + room.fresh > GALLERY_MAX_PHOTOS)
@@ -175,6 +181,40 @@ export function createGalleriesService(deps: {
       await found(id);
       await repo.setPrints(id, body.ids, body.printSize, body.quantity);
       return { ok: true };
+    },
+
+    /** "Work done": the online photos go; names and picks stay. Deleting twice is harmless. */
+    async remove(id: string) {
+      await found(id);
+      await deps.cleanup.remove(id);
+      return view(await found(id));
+    },
+
+    /** Saves where the finished photos are and emails the customer. Saved even when the email cannot go. */
+    async deliver(id: string, url: string) {
+      const g = await found(id);
+      await repo.deliver(id, url, now());
+      if (!g.customerEmail) return { sentTo: null };
+      const facts = {
+        studio: await repo.studioName(),
+        customerName: g.customerName,
+        code: g.code,
+        link: url,
+      };
+      try {
+        await mailer.send({ to: g.customerEmail, ...photosReady(facts, url) });
+      } catch (err) {
+        console.error('mail "photos ready" failed:', err instanceof Error ? err.message : err);
+        return { sentTo: null };
+      }
+      return { sentTo: g.customerEmail };
+    },
+
+    alerts: () => deps.cleanup.alerts(),
+
+    /** Measures afresh: the owner is looking at the meter. */
+    async storageUse() {
+      return { used: await deps.usage.measure(), total: STORAGE_TOTAL };
     },
 
     async reopen(id: string) {

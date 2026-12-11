@@ -11,6 +11,8 @@ export interface GalleryRow {
   downloads: number;
   status: string;
   submittedAt: string | null;
+  deliveryUrl: string | null;
+  deliveredAt: string | null;
   createdAt: string;
   code: string;
   customerName: string;
@@ -25,7 +27,8 @@ export interface GalleryRow {
 const SELECT = `
   SELECT g.id, g.booking_id AS bookingId, g.pin_enc AS pinEnc, g.pin_version AS pinVersion,
          g.selection_limit AS selectionLimit, g.extra_price AS extraPrice, g.extra_charged AS extraCharged, g.downloads, g.status,
-         g.submitted_at AS submittedAt, g.created_at AS createdAt, b.code, b.customer_name AS customerName,
+         g.submitted_at AS submittedAt, g.delivery_url AS deliveryUrl, g.delivered_at AS deliveredAt,
+         g.created_at AS createdAt, b.code, b.customer_name AS customerName,
          b.customer_email AS customerEmail, c.phone,
          (SELECT COUNT(*) FROM gallery_photos p WHERE p.gallery_id = g.id AND p.status = 'ready') AS photos,
          (SELECT COUNT(*) FROM selections s WHERE s.gallery_id = g.id) AS selected,
@@ -154,6 +157,66 @@ export function createGalleriesRepository(db: D1Database) {
         )
         .bind(galleryId, printSize, quantity, JSON.stringify(ids))
         .run();
+    },
+
+    async objectKeys(galleryId: string) {
+      const q = db.prepare('SELECT object_key AS k FROM gallery_photos WHERE gallery_id = ?');
+      return (await q.bind(galleryId).all<{ k: string }>()).results.map((r) => r.k);
+    },
+
+    /** The rows stay (names and picks are what the kit needs); the photos no longer take space. */
+    async markDeleted(id: string, now: Date) {
+      await db.batch([
+        db
+          .prepare("UPDATE galleries SET status = 'deleted', updated_at = ? WHERE id = ?")
+          .bind(now.toISOString(), id),
+        db.prepare('UPDATE gallery_photos SET bytes = 0 WHERE gallery_id = ?').bind(id),
+      ]);
+    },
+
+    async deliver(id: string, url: string, now: Date) {
+      await db
+        .prepare(
+          'UPDATE galleries SET delivery_url = ?, delivered_at = ?, reminded_at = NULL, updated_at = ? WHERE id = ?',
+        )
+        .bind(url, now.toISOString(), now.toISOString(), id)
+        .run();
+    },
+
+    /** Live galleries that need the owner's eye: cancelled bookings, and ones delivered before `deliveredBefore`. */
+    async watched(deliveredBefore: string) {
+      const q = db.prepare(
+        `SELECT g.id, b.code, b.customer_name AS customerName, g.delivered_at AS deliveredAt,
+                g.reminded_at AS remindedAt,
+                CASE WHEN b.status = 'cancelled' THEN COALESCE(b.cancelled_at, g.updated_at) END AS cancelledAt
+         FROM galleries g JOIN bookings b ON b.id = g.booking_id
+         WHERE g.status != 'deleted' AND (b.status = 'cancelled' OR g.delivered_at < ?) ORDER BY g.created_at`,
+      );
+      return (
+        await q.bind(deliveredBefore).all<{
+          id: string;
+          code: string;
+          customerName: string;
+          deliveredAt: string | null;
+          remindedAt: string | null;
+          cancelledAt: string | null;
+        }>()
+      ).results;
+    },
+
+    async reminded(ids: string[], now: Date) {
+      await db
+        .prepare('UPDATE galleries SET reminded_at = ?1 WHERE id IN (SELECT value FROM json_each(?2))')
+        .bind(now.toISOString(), JSON.stringify(ids))
+        .run();
+    },
+
+    /** Where the owner's mail goes: the studio's email, else the sign-in addresses. */
+    async owner() {
+      const s = await db.prepare('SELECT email FROM settings WHERE id = 1').first<{ email: string }>();
+      if (s?.email) return { ownerEmails: [s.email] };
+      const admins = await db.prepare('SELECT email FROM admin_users').all<{ email: string }>();
+      return { ownerEmails: admins.results.map((a) => a.email) };
     },
 
     async reopen(id: string, now: Date) {

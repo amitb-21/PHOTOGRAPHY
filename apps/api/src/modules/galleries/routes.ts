@@ -1,5 +1,6 @@
 import {
   galleryCreateBody,
+  galleryDeliverBody,
   gallerySelectionsBody,
   galleryPrintsBody,
   gallerySettingsBody,
@@ -30,6 +31,20 @@ galleriesAdminRoutes.get('/galleries', async (c) =>
 galleriesAdminRoutes.post('/galleries', async (c) => {
   const body = await parseBody(c, galleryCreateBody);
   return c.json(await galleriesFromEnv(c.env, c.get('events')).create(body), 201);
+});
+// before "/galleries/:id", which would take these as ids
+galleriesAdminRoutes.get('/galleries/alerts', async (c) =>
+  c.json(await galleriesFromEnv(c.env, c.get('events')).alerts()),
+);
+galleriesAdminRoutes.get('/galleries/storage', async (c) =>
+  c.json(await galleriesFromEnv(c.env, c.get('events')).storageUse()),
+);
+galleriesAdminRoutes.delete('/galleries/:id', async (c) =>
+  c.json(await galleriesFromEnv(c.env, c.get('events')).remove(c.req.param('id'))),
+);
+galleriesAdminRoutes.post('/galleries/:id/deliver', async (c) => {
+  const { url } = await parseBody(c, galleryDeliverBody);
+  return c.json(await galleriesFromEnv(c.env, c.get('events')).deliver(c.req.param('id'), url));
 });
 galleriesAdminRoutes.get('/galleries/:id', async (c) =>
   c.json(await galleriesFromEnv(c.env, c.get('events')).get(c.req.param('id'))),

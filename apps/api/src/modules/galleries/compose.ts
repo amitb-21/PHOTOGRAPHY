@@ -10,6 +10,9 @@ import { seal, unseal } from '../../lib/secretbox';
 import { createGalleriesRepository } from './repository';
 import { createGalleriesService } from './service';
 import { createGalleryStorage } from './storage';
+import { createGalleryCleanup } from './cleanup';
+import { purgeGalleryCache } from '../../lib/purge';
+import { createStorageUsage } from '../../lib/storageUsage';
 
 function secretOf(env: Env): string {
   const s = env.GALLERY_SECRET ?? '';
@@ -19,8 +22,23 @@ function secretOf(env: Env): string {
 
 const mediaBaseOf = (env: Env) => (env.GALLERY_MEDIA_URL ?? '/media/g').replace(/\/+$/, '');
 
+const siteOf = (env: Env) => (env.SITE_URL ?? env.ALLOWED_ORIGINS.split(',')[0] ?? '').replace(/\/$/, '');
+
+export const galleryCleanupFromEnv = (env: Env, now: () => Date = () => new Date()) =>
+  createGalleryCleanup({
+    repo: createGalleriesRepository(env.DB),
+    storage: createGalleryStorage(env.GALLERY),
+    usage: createStorageUsage(env.DB, [env.BUCKET, env.PROOFS]),
+    purge: () => purgeGalleryCache(env),
+    mailer: mailerFor(env),
+    adminUrl: `${siteOf(env)}/admin`,
+    now,
+  });
+
 export const galleriesFromEnv = (env: Env, events: EventBus<DomainEvents>) =>
   createGalleriesService({
+    usage: createStorageUsage(env.DB, [env.BUCKET, env.PROOFS]),
+    cleanup: galleryCleanupFromEnv(env),
     events,
     billing: billingFromEnv(env),
     mediaBase: mediaBaseOf(env),
@@ -29,7 +47,7 @@ export const galleriesFromEnv = (env: Env, events: EventBus<DomainEvents>) =>
     mailer: mailerFor(env),
     seal: (pin) => seal(secretOf(env), pin),
     unseal: (sealed) => unseal(secretOf(env), sealed),
-    siteUrl: (env.SITE_URL ?? env.ALLOWED_ORIGINS.split(',')[0] ?? '').replace(/\/$/, ''),
+    siteUrl: siteOf(env),
   });
 
 export const galleryAccessFromEnv = (env: Env, events: EventBus<DomainEvents>) =>

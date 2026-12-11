@@ -234,3 +234,31 @@ test('the owner sets print sizes and downloads the kit that copies the originals
   expect(csv).toMatch(/"IMG_3\.webp","4x6","2","Selected - [^"]+\\4x6 x2"/);
   expect(csv).not.toContain('IMG_2');
 });
+
+test('the owner sends the finished photos and deletes the gallery', async ({ page, baseURL }, info) => {
+  const id = await makeGallery(page, baseURL!, info, { photos: 2, selectionLimit: null, extraPrice: 0 });
+  await signIn(page, baseURL!);
+  await page.goto(`/admin/galleries/${id}`);
+  await page.getByLabel('Download link').fill('https://drive.google.com/drive/folders/abc');
+  await button(page, 'Save and email the customer').click();
+  await expect(notice(page).first()).toContainText('Emailed to');
+  await expect(page.getByRole('link', { name: 'Send link on WhatsApp' })).toHaveAttribute(
+    'href',
+    /wa\.me\/91/,
+  );
+
+  await button(page, 'Work done: delete gallery').click();
+  const dialog = page.getByRole('dialog');
+  await scan(page, 'delete gallery');
+  await button(dialog, 'Keep it').click();
+  await button(page, 'Work done: delete gallery').click();
+  await button(dialog, 'Delete the photos').click();
+  await expect(notice(page).first()).toContainText('Gallery deleted.');
+  await expect(button(page, 'Work done: delete gallery')).toHaveCount(0);
+  await expect(page.getByText('Deleted', { exact: true })).toBeVisible();
+
+  await page.goto('/admin/galleries');
+  await expect(page.getByRole('meter', { name: 'Storage used' })).toBeVisible();
+  await expect(page.getByText('GB of 10 GB used')).toBeVisible();
+  await scan(page, 'galleries and storage');
+});

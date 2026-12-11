@@ -168,6 +168,18 @@ From an export file: create a new database (`wrangler d1 create studio-restored`
 - Site: Pages → Deployments → the previous one → "Rollback".
 - API: `pnpm exec wrangler rollback --env production`. Migrations are not undone by this.
 
+## Cache purge for deleted galleries
+
+Create a Cloudflare API token with the cache purge permission for the zone, then:
+
+```bash
+cd apps/api
+wrangler secret put CF_ZONE_ID
+wrangler secret put CF_PURGE_TOKEN
+```
+
+Without them a deleted photo can still be served from the cache for up to a day.
+
 ## Gallery photo domain (photo selection)
 
 Previews are read straight from the `studio-galleries` bucket (DECISIONS #39), so these are set once on the owner's account:

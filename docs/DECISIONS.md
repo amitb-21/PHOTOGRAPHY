@@ -252,6 +252,7 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 | 52 | Bill lines (2026-12-11) | Extra photos are shown on their own line, separate from any discount |
 | 53 | Selection kit form | Downloaded as a ZIP holding "Copy selected photos.bat" and "selection.csv", unzipped into the uploaded folder. The script starts Windows PowerShell on itself, only ever copies, never overwrites, and keeps subfolders. A size gets its own folder; more than one copy is in its name ("4x6 x2") |
 | 54 | Customer downloads | The watermarked preview only, saved as JPG (made in the browser), from the lightbox or as "Download my selection" ZIPs of 200. The per-gallery switch hides the buttons; it cannot stop someone saving what their screen shows |
+| 55 | Storage count and cache purge | Gallery bytes come from the database; portfolio and screenshot buckets are measured hourly. Payment screenshots are never blocked. After a delete the photo hostname is purged from the cache in one request (the other galleries simply cache again); it needs the `CF_ZONE_ID` and `CF_PURGE_TOKEN` secrets, and a failure is only logged |
 
 ## Open (ask the user before building the affected part)
 

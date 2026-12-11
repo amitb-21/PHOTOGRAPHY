@@ -27,7 +27,7 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `api-dashboard` | `apps/api/src/modules/dashboard/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts` |
 | `api-enquiries` | `apps/api/src/modules/enquiries/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
 | `api-events` | `apps/api/src/modules/events/` | none | `api-bookings`, `api-enquiries`, `api-galleries`, `api-notifications`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts`, `apps/api/src/env.ts` |
-| `api-galleries` | `apps/api/src/modules/galleries/` | `api-auth`, `api-bookings`, `api-core`, `api-events`, `api-media`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `apps/api/src/app.ts` |
+| `api-galleries` | `apps/api/src/modules/galleries/` | `api-auth`, `api-bookings`, `api-core`, `api-events`, `api-media`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-galleries`, `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
 | `api-notifications` | `apps/api/src/modules/notifications/` | `api-bookings`, `api-core`, `api-events`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-ordering` | `apps/api/src/modules/ordering/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
@@ -271,6 +271,8 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | File | Purpose |
 |---|---|
 | `packages/shared/src/galleries.ts` | Zod shapes for gallery settings |
+| `apps/api/src/lib/storageUsage.ts` | How much storage is used, and the 90% block |
+| `apps/api/src/lib/purge.ts` | Clears the gallery photo address from the cache |
 | `apps/api/src/lib/secretbox.ts` | AES-GCM for values the owner reads again (gallery PIN) |
 | `apps/api/src/modules/galleries/index.ts` | Public entry of the galleries module |
 | `apps/api/src/modules/galleries/routes.ts` | Admin gallery endpoints |
@@ -306,6 +308,8 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/e2e/site/gallery.spec.ts` | E2E: PIN, picking, coming back, 1,000 photos |
 | `apps/web/e2e/site/galleryKit.ts` | Makes a gallery with photos for e2e |
 | `apps/api/src/modules/galleries/billing.ts` | What a gallery needs from bookings to charge for extra photos |
+| `apps/api/src/modules/galleries/cleanup.ts` | Deleting a gallery, the daily reminders and automatic deletion |
+| `apps/api/src/modules/galleries/cleanup.test.ts` | Delivery, delete, reminders, storage block, cache purge |
 | `apps/api/src/modules/galleries/compose.ts` | Wires the gallery service to the environment |
 | `apps/api/src/modules/galleries/README.md` | What the module owns |
 | `apps/api/src/modules/galleries/galleries.test.ts` | Tests: creating, PIN storage, settings, access |
@@ -318,6 +322,8 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/admin/upload/gallery.ts` | The folder upload wired to the API |
 | `apps/web/src/admin/upload/FolderUploader.tsx` | Admin: choose or drop a folder, progress |
 | `apps/web/src/admin/screens/Galleries.tsx` | Admin: gallery list and one gallery |
+| `apps/web/src/admin/screens/GalleryAlerts.tsx` | Admin: storage meter and gallery reminders |
+| `apps/web/src/admin/screens/GalleryFinish.tsx` | Admin: delivery link and deleting a gallery |
 | `apps/web/src/admin/screens/GalleryForm.tsx` | Admin: PIN, limit, price, downloads form |
 | `apps/web/src/admin/screens/GallerySection.tsx` | The gallery part of a booking |
 | `apps/web/e2e/admin/galleries.spec.ts` | E2E: the owner makes and changes a gallery |

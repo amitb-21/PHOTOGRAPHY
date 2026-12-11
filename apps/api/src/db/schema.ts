@@ -559,6 +559,14 @@ export const capacityGuard = sqliteTable('capacity_guard', { ok: integer('ok').n
 ]);
 
 /** Rate-limit counters with windows longer than a minute (lib/ratelimit.ts). Times are epoch milliseconds. */
+/** One row: how much storage is used (bytes), and when the owner was last warned. */
+export const storageState = sqliteTable('storage_state', {
+  id: integer('id').primaryKey(),
+  galleryBytes: integer('gallery_bytes').notNull().default(0),
+  otherBytes: integer('other_bytes').notNull().default(0),
+  warnedAt: text('warned_at'),
+});
+
 export const rateWindows = sqliteTable('rate_windows', {
   key: text('key').primaryKey(),
   windowStart: integer('window_start').notNull(),

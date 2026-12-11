@@ -118,6 +118,10 @@ Over limit → `429 <MODULE>_RATE_LIMITED` (today `AUTH_RATE_LIMITED`) with `Ret
 | POST | `/api/admin/galleries/:id/slots` | `{ paths }` (up to 100, folder and file name) → `{ items: [{ path, id, uploaded }] }`. Same path in any capitals = same photo; `409 GALLERIES_FULL` past 5,000 |
 | PUT | `/api/admin/galleries/:id/photos/:photoId/preview` | Raw WebP, at most 4 MB |
 | GET | `/api/admin/galleries?locked=1` | Only galleries a wrong-PIN lock is on (`lockedUntil`, epoch ms) |
+| DELETE | `/api/admin/galleries/:id` | Deletes the online photos; names and picks stay |
+| POST | `/api/admin/galleries/:id/deliver` | `{ url }` (https) → saved, customer emailed → `{ sentTo }` (null if not emailed) |
+| GET | `/api/admin/galleries/alerts` | Cancelled bookings’ galleries, and ones delivered over 30 days ago |
+| GET | `/api/admin/galleries/storage` | `{ used, total }` in bytes. Over 90%: upload slots answer `409 COMMON_STORAGE_FULL` |
 | GET | `/api/admin/galleries/:id/selection` | The picked photos with print size and copies |
 | PUT | `/api/admin/galleries/:id/prints` | `{ ids, printSize, quantity }` for picked photos; an empty size takes it off |
 | POST | `/api/admin/galleries/:id/reopen` | A sent selection can be changed again (`409 GALLERIES_NOT_SENT` otherwise) |

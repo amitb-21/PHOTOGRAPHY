@@ -12,6 +12,8 @@ export const galleryFiles = (objectKey: string) => [
 ];
 
 /** Previews and thumbnails in their own bucket, under unguessable names. */
+const DELETE_AT_ONCE = 1000;
+
 export function createGalleryStorage(bucket: R2Bucket) {
   const put = (
     key: string,
@@ -20,6 +22,13 @@ export function createGalleryStorage(bucket: R2Bucket) {
     max: number,
   ) => putWebp(bucket, key, body, length, { maxBytes: max, cacheControl: GALLERY_CACHE });
   return {
+    /** Both files of each photo. Missing ones are not an error. */
+    async remove(objectKeys: string[]) {
+      const files = objectKeys.flatMap(galleryFiles);
+      for (let n = 0; n < files.length; n += DELETE_AT_ONCE)
+        await bucket.delete(files.slice(n, n + DELETE_AT_ONCE));
+    },
+
     putPreview: (objectKey: string, body: ReadableStream<Uint8Array> | null, length: string | undefined) =>
       put(galleryFiles(objectKey)[0]!, body, length, MAX_PREVIEW_BYTES),
     putThumb: (objectKey: string, body: ReadableStream<Uint8Array> | null, length: string | undefined) =>

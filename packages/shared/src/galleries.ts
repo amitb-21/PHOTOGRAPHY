@@ -71,3 +71,8 @@ export const galleryPrintsBody = z.object({
   quantity: z.number().int().min(1).max(99),
 });
 export type GalleryPrintsBody = z.infer<typeof galleryPrintsBody>;
+
+/** Where the finished photos are (Google Drive or any other https link). */
+export const galleryDeliverBody = z.object({
+  url: z.url({ protocol: /^https$/, error: 'Paste the full link, starting with https://' }).max(500),
+});

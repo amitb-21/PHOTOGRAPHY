@@ -7,6 +7,9 @@ export interface Env {
   PROOFS: R2Bucket;
   /** Gallery previews, in their own bucket: public by unguessable name on its own domain (DECISIONS #39). */
   GALLERY: R2Bucket;
+  /** Production secrets, to clear cached gallery photos after a delete (lib/purge.ts). */
+  CF_ZONE_ID?: string;
+  CF_PURGE_TOKEN?: string;
   ASSETS?: Fetcher;
   /** 'development' enables dev-only routes (/media/*, PBKDF2 bench). Anything else is treated as production. */
   ENV: string;

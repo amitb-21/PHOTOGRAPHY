@@ -1312,3 +1312,13 @@ p {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+
+.a-storage p {
+  margin: 0 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+.a-storage meter {
+  width: min(100%, 320px);
+  height: 14px;
+  margin-bottom: 12px;
+}

@@ -4,6 +4,8 @@ import { api } from '../api';
 import { useResource } from '../queries';
 import { Loading, Title, useFeedback } from '../ui';
 import { FolderUploader } from '../upload/FolderUploader';
+import { StorageMeter, useStorage } from './GalleryAlerts';
+import { GalleryFinish } from './GalleryFinish';
 import { GalleryForm, type GallerySettings } from './GalleryForm';
 import { LockedAlert, type GallerySummary } from './GalleryLocks';
 import { GalleryShare } from './GalleryShare';
@@ -17,15 +19,20 @@ type Gallery = GallerySummary &
     customerEmail: string;
     submittedAt: string | null;
     extraCharged: number;
+    bookingId: string;
+    deliveryUrl: string | null;
+    deliveredAt: string | null;
   };
 
 export const GALLERY_STATUS = { open: 'Open', submitted: 'Submitted', deleted: 'Deleted' } as const;
 
 export function Galleries() {
   const list = useResource(['galleries'], () => api<{ items: GallerySummary[] }>('GET', '/galleries'));
+  const storage = useStorage();
   return (
     <>
       <Title>Photo galleries</Title>
+      {storage.data && <StorageMeter {...storage.data} />}
       {!list.data ? (
         <Loading error={list.error} onRetry={list.reload} />
       ) : list.data.items.length === 0 ? (
@@ -131,6 +138,16 @@ export function GalleryScreen({ id }: { id: string }) {
           />
         </>
       )}
+      <GalleryFinish
+        id={id}
+        customerName={g.customerName}
+        code={g.code}
+        phone={g.phone}
+        status={g.status}
+        deliveryUrl={g.deliveryUrl}
+        deliveredAt={g.deliveredAt}
+        onChanged={reload}
+      />
     </>
   );
 }
