@@ -34,4 +34,6 @@ export const galleryAccessFromEnv = (env: Env) =>
     limiter: limiterFor(env, 'unlock'),
     byAddress: attemptGuard(env.DB, Date.now, PIN_TRIES, 'pin'),
     byGallery: attemptGuard(env.DB, Date.now, GALLERY_TRIES, 'pins'),
+    saving: limiterFor(env, 'select'),
+    mediaBase: (env.GALLERY_MEDIA_URL ?? '/media/g').replace(/\/+$/, ''),
   });

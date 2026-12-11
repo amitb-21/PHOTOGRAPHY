@@ -1,5 +1,6 @@
 import {
   galleryCreateBody,
+  gallerySelectionsBody,
   gallerySettingsBody,
   gallerySlotsBody,
   galleryThumbQuery,
@@ -74,13 +75,13 @@ galleriesLiveRoutes.post('/galleries/:id/unlock', async (c) => {
   return c.json({ ok: true });
 });
 galleriesLiveRoutes.get('/galleries/:id', async (c) => {
-  const g = await galleryAccessFromEnv(c.env).enter(c.req.param('id'), getCookie(c, PASS_COOKIE));
-  return c.json({
-    customerName: g.customerName,
-    status: g.status,
-    selectionLimit: g.selectionLimit,
-    extraPrice: g.extraPrice,
-    downloads: g.downloads === 1,
-    submittedAt: g.submittedAt,
-  });
+  const json = await galleryAccessFromEnv(c.env).view(c.req.param('id'), getCookie(c, PASS_COOKIE));
+  return c.body(json, 200, { 'Content-Type': 'application/json' });
+});
+galleriesLiveRoutes.put('/galleries/:id/selections', async (c) => {
+  const { add, remove } = await parseBody(c, gallerySelectionsBody);
+  const access = galleryAccessFromEnv(c.env);
+  return c.json(
+    await access.save(c.req.param('id'), getCookie(c, PASS_COOKIE), add, remove, clientIp(c.req.raw)),
+  );
 });

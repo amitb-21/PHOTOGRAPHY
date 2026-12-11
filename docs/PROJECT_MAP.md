@@ -16,7 +16,7 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 <!-- deps:begin -->
 | Module | Folder | Imports | Imported by |
 |---|---|---|---|
-| `pkg-booking-core` | `packages/booking-core/` | none | `api-bookings`, `api-dashboard`, `api-galleries`, `api-notifications`, `api-packages`, `api-payments`, `pkg-shared`, `web-admin`, `web-booking`, `web-documents`, `web-estimator`, `web-lib`, `web-scripts` |
+| `pkg-booking-core` | `packages/booking-core/` | none | `api-bookings`, `api-dashboard`, `api-galleries`, `api-notifications`, `api-packages`, `api-payments`, `apps/web/src/gallery`, `pkg-shared`, `web-admin`, `web-booking`, `web-documents`, `web-estimator`, `web-lib`, `web-scripts` |
 | `pkg-media` | `packages/media/` | `pkg-shared` | `pkg-ui`, `web-admin`, `web-lib` |
 | `pkg-motion` | `packages/motion/` | none | `web-motion`, `web-scripts` |
 | `pkg-payments` | `packages/payments/` | none | `api-payments` |
@@ -40,7 +40,7 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `api-routes` | `apps/api/src/routes/` | `api-auth`, `api-core`, `apps/api/src/env.ts` | `apps/api/src/app.ts` |
 | `web-admin` | `apps/web/src/admin/` | `pkg-booking-core`, `pkg-media`, `pkg-shared`, `web-booking`, `web-documents` | none |
 | `web-estimator` | `apps/web/src/estimator/` | `pkg-booking-core`, `pkg-shared` | `web-booking` |
-| `web-booking` | `apps/web/src/booking/` | `pkg-booking-core`, `pkg-shared`, `web-documents`, `web-estimator`, `web-motion` | `web-admin`, `web-documents` |
+| `web-booking` | `apps/web/src/booking/` | `pkg-booking-core`, `pkg-shared`, `web-documents`, `web-estimator`, `web-motion` | `apps/web/src/gallery`, `web-admin`, `web-documents` |
 | `web-documents` | `apps/web/src/documents/` | `pkg-booking-core`, `web-booking` | `web-admin`, `web-booking` |
 | `web-motion` | `apps/web/src/motion/` | `pkg-motion`, `web-lib`, `web-scripts` | `web-booking`, `web-scripts` |
 | `web-lib` | `apps/web/src/lib/` | `pkg-booking-core`, `pkg-media`, `pkg-shared` | `web-motion` |
@@ -283,6 +283,18 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/galleries/session.ts` | The signed pass for one gallery |
 | `apps/api/src/modules/galleries/mails.ts` | The words of the gallery emails |
 | `apps/web/src/admin/screens/GalleryShare.tsx` | Admin: send the link and PIN |
+| `apps/web/src/pages/gallery.astro` | The customer’s gallery page |
+| `apps/web/src/gallery/GalleryApp.tsx` | PIN form, counter, filter and picks |
+| `apps/web/src/gallery/Grid.tsx` | The photo grid |
+| `apps/web/src/gallery/Lightbox.tsx` | One photo, large |
+| `apps/web/src/gallery/Heart.tsx` | The heart icon |
+| `apps/web/src/gallery/api.ts` | The gallery’s API calls and photo addresses |
+| `apps/web/src/gallery/saver.ts` | Autosave: collect taps, retry |
+| `apps/web/src/gallery/saver.test.ts` | Tests for autosave |
+| `apps/web/src/gallery/gallery.css` | Gallery styles |
+| `apps/web/public/_headers` | Pages headers for the gallery page |
+| `apps/web/e2e/site/gallery.spec.ts` | E2E: PIN, picking, coming back, 1,000 photos |
+| `apps/web/e2e/site/galleryKit.ts` | Makes a gallery with photos for e2e |
 | `apps/api/src/modules/galleries/compose.ts` | Wires the gallery service to the environment |
 | `apps/api/src/modules/galleries/README.md` | What the module owns |
 | `apps/api/src/modules/galleries/galleries.test.ts` | Tests: creating, PIN storage, settings, access |

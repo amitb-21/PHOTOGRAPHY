@@ -1,0 +1,248 @@
+import { extraCost, extraPhotos, formatINR } from '@studio/booking-core';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { asError } from '../booking/http';
+import { loadGallery, saveSelections, unlockGallery, type Gallery } from './api';
+import { Grid } from './Grid';
+import { Lightbox } from './Lightbox';
+import { createSaver, type SaveState } from './saver';
+import './gallery.css';
+
+type Screen = 'loading' | 'pin' | 'gone' | 'error' | 'open';
+
+const count = (n: number) => n.toLocaleString('en-IN');
+
+export default function GalleryApp() {
+  const [id] = useState(() => new URLSearchParams(location.search).get('g') ?? '');
+  const [screen, setScreen] = useState<Screen>(id ? 'loading' : 'gone');
+  const [gallery, setGallery] = useState<Gallery | null>(null);
+  const [problem, setProblem] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      setGallery(await loadGallery(id));
+      setScreen('open');
+    } catch (e) {
+      const err = asError(e);
+      if (err.status === 401) setScreen('pin');
+      else if (err.status === 404) setScreen('gone');
+      else {
+        setProblem(err.message);
+        setScreen('error');
+      }
+    }
+  }, [id]);
+  useEffect(() => {
+    if (id) void load();
+  }, [id, load]);
+
+  if (screen === 'loading') return <p role="status">Opening your gallery…</p>;
+  if (screen === 'gone')
+    return (
+      <p>
+        This gallery is not available. Check the link, or <a href="/contact/">ask the studio</a>.
+      </p>
+    );
+  if (screen === 'error')
+    return (
+      <div className="gl-pin">
+        <p role="alert">{problem}</p>
+        <button type="button" className="btn" onClick={() => void load()}>
+          Try again
+        </button>
+      </div>
+    );
+  if (screen === 'pin') return <PinForm id={id} onOpen={load} />;
+  return <Selection id={id} gallery={gallery!} onLocked={load} />;
+}
+
+function PinForm({ id, onOpen }: { id: string; onOpen: () => Promise<void> }) {
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  async function open(e: FormEvent) {
+    e.preventDefault();
+    if (pin.length !== 6) {
+      setError('The PIN has 6 digits.');
+      return input.current?.focus();
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await unlockGallery(id, pin);
+      await onOpen();
+    } catch (err) {
+      setError(asError(err).message);
+      input.current?.select();
+    }
+    setBusy(false);
+  }
+
+  return (
+    <form className="gl-pin" onSubmit={open} noValidate>
+      <label htmlFor="gl-pin">Enter the PIN the studio sent you</label>
+      <input
+        ref={input}
+        id="gl-pin"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={6}
+        value={pin}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? 'gl-pin-error' : undefined}
+        onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+      />
+      {error && (
+        <p id="gl-pin-error" className="gl-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button type="submit" className="btn" disabled={busy}>
+        {busy ? 'Opening…' : 'Open gallery'}
+      </button>
+    </form>
+  );
+}
+
+const SAVE_TEXT: Record<SaveState, string> = {
+  saved: 'Saved',
+  saving: 'Saving…',
+  retrying: 'Not saved yet. Trying again…',
+};
+
+function Selection({
+  id,
+  gallery,
+  onLocked,
+}: {
+  id: string;
+  gallery: Gallery;
+  onLocked: () => Promise<void>;
+}) {
+  const { photos, selectionLimit: limit, extraPrice } = gallery;
+  const open = gallery.status === 'open';
+  const [picked, setPicked] = useState(() => new Set(photos.filter((p) => p.on).map((p) => p.id)));
+  const [onlyPicked, setOnlyPicked] = useState(false);
+  const [viewing, setViewing] = useState<number | null>(null);
+  const [saved, setSaved] = useState<SaveState>('saved');
+  const pickedNow = useRef(picked);
+  pickedNow.current = picked;
+
+  const [saver] = useState(() =>
+    createSaver({
+      send: async (changes) => void (await saveSelections(id, changes)),
+      onState: setSaved,
+      fatal: (e) => {
+        const status = asError(e).status;
+        // locked by a submit elsewhere, or the pass ran out: show what the server has
+        if (status === 401 || status === 404 || status === 409) {
+          void onLocked();
+          return true;
+        }
+        return false;
+      },
+    }),
+  );
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (saver.pending()) e.preventDefault();
+    };
+    const hidden = () => {
+      if (document.visibilityState === 'hidden') void saver.flush();
+    };
+    window.addEventListener('beforeunload', warn);
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      document.removeEventListener('visibilitychange', hidden);
+      saver.stop();
+    };
+  }, [saver]);
+
+  const toggle = useCallback(
+    (photoId: string) => {
+      const on = !pickedNow.current.has(photoId);
+      const next = new Set(pickedNow.current);
+      if (on) next.add(photoId);
+      else next.delete(photoId);
+      pickedNow.current = next;
+      setPicked(next);
+      saver.set(photoId, on);
+    },
+    [saver],
+  );
+
+  // "Selected only" keeps what was picked when it was switched on: an unticked photo stays until it is switched again.
+  const [shownIds, setShownIds] = useState<Set<string> | null>(null);
+  const shown = shownIds ? photos.filter((p) => shownIds.has(p.id)) : photos;
+  const filter = (on: boolean) => {
+    setOnlyPicked(on);
+    setShownIds(on ? new Set(pickedNow.current) : null);
+  };
+
+  const extra = extraPhotos(picked.size, limit);
+  return (
+    <>
+      <p className="gl-intro">
+        {open
+          ? `Hello ${gallery.customerName}. Tap the heart on the photos you want. Your choice is saved as you go.`
+          : `Hello ${gallery.customerName}. Your choice has been sent to the studio.`}
+        {limit !== null && ` Your package includes ${count(limit)} photos.`}
+        {limit !== null && extraPrice > 0 && ` Each extra one is ${formatINR(extraPrice)}.`}
+      </p>
+
+      <div className="gl-bar">
+        <p className="gl-count">
+          <strong>
+            {limit === null ? `${count(picked.size)} selected` : `${count(picked.size)} of ${count(limit)}`}
+          </strong>
+          {extra > 0 && (
+            <span>
+              {count(extra)} extra
+              {extraPrice > 0 && ` · ${formatINR(extraCost(picked.size, limit, extraPrice))}`}
+            </span>
+          )}
+          {open && (
+            <span className="gl-saved" data-state={saved} role="status">
+              {SAVE_TEXT[saved]}
+            </span>
+          )}
+        </p>
+        <label className="gl-only">
+          <input type="checkbox" checked={onlyPicked} onChange={(e) => filter(e.target.checked)} />
+          <span>Show selected only</span>
+        </label>
+      </div>
+
+      {shown.length === 0 ? (
+        <p>
+          {photos.length === 0
+            ? 'The studio has not added the photos yet. Please come back later.'
+            : 'Nothing is selected yet.'}
+        </p>
+      ) : (
+        <Grid
+          gallery={gallery}
+          photos={shown}
+          picked={picked}
+          onToggle={toggle}
+          onOpen={setViewing}
+          locked={!open}
+        />
+      )}
+      {viewing !== null && shown[viewing] && (
+        <Lightbox
+          gallery={gallery}
+          photos={shown}
+          index={viewing}
+          picked={picked.has(shown[viewing]!.id)}
+          locked={!open}
+          onToggle={toggle}
+          onMove={setViewing}
+          onClose={() => setViewing(null)}
+        />
+      )}
+    </>
+  );
+}

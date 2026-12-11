@@ -17,6 +17,8 @@ export async function request<T>(method: string, path: string, body?: unknown): 
     res = await fetch(`/api${path}`, {
       method,
       cache: 'no-store',
+      // a page may be `no-referrer` (the gallery); without this its writes would carry no Origin
+      referrerPolicy: 'same-origin',
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

@@ -125,8 +125,8 @@ Over limit → `429 <MODULE>_RATE_LIMITED` (today `AUTH_RATE_LIMITED`) with `Ret
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | POST | `/api/galleries/:id/unlock` | public, origin check | `{ pin }` → a 30-day cookie for this gallery only, ended by a PIN change. `401 GALLERIES_WRONG_PIN`, `429 GALLERIES_LOCKED / _RATE_LIMITED` |
-| GET | `/api/galleries/:id` | cookie | Name, status, limit, extra price, downloads (photos and picks come with 6.6). `401 GALLERIES_PIN_NEEDED`; a deleted gallery is `404` |
-| PUT | `/api/galleries/:id/selections/:photoId` | pin | Select/unselect + comment |
+| GET | `/api/galleries/:id` | cookie | `{ customerName, status, selectionLimit, extraPrice, downloads, submittedAt, mediaBase, photos: [{ id, key, name, w, h, on }] }`; files are `<mediaBase>/<key>-2048.webp` and `-400.webp`. `401 GALLERIES_PIN_NEEDED`; a deleted gallery is `404` |
+| PUT | `/api/galleries/:id/selections` | cookie, origin check, 30 a minute | `{ add: [ids], remove: [ids] }` (up to 500 each) → `{ selected }`. `409 GALLERIES_SUBMITTED` |
 | POST | `/api/galleries/:id/submit` | pin | Lock selection, notify owner |
 
 ## Webhooks (P7)

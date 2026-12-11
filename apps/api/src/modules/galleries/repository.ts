@@ -39,6 +39,43 @@ export function createGalleriesRepository(db: D1Database) {
       (await db.prepare('SELECT studio_name AS name FROM settings WHERE id = 1').first<{ name: string }>())
         ?.name ?? 'The studio',
 
+    /** Every ready photo, as one JSON array made by the database (light on the Worker's CPU). */
+    async photosJson(galleryId: string) {
+      const row = await db
+        .prepare(
+          `SELECT json_group_array(json_object('id', p.id, 'key', p.object_key, 'name', p.path, 'w', p.width,
+                    'h', p.height, 'on', s.photo_id IS NOT NULL)) AS json
+           FROM gallery_photos p LEFT JOIN selections s ON s.photo_id = p.id
+           WHERE p.gallery_id = ? AND p.status = 'ready'`,
+        )
+        .bind(galleryId)
+        .first<{ json: string }>();
+      return row!.json;
+    },
+
+    /** Both statements do nothing unless the gallery is still open, so a save cannot slip in after a submit. */
+    async select(galleryId: string, add: string[], remove: string[]) {
+      const open = "EXISTS (SELECT 1 FROM galleries WHERE id = ?1 AND status = 'open')";
+      const [, , total] = await db.batch<{ n: number }>([
+        db
+          .prepare(
+            `INSERT INTO selections (photo_id, gallery_id)
+             SELECT id, gallery_id FROM gallery_photos
+             WHERE gallery_id = ?1 AND status = 'ready' AND id IN (SELECT value FROM json_each(?2)) AND ${open}
+             ON CONFLICT (photo_id) DO NOTHING`,
+          )
+          .bind(galleryId, JSON.stringify(add)),
+        db
+          .prepare(
+            `DELETE FROM selections
+             WHERE gallery_id = ?1 AND photo_id IN (SELECT value FROM json_each(?2)) AND ${open}`,
+          )
+          .bind(galleryId, JSON.stringify(remove)),
+        db.prepare('SELECT COUNT(*) AS n FROM selections WHERE gallery_id = ?').bind(galleryId),
+      ]);
+      return total!.results[0]!.n;
+    },
+
     byId: (id: string) => db.prepare(`${SELECT} WHERE g.id = ?`).bind(id).first<GalleryRow>(),
 
     async list(bookingId?: string) {

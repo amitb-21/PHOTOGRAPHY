@@ -29,20 +29,21 @@ I["words.ts"]
 end
 J["documents"]
 K["estimator"]
-L["motion"]
+L["gallery"]
+M["motion"]
 end
 end
 end
-subgraph M["packages"]
-N["booking-core"]
-O["shared"]
+subgraph N["packages"]
+O["booking-core"]
+P["shared"]
 end
 3-->H
 3-->J
 5-->A
 5-->G
 5-->H
-5-->N
+5-->O
 6-->K
 6-->F
 6-->A
@@ -52,9 +53,9 @@ end
 6-->E
 6-->H
 6-->I
-6-->N
 6-->O
-7-->L
+6-->P
+7-->M
 7-->5
 7-->F
 7-->8
@@ -64,33 +65,35 @@ end
 7-->C
 7-->H
 7-->I
-7-->N
+7-->O
 8-->J
 8-->G
 8-->H
-8-->N
+8-->O
 9-->F
 9-->A
 9-->G
 9-->E
 9-->I
-9-->N
 9-->O
+9-->P
 B-->A
 B-->G
 B-->H
-B-->N
+B-->O
 C-->I
 D-->A
 D-->G
 D-->E
 D-->I
-D-->N
 D-->O
+D-->P
 J-->H
-J-->N
-K-->N
+J-->O
 K-->O
+K-->P
+L-->G
+L-->O
 
 style 5 fill:lime,color:black
 style 6 fill:lime,color:black

@@ -52,6 +52,7 @@ export const LIMITS = {
   enquiry: 3,
   rebuild: 3,
   unlock: 5, // a gallery PIN
+  select: 30, // saving gallery picks
 } as const;
 export type LimitGroup = keyof typeof LIMITS;
 

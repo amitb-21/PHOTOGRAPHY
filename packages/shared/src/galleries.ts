@@ -48,3 +48,8 @@ export const galleryThumbQuery = z.object({
 });
 
 export const galleryUnlockBody = z.object({ pin: galleryPin });
+
+const photoIds = z.array(z.string().min(1).max(40)).max(500);
+/** What changed since the last save. */
+export const gallerySelectionsBody = z.object({ add: photoIds, remove: photoIds });
+export type GallerySelectionsBody = z.infer<typeof gallerySelectionsBody>;

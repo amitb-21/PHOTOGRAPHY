@@ -168,3 +168,41 @@ describe('telling the customer', () => {
     expect((await j(res)).error.code).toBe('GALLERIES_NO_EMAIL');
   });
 });
+
+describe("the customer's picks", () => {
+  const picks = (id: string, pass: string, add: string[], remove: string[] = []) =>
+    call(`/api/galleries/${id}/selections`, { method: 'PUT', cookie: pass, json: { add, remove }, ip: ip() });
+
+  it('lists the photos and keeps what is picked', async () => {
+    const id = await gallery();
+    await addPhoto(id);
+    const pass = passOf(await unlock(id, '482913'));
+    const seen = await j(await open(id, pass));
+    expect(seen.mediaBase).toBe('/media/g');
+    expect(seen.photos).toEqual([
+      { id: expect.any(String), key: expect.any(String), name: 'a.jpg', w: 100, h: 80, on: 0 },
+    ]);
+    const photo = seen.photos[0].id;
+    expect(await j(await picks(id, pass, [photo, photo, 'not-a-photo']))).toEqual({ selected: 1 });
+    expect((await j(await open(id, pass))).photos[0].on).toBe(1);
+    expect((await j(await api('GET', `/galleries/${id}`))).selected).toBe(1);
+    expect(await j(await picks(id, pass, [], [photo]))).toEqual({ selected: 0 });
+  });
+
+  it("cannot pick another gallery's photo, or change a sent selection", async () => {
+    const mine = await gallery();
+    const theirs = await gallery();
+    await addPhoto(mine);
+    await addPhoto(theirs);
+    const pass = passOf(await unlock(mine, '482913'));
+    const theirPass = passOf(await unlock(theirs, '482913'));
+    const photo = (await j(await open(theirs, theirPass))).photos[0].id;
+    expect(await j(await picks(mine, pass, [photo]))).toEqual({ selected: 0 });
+    expect((await picks(theirs, pass, [photo])).status).toBe(401);
+
+    await env.DB.prepare("UPDATE galleries SET status = 'submitted' WHERE id = ?").bind(theirs).run();
+    const late = await picks(theirs, theirPass, [photo]);
+    expect(late.status).toBe(409);
+    expect((await j(late)).error.code).toBe('GALLERIES_SUBMITTED');
+  });
+});
