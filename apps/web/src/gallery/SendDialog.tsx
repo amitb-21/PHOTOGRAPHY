@@ -15,8 +15,12 @@ export function SendDialog(props: {
   const [error, setError] = useState('');
   useEffect(() => {
     const d = dialog.current!;
+    const back = document.activeElement as HTMLElement | null;
     d.showModal();
-    return () => d.close();
+    return () => {
+      d.close();
+      back?.focus();
+    };
   }, []);
 
   const extra = extraPhotos(picks.length, gallery.selectionLimit);

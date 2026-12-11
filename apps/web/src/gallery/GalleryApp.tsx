@@ -69,7 +69,7 @@ export default function GalleryApp() {
           {notice}
         </p>
       )}
-      <Selection key={loads} id={id} gallery={gallery!} onChanged={reloaded} />
+      <Selection key={loads} id={id} gallery={gallery!} again={loads > 1} onChanged={reloaded} />
     </>
   );
 }
@@ -133,10 +133,13 @@ const SAVE_TEXT: Record<SaveState, string> = {
 function Selection({
   id,
   gallery,
+  again,
   onChanged,
 }: {
   id: string;
   gallery: Gallery;
+  /** Loaded again while on the page, usually because the selection was just sent. */
+  again: boolean;
   onChanged: (why: string) => Promise<void>;
 }) {
   const { photos, selectionLimit: limit, extraPrice } = gallery;
@@ -149,6 +152,11 @@ function Selection({
   const [saved, setSaved] = useState<SaveState>('saved');
   const pickedNow = useRef(picked);
   pickedNow.current = picked;
+  // after sending, the button that was pressed is gone: move to the message that says it arrived
+  const intro = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (again && !open) intro.current?.focus({ preventScroll: true });
+  }, []);
 
   const [saver] = useState(() =>
     createSaver({
@@ -238,7 +246,7 @@ function Selection({
     });
   return (
     <>
-      <p className="gl-intro">
+      <p className="gl-intro" ref={intro} tabIndex={-1}>
         {open
           ? `Hello ${gallery.customerName}. Tap the heart on the photos you want. Your choice is saved as you go.`
           : `Hello ${gallery.customerName}. You sent your choice to the studio on ${sentOn}.`}
@@ -262,11 +270,21 @@ function Selection({
             </span>
           )}
           {open && (
-            <span className="gl-saved" data-state={saved} role="status">
+            <span className="gl-saved" data-state={saved}>
               {SAVE_TEXT[saved]}
             </span>
           )}
         </p>
+        {/* only what needs saying aloud: a save that failed, and what extra photos cost */}
+        {open && (
+          <p className="sr-only" role="status">
+            {saved === `retrying`
+              ? `Your picks are not saved yet. Check your connection.`
+              : extra > 0 && extraPrice > 0
+                ? `${count(extra)} extra photos: ${formatINR(extraCost(picked.size, limit, extraPrice))}`
+                : ``}
+          </p>
+        )}
         <label className="gl-only">
           <input type="checkbox" checked={onlyPicked} onChange={(e) => filter(e.target.checked)} />
           <span>Show selected only</span>

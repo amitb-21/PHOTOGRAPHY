@@ -14,8 +14,9 @@ if (!process.env.PUBLIC_API_URL) {
   process.exit(2);
 }
 const SUITES = ['site', 'admin', 'done-when'];
+// `load` is a slow measurement, run only when asked for by name
 const [first, ...rest] = process.argv.slice(2);
-const only = SUITES.includes(first) ? first : null;
+const only = [...SUITES, 'load'].includes(first) ? first : null;
 const extra = only ? rest : process.argv.slice(2);
 const runDir = `test-results/runs/${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}`;
 

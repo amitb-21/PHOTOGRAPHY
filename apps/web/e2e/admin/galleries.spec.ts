@@ -119,7 +119,7 @@ test('a stopped upload carries on with only the photos still missing', async ({ 
   const progress = page.locator('.a-progress');
   await expect(chooser).toBeEnabled(); // not until the studio's name, for the watermark, is in
   await chooser.setInputFiles(dir);
-  await expect(progress.getByRole('status')).toContainText('2 of 8', { timeout: 30_000 });
+  await expect(progress).toContainText('2 of 8', { timeout: 30_000 });
   await button(page, 'Stop').click();
 
   await page.unrouteAll({ behavior: 'ignoreErrors' });

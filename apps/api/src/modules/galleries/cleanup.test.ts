@@ -4,6 +4,7 @@ import { adminApi, day, j, setupSettings, shop, submitted } from '../../../test/
 import { call, login, webpBytes } from '../../../test/helpers';
 import { outbox } from '../../lib/email';
 import { purgeGalleryCache } from '../../lib/purge';
+import { createGalleryCleanup } from './cleanup';
 import { galleryCleanupFromEnv } from './compose';
 
 let cookie: string;
@@ -133,6 +134,39 @@ describe('the daily look', () => {
     await later(400).daily();
     expect(await status(g.id)).toBe('open');
     expect(await files(g.id)).toBe(4);
+  });
+});
+
+describe('a delete that fails', () => {
+  it('does not stop the others', async () => {
+    const row = (id: string) => ({ id, cancelledAt: '2026-01-01T00:00:00.000Z', deliveredAt: null });
+    const gone: string[] = [];
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await createGalleryCleanup({
+      repo: {
+        watched: async () => [row('broken'), row('fine')],
+        objectKeys: async (id: string) => [id],
+        markDeleted: async (id: string) => void gone.push(id),
+        owner: async () => ({ ownerEmails: [] }),
+      },
+      storage: {
+        remove: async ([id]: string[]) => {
+          if (id === 'broken') throw new Error('R2 is down');
+        },
+      },
+      usage: {
+        measure: async () => 0,
+        countGalleries: async () => {},
+        stored: async () => ({ warnedAt: null }),
+      },
+      purge: async () => {},
+      mailer: {},
+      adminUrl: '',
+      now: () => new Date(),
+    } as unknown as Parameters<typeof createGalleryCleanup>[0]).daily();
+    expect(gone).toEqual(['fine']);
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
   });
 });
 

@@ -327,6 +327,8 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/admin/screens/GalleryForm.tsx` | Admin: PIN, limit, price, downloads form |
 | `apps/web/src/admin/screens/GallerySection.tsx` | The gallery part of a booking |
 | `apps/web/e2e/admin/galleries.spec.ts` | E2E: the owner makes and changes a gallery |
+| `apps/web/e2e/done-when/selection.spec.ts` | 100 of 1,000 picked reach the studio as copied originals |
+| `apps/web/e2e/load/upload.spec.ts` | 300 camera-size photos: upload time and browser memory (run on request) |
 
 ### Booking rules: `packages/booking-core/src` (module, see its README.md)
 

@@ -72,6 +72,7 @@ export function GalleryFinish(g: {
             The online photos of {g.customerName} are deleted for good and their link stops working. File
             names, picks and print sizes are kept, and your originals are not touched.
           </p>
+          {!g.deliveredAt && <p className="a-error">You have not sent the download link yet.</p>}
           <div className="a-row">
             <button type="button" className="btn btn--ghost" onClick={() => setAsking(false)}>
               Keep it

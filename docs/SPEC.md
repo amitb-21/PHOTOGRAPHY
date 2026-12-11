@@ -114,7 +114,7 @@ The static site rebuilds ~1–2 min after an admin save, so a customer can see a
 - "Download selection kit": a Windows `.bat` and a CSV, made in the browser. Run in the originals folder it copies (never moves or deletes) every file whose name without extension matches a pick (so JPG and RAW both), keeping the folder path, into `Selected - <name> - <booking code>`, with size folders when sizes are set, and writes `missing.txt`. No network.
 - "Copy filenames for Lightroom".
 - A delivery link (for example Google Drive): the customer is emailed "Your photos are ready".
-- "Work done, delete gallery" removes the previews after a confirmation. A storage meter (against 10 GB) and a reminder for galleries delivered more than 30 days ago.
+- "Work done, delete gallery" removes the previews after a confirmation. A storage meter (against 10 GB); above 90% new uploads are refused. A cancelled booking’s gallery is deleted after 7 days of daily reminders; no other gallery is deleted without the owner, who is reminded weekly from 30 days after delivery (DECISIONS #48, #49).
 
 **Customer (no login)**
 - Gallery link and PIN; wrong PINs are rate limited and lock; the session works for that gallery only.

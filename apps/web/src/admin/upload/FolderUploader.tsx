@@ -81,7 +81,13 @@ export function FolderUploader({ galleryId, onProgress }: { galleryId: string; o
       {busyElsewhere && <p className="a-hint">Another gallery is uploading. Wait for it to finish.</p>}
       {here && state.total > 0 && (
         <div className="a-progress">
-          <p role="status">
+          {/* heard at the start and the end, not once for every photo */}
+          <p className="sr-only" role="status">
+            {state.running
+              ? `Uploading ${count(state.total)} photos`
+              : `${count(state.done)} of ${count(state.total)} in the gallery. ${state.stopped ?? ``}${state.failed.length ? `${count(state.failed.length)} did not upload.` : ``}`}
+          </p>
+          <p>
             {state.running ? 'Uploading: ' : ''}
             {count(state.done)} of {count(state.total)}
             {state.running ? '' : ' in the gallery'}

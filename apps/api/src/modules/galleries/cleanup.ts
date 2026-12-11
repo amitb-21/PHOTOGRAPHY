@@ -63,8 +63,12 @@ export function createGalleryCleanup(deps: {
       const today = todayIST(now());
       const { cancelled, delivered } = await alerts();
       for (const g of cancelled) {
-        if (today >= g.deleteOn) await remove(g.id);
-        else await tellOwner(cancelledWarning(g, `${adminUrl}/galleries/${g.id}`));
+        if (today < g.deleteOn) await tellOwner(cancelledWarning(g, `${adminUrl}/galleries/${g.id}`));
+        else
+          await remove(g.id).catch((err) => {
+            // it stays, and is tried again tomorrow; the others still get their turn
+            console.error(`gallery delete failed:`, err instanceof Error ? err.message : err);
+          });
       }
       const due = delivered.filter(
         (g) => !g.remindedAt || now().getTime() - Date.parse(g.remindedAt) >= REMIND_EVERY - 3_600_000,

@@ -84,6 +84,7 @@ pnpm deps:graph                           # rewrite docs/deps/*.md and the modul
 pnpm map:check                            # every source file is in docs/PROJECT_MAP.md, graphs are current
 pnpm --filter web test:e2e                # local Worker + build + Playwright: site, admin, done-when (about 25 min)
 pnpm --filter web test:e2e admin -g upload # one suite (site | admin | done-when) with Playwright arguments
+pnpm --filter web test:e2e load           # 300 camera-size photos: upload time and browser memory (about 6 min)
 pnpm --filter web test:e2e:report <dir>   # open apps/web/test-results/runs/<time>/<suite>/report
 ```
 
@@ -125,6 +126,7 @@ Node: use the version in `.nvmrc` (22.23.4), e.g. `fnm use` / `nvm use`. Astro 7
 - Phase 3 (booking, payments, receipts, refunds, emails, `/book`, `/booking`) done and merged to `main` (PR #2, `eabea7b`, 2026-12-10). Unit tests and desktop Chromium e2e passed locally. Placeholder UPI and bank details. Not tested: phones, Firefox, Safari, real UPI payment, real email, deployed CPU.
 - Phase 4 (dashboard: figures, calendar, teams, reschedule, balance reminder, enquiries, ledger + CSV, completion) done and merged to `main` (PR #3, `b27b749`, 2026-12-11). Unit tests and desktop Chromium e2e passed locally. New migration `0011`. Not tested: phones, Firefox, Safari, real email, deployed CPU.
 - Phase 5, the part needing no accounts, done on branch `phase-5` (2026-12-11): lint clean, Resend adapter (faked fetch only), deploy runbook, 960 px photo size, rate-limit bindings for production with longer windows in D1 (migration `0012`), other-browser runs. Mobile LCP about 3.9 s accepted. Left: SEO, privacy and terms (need the owner's details), going live (needs accounts), real devices and screen reader.
+- Phase 6 (photo selection: galleries, PIN, folder upload, picking, extra-photo billing, selection kit, downloads, delivery, deletion and storage rules) built on branch `phase-6` (2026-12-11), awaiting merge. Unit tests and desktop Chromium e2e passed locally. New migrations `0013`–`0015`. Videos are not handled (owner to decide). Not tested: phones, Firefox and Safari for the full suite, real email, the cache purge and photo-domain headers on Cloudflare, SmartScreen on the kit, pasting into Lightroom.
 
 ## Known issues
 

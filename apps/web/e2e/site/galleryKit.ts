@@ -31,25 +31,37 @@ export async function makeGallery(
     downloads: true,
   });
   const names = Array.from({ length: options.photos }, (_, i) => `IMG_${i + 1}.webp`);
-  const slots = names.length
-    ? await api<{ items: { id: string }[] }>('POST', `/galleries/${id}/slots`, { paths: names })
-    : { items: [] };
-  const picture = (width: number, height: number, i: number) =>
-    sharp({ create: { width, height, channels: 3, background: ['#7a3355', '#2d5a7a', '#7a6a2d'][i % 3]! } })
-      .webp()
-      .toBuffer();
-  for (const [i, slot] of slots.items.entries()) {
-    for (const [kind, w, h] of [
-      ['preview', 1200, 800],
-      ['thumb?width=1200&height=800', 400, 267],
+  const slots: { id: string }[] = [];
+  for (let i = 0; i < names.length; i += 100) {
+    const batch = await api<{ items: { id: string }[] }>('POST', `/galleries/${id}/slots`, {
+      paths: names.slice(i, i + 100),
+    });
+    slots.push(...batch.items);
+  }
+  // three pictures, shared by however many photos are asked for
+  const picture = (width: number, height: number) =>
+    Promise.all(
+      ['#7a3355', '#2d5a7a', '#7a6a2d'].map((background) =>
+        sharp({ create: { width, height, channels: 3, background } })
+          .webp()
+          .toBuffer(),
+      ),
+    );
+  const [previews, thumbs] = await Promise.all([picture(1200, 800), picture(400, 267)]);
+  const put = async (slot: { id: string }, i: number) => {
+    for (const [kind, data] of [
+      ['preview', previews[i % 3]!],
+      ['thumb?width=1200&height=800', thumbs[i % 3]!],
     ] as const) {
       const res = await page.request.put(`/api/admin/galleries/${id}/photos/${slot.id}/${kind}`, {
-        data: await picture(w, h, i),
+        data,
         headers: { Origin: baseURL, 'Content-Type': 'image/webp' },
       });
       expect(res.ok(), await res.text()).toBe(true);
     }
-  }
+  };
+  for (let i = 0; i < slots.length; i += 8)
+    await Promise.all(slots.slice(i, i + 8).map((slot, n) => put(slot, i + n)));
   // the customer is someone else: no owner session
   await page.context().clearCookies();
   return id;

@@ -33,7 +33,7 @@ test('a customer opens the gallery with the PIN, picks photos, and finds them ag
   await grid.getByRole('button', heart('IMG_2.webp')).click();
   await expect(page.getByText('2 of 1', { exact: true })).toBeVisible();
   await expect(page.getByText('1 extra · ₹50')).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await phoneLayout(page, isMobile, 'gallery');
   await scan(page, 'gallery');
 
@@ -52,7 +52,7 @@ test('a customer opens the gallery with the PIN, picks photos, and finds them ag
   await scan(page, 'gallery photo');
   await page.keyboard.press('Escape');
   await expect(grid.getByRole('button', { name: 'Open IMG_3.webp' })).toBeFocused();
-  await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
   // later: the same browser needs no PIN, and the picks are there
   await page.reload();
@@ -164,10 +164,12 @@ test('a customer sends the selection, and can change it only after the studio re
   await expect(confirm.getByRole('list', { name: 'Your picks' }).getByRole('img')).toHaveCount(2);
   await scan(page, 'send dialog');
   await confirm.getByRole('button', { name: 'Keep choosing' }).click();
+  await expect(page.getByRole('button', { name: 'Send my selection' })).toBeFocused();
   await send.click();
   await confirm.getByRole('button', { name: 'Send to the studio' }).click();
 
   await expect(page.getByText('You sent your choice to the studio on')).toContainText('₹50 for extra photos');
+  await expect(page.getByText('You sent your choice to the studio on')).toBeFocused();
   await expect(page.getByRole('list', { name: 'Photos' }).getByRole('listitem')).toHaveCount(2);
   await expect(page.getByRole('button', heart('IMG_1.webp'))).toHaveCount(0);
   await expect(send).toHaveCount(0);
