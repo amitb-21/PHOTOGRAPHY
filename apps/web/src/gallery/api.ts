@@ -29,4 +29,4 @@ export const loadGallery = (id: string) => request<Gallery>('GET', `/galleries/$
 export const unlockGallery = (id: string, pin: string) =>
   request<{ ok: true }>('POST', `/galleries/${id}/unlock`, { pin });
 export const saveSelections = (id: string, changes: { add: string[]; remove: string[] }) =>
-  request<{ selected: number }>('PUT', `/galleries/${id}/selections`, changes);
+  request<{ selected: number }>('PUT', `/galleries/${id}/selections`, changes, { keepalive: true });

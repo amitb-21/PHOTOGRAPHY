@@ -1,7 +1,8 @@
 import { addDays, todayIST } from '@studio/booking-core';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { scan, unique } from '../app';
+import { scan, signIn, unique, uniqueIp } from '../app';
+import { makeGallery } from '../site/galleryKit';
 import { button, customerBooks, expect, galleryFiles, link, notice, shop, test } from './fixtures';
 
 test('the owner creates a photo gallery for a confirmed booking and changes its settings', async ({
@@ -44,6 +45,7 @@ test('the owner creates a photo gallery for a confirmed booking and changes its 
   const chooser = page.locator('input[webkitdirectory]');
   const sent: string[] = [];
   page.on('request', (r) => r.method() === 'PUT' && sent.push(r.url()));
+  await expect(chooser).toBeEnabled(); // not until the studio's name, for the watermark, is in
   await chooser.setInputFiles(dir);
   const progress = page.locator('.a-progress');
   await expect(progress.getByRole('status')).toContainText('2 of 3 in the gallery', { timeout: 30_000 });
@@ -56,6 +58,7 @@ test('the owner creates a photo gallery for a confirmed booking and changes its 
   // the same folder in a new tab: nothing is sent again
   await page.reload();
   sent.length = 0;
+  await expect(chooser).toBeEnabled(); // not until the studio's name, for the watermark, is in
   await chooser.setInputFiles(dir);
   await expect(progress).toContainText('2 were already uploaded.');
   expect(sent).toHaveLength(0);
@@ -70,4 +73,124 @@ test('the owner creates a photo gallery for a confirmed booking and changes its 
   await link(page, 'More').click();
   await link(page, 'Photo galleries').click();
   await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('Open · 2 photos');
+});
+
+test('the owner sees a gallery locked by wrong PINs and unlocks it', async ({ page, baseURL }, info) => {
+  test.setTimeout(90_000);
+  const id = await makeGallery(page, baseURL!, info, { photos: 1, selectionLimit: null, extraPrice: 0 });
+  for (let i = 0; i < 50; i++)
+    await page.request.post(`/api/galleries/${id}/unlock`, {
+      data: { pin: '000000' },
+      headers: { Origin: baseURL!, 'CF-Connecting-IP': uniqueIp() },
+    });
+  await signIn(page, baseURL!);
+
+  await page.goto('/admin/');
+  const alert = page.getByRole('region', { name: 'Locked galleries' });
+  await expect(alert).toContainText('Gallery locked');
+  await alert.locator(`a[href$="/galleries/${id}"]`).click();
+  await scan(page, 'locked gallery');
+  await button(page, 'Unlock now').click();
+  await expect(notice(page).first()).toContainText('Unlocked.');
+  await expect(page.getByRole('region', { name: 'Gallery locked' })).toHaveCount(0);
+});
+
+test('a stopped upload carries on with only the photos still missing', async ({ page, baseURL }, info) => {
+  const id = await makeGallery(page, baseURL!, info, { photos: 0, selectionLimit: null, extraPrice: 0 });
+  await signIn(page, baseURL!);
+  const { jpeg } = await galleryFiles();
+  const dir = info.outputPath('Stopped');
+  await mkdir(dir, { recursive: true });
+  for (let i = 1; i <= 8; i++) await writeFile(join(dir, `DSC_${i}.jpg`), jpeg.buffer);
+
+  // the line goes quiet after the first two photos
+  const done = new Set<string>();
+  const photoOf = (url: string) => url.split('/photos/')[1]!.split('/')[0]!;
+  await page.route('**/api/admin/galleries/*/photos/**', async (route) => {
+    const photo = photoOf(route.request().url());
+    if (done.size < 2 || done.has(photo)) {
+      done.add(photo);
+      await route.continue();
+    } // else: never answered
+  });
+  await page.goto(`/admin/galleries/${id}`);
+  const chooser = page.locator('input[webkitdirectory]');
+  const progress = page.locator('.a-progress');
+  await expect(chooser).toBeEnabled(); // not until the studio's name, for the watermark, is in
+  await chooser.setInputFiles(dir);
+  await expect(progress.getByRole('status')).toContainText('2 of 8', { timeout: 30_000 });
+  await button(page, 'Stop').click();
+
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await page.reload();
+  const sent = new Set<string>();
+  page.on('request', (r) => r.method() === 'PUT' && sent.add(photoOf(r.url())));
+  await expect(chooser).toBeEnabled(); // not until the studio's name, for the watermark, is in
+  await chooser.setInputFiles(dir);
+  await expect(progress.getByRole('status')).toContainText('8 of 8 in the gallery', { timeout: 30_000 });
+  await expect(progress).toContainText('2 were already uploaded.');
+  expect(sent.size).toBe(6);
+});
+
+test('a real folder dropped on the page uploads, with its subfolders', async ({
+  page,
+  baseURL,
+  browserName,
+}, info) => {
+  // only Chrome's own protocol can drop real folders from disk; the others need a check by hand
+  test.skip(browserName !== 'chromium');
+  const id = await makeGallery(page, baseURL!, info, { photos: 0, selectionLimit: null, extraPrice: 0 });
+  await signIn(page, baseURL!);
+  const { jpeg, png } = await galleryFiles();
+  const dir = info.outputPath('Wedding day');
+  await mkdir(join(dir, 'Haldi', 'Close ups'), { recursive: true });
+  await writeFile(join(dir, 'IMG_1.png'), png.buffer);
+  await writeFile(join(dir, 'Haldi', 'IMG_2.jpg'), jpeg.buffer);
+  await writeFile(join(dir, 'Haldi', 'Close ups', 'IMG_3.jpg'), jpeg.buffer);
+  await writeFile(join(dir, 'Haldi', 'IMG_2.CR3'), 'raw');
+
+  await page.goto(`/admin/galleries/${id}`);
+  await expect(page.getByText('Or drag the folder here.')).toBeVisible();
+  const cdp = await page.context().newCDPSession(page);
+  const drop = async (x: number, y: number) => {
+    const data = { items: [], files: [dir], dragOperationsMask: 1 };
+    for (const type of ['dragEnter', 'dragOver', 'drop'] as const)
+      await cdp.send('Input.dispatchDragEvent', { type, x, y, data });
+  };
+
+  // missing the box must not make the browser open the folder and leave the page
+  await drop(5, 5);
+  await expect(page).toHaveURL(new RegExp(`/galleries/${id}$`));
+
+  const box = (await page.locator('.a-drop').boundingBox())!;
+  await drop(box.x + box.width / 2, box.y + box.height / 2);
+  const progress = page.locator('.a-progress');
+  await expect(progress.getByRole('status')).toContainText('3 of 3 in the gallery', { timeout: 30_000 });
+  await expect(progress).toContainText('1 other files (not photos) were left out.');
+
+  // the same folder chosen with the button is recognised as the same photos
+  await page.reload();
+  await expect(page.locator('input[webkitdirectory]')).toBeEnabled(); // not until the studio's name, for the watermark, is in
+  await page.locator('input[webkitdirectory]').setInputFiles(dir);
+  await expect(progress).toContainText('3 were already uploaded.');
+});
+
+test('the Choose folder button uploads a folder with its subfolders', async ({ page, baseURL }, info) => {
+  const id = await makeGallery(page, baseURL!, info, { photos: 0, selectionLimit: null, extraPrice: 0 });
+  await signIn(page, baseURL!);
+  const { jpeg, png } = await galleryFiles();
+  const dir = info.outputPath('Reception');
+  await mkdir(join(dir, 'Stage'), { recursive: true });
+  await writeFile(join(dir, 'IMG_1.png'), png.buffer);
+  await writeFile(join(dir, 'Stage', 'IMG_2.jpg'), jpeg.buffer);
+
+  await page.goto(`/admin/galleries/${id}`);
+  await expect(page.getByText('For large uploads, use Chrome or the Choose folder button.')).toBeVisible();
+  await expect(page.locator('input[webkitdirectory]')).toBeEnabled();
+  const opened = page.waitForEvent('filechooser');
+  await page.getByText('Choose the folder of photos').click();
+  await (await opened).setFiles(dir);
+  await expect(page.locator('.a-progress').getByRole('status')).toContainText('2 of 2 in the gallery', {
+    timeout: 30_000,
+  });
 });

@@ -31,7 +31,9 @@ export async function makeGallery(
     downloads: true,
   });
   const names = Array.from({ length: options.photos }, (_, i) => `IMG_${i + 1}.webp`);
-  const slots = await api<{ items: { id: string }[] }>('POST', `/galleries/${id}/slots`, { paths: names });
+  const slots = names.length
+    ? await api<{ items: { id: string }[] }>('POST', `/galleries/${id}/slots`, { paths: names })
+    : { items: [] };
   const picture = (width: number, height: number, i: number) =>
     sharp({ create: { width, height, channels: 3, background: ['#7a3355', '#2d5a7a', '#7a6a2d'][i % 3]! } })
       .webp()

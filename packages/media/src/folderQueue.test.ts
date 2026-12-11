@@ -125,6 +125,28 @@ describe('uploading a folder', () => {
     expect(q.getSnapshot()).toMatchObject({ running: false, stopped: 'You stopped the upload.' });
   });
 
+  it('a stopped upload that answers late does not touch the next one', async () => {
+    const s = server();
+    const ask = s.deps.slots;
+    let late!: () => void;
+    let first = true;
+    s.deps.slots = async (g, paths, signal) => {
+      if (first) {
+        first = false;
+        await new Promise<void>((resolve) => (late = resolve));
+        return paths.map((path) => ({ path, id: path, uploaded: true }));
+      }
+      return ask(g, paths, signal);
+    };
+    const q = createFolderQueue(s.deps);
+    const old = q.start('g', files(30), '');
+    q.stop();
+    await q.start('h', files(2), '');
+    late(); // the stopped upload's question is answered now
+    await old;
+    expect(q.getSnapshot()).toMatchObject({ galleryId: 'h', total: 2, done: 2, already: 0 });
+  });
+
   it('estimates the time left from how fast it is going', async () => {
     const s = server();
     const q = createFolderQueue({ ...s.deps, concurrency: 1 });

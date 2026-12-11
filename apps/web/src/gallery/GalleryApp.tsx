@@ -16,10 +16,14 @@ export default function GalleryApp() {
   const [screen, setScreen] = useState<Screen>(id ? 'loading' : 'gone');
   const [gallery, setGallery] = useState<Gallery | null>(null);
   const [problem, setProblem] = useState('');
+  /** Raised on every load: the picks then start again from what the server holds. */
+  const [loads, setLoads] = useState(0);
+  const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
     try {
       setGallery(await loadGallery(id));
+      setLoads((n) => n + 1);
       setScreen('open');
     } catch (e) {
       const err = asError(e);
@@ -52,7 +56,20 @@ export default function GalleryApp() {
       </div>
     );
   if (screen === 'pin') return <PinForm id={id} onOpen={load} />;
-  return <Selection id={id} gallery={gallery!} onLocked={load} />;
+  const refused = (why: string) => {
+    setNotice(why);
+    return load();
+  };
+  return (
+    <>
+      {notice && (
+        <p className="gl-notice" role="alert">
+          {notice}
+        </p>
+      )}
+      <Selection key={loads} id={id} gallery={gallery!} onRefused={refused} />
+    </>
+  );
 }
 
 function PinForm({ id, onOpen }: { id: string; onOpen: () => Promise<void> }) {
@@ -114,11 +131,11 @@ const SAVE_TEXT: Record<SaveState, string> = {
 function Selection({
   id,
   gallery,
-  onLocked,
+  onRefused,
 }: {
   id: string;
   gallery: Gallery;
-  onLocked: () => Promise<void>;
+  onRefused: (why: string) => Promise<void>;
 }) {
   const { photos, selectionLimit: limit, extraPrice } = gallery;
   const open = gallery.status === 'open';
@@ -135,12 +152,10 @@ function Selection({
       onState: setSaved,
       fatal: (e) => {
         const status = asError(e).status;
-        // locked by a submit elsewhere, or the pass ran out: show what the server has
-        if (status === 401 || status === 404 || status === 409) {
-          void onLocked();
-          return true;
-        }
-        return false;
+        // sent from elsewhere, the pass ran out, or the gallery is gone: show what the server has
+        if (status !== 401 && status !== 404 && status !== 409) return false;
+        void onRefused(status === 409 ? 'Your selection was already sent from another device.' : '');
+        return true;
       },
     }),
   );
@@ -149,12 +164,15 @@ function Selection({
       if (saver.pending()) e.preventDefault();
     };
     const hidden = () => {
-      if (document.visibilityState === 'hidden') void saver.flush();
+      if (document.visibilityState === 'hidden') saver.leave();
     };
+    const leaving = () => saver.leave();
     window.addEventListener('beforeunload', warn);
+    window.addEventListener('pagehide', leaving);
     document.addEventListener('visibilitychange', hidden);
     return () => {
       window.removeEventListener('beforeunload', warn);
+      window.removeEventListener('pagehide', leaving);
       document.removeEventListener('visibilitychange', hidden);
       saver.stop();
     };

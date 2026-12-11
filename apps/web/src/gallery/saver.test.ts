@@ -43,6 +43,15 @@ describe('saving the hearts', () => {
     expect(sent).toHaveLength(2);
   });
 
+  it('saves every few seconds even while the tapping goes on', async () => {
+    const { saver, sent } = setup();
+    for (let i = 0; i < 20; i++) {
+      saver.set(`p${i}`, true);
+      await vi.advanceTimersByTimeAsync(500); // never a quiet moment
+    }
+    expect(sent.length).toBeGreaterThanOrEqual(2);
+  });
+
   it('keeps a failed save and tries again until it goes', async () => {
     let offline = true;
     const { saver, sent, states } = setup(() => (offline ? new Error('offline') : undefined));
@@ -67,6 +76,23 @@ describe('saving the hearts', () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(sent).toHaveLength(0);
     expect(saver.pending()).toBe(false);
+  });
+
+  it('on leaving the page, sends the rest without waiting for the save in progress', async () => {
+    const sent: string[][] = [];
+    const saver = createSaver({
+      send: (c) => {
+        sent.push(c.add);
+        return new Promise<void>(() => {}); // the first save is still on its way
+      },
+      onState: () => {},
+      fatal: () => false,
+    });
+    saver.set('a', true);
+    await vi.advanceTimersByTimeAsync(800);
+    saver.set('b', true);
+    saver.leave();
+    expect(sent).toEqual([['a'], ['b']]);
   });
 
   it('can be told to send at once', async () => {

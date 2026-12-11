@@ -9,7 +9,7 @@ export type WorkerRequest = { id: number; forceWasm?: boolean } &
   (
     | { source: Blob | ImageBitmap; watermark: string; sizes?: number[]; maxBytes?: number }
     /** Already scaled on the page: only encode. */
-    | { pixels: ImageData }
+    | { pixels: ImageData; quality?: number }
   );
 export type WorkerReply =
   | { id: number; ok: true; width: number; height: number; files: { size: number; blob: Blob }[] }
@@ -43,7 +43,13 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
   try {
     if ('pixels' in request) {
       const { width, height } = request.pixels;
-      return reply({ id, ok: true, width, height, files: [{ size: 0, blob: await wasm(request.pixels) }] });
+      return reply({
+        id,
+        ok: true,
+        width,
+        height,
+        files: [{ size: 0, blob: await wasm(request.pixels, request.quality) }],
+      });
     }
     if (typeof OffscreenCanvas === 'undefined') return reply({ id, ok: false, reason: 'canvas' });
 

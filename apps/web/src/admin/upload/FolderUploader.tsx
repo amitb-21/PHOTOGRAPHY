@@ -20,6 +20,19 @@ export function FolderUploader({ galleryId, onProgress }: { galleryId: string; o
     if (here && !state.running) onProgress();
   }, [here, state.running]);
 
+  // a folder dropped beside the box must not make the browser open it and leave the page
+  useEffect(() => {
+    const keep = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+    };
+    window.addEventListener('dragover', keep);
+    window.addEventListener('drop', keep);
+    return () => {
+      window.removeEventListener('dragover', keep);
+      window.removeEventListener('drop', keep);
+    };
+  }, []);
+
   function begin(entries: FolderFile[]) {
     const { photos, others } = photoFiles(entries);
     if (!photos.length) return fail(new Error('No photos were found there'));
@@ -63,6 +76,7 @@ export function FolderUploader({ galleryId, onProgress }: { galleryId: string; o
           Or drag the folder here. Smaller watermarked copies are uploaded; your originals stay on this
           computer. If the upload stops, choose the same folder again and it carries on.
         </p>
+        <p className="a-hint">For large uploads, use Chrome or the Choose folder button.</p>
       </div>
       {busyElsewhere && <p className="a-hint">Another gallery is uploading. Wait for it to finish.</p>}
       {here && state.total > 0 && (

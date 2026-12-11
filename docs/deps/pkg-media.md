@@ -25,46 +25,47 @@ B["folderQueue.ts"]
 C["galleryPrepare.ts"]
 D["image.ts"]
 E["index.ts"]
-F["queue.ts"]
-G["render.ts"]
-H["wake.ts"]
-I["worker.ts"]
+F["prepare.ts"]
+G["queue.ts"]
+H["render.ts"]
+I["wake.ts"]
+J["worker.ts"]
 end
 end
-J["shared"]
-K["ui"]
+K["shared"]
+L["ui"]
 end
 3-->E
-3-->J
+3-->K
 4-->E
-4-->J
-8-->D
+4-->K
 8-->F
 8-->G
-8-->H
 8-->I
 A-->D
 B-->A
-B-->F
+B-->G
 C-->B
-C-->D
 C-->F
-C-->I
-C-->J
+C-->K
 E-->8
 E-->9
 E-->A
 E-->B
 E-->C
 E-->D
-E-->F
-E-->H
+E-->G
+E-->I
 F-->D
+F-->G
+F-->H
 F-->J
 G-->D
-G-->J
-I-->G
-K-->E
+G-->K
+H-->D
+H-->K
+J-->H
+L-->E
 
 style 8 fill:lime,color:black
 style 9 fill:lime,color:black
@@ -77,4 +78,5 @@ style F fill:lime,color:black
 style G fill:lime,color:black
 style H fill:lime,color:black
 style I fill:lime,color:black
+style J fill:lime,color:black
 ```

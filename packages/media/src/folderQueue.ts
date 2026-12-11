@@ -71,6 +71,8 @@ export function createFolderQueue(deps: FolderDeps) {
   const store = atom<FolderState>(IDLE);
   const set = (patch: Partial<FolderState>) => store.set({ ...store.get(), ...patch });
   let abort: AbortController | null = null;
+  /** The run whose answers count. Anything that arrives from an older one is ignored. */
+  let current = 0;
   let last: { galleryId: string; files: FolderFile[]; watermark: string } | null = null;
 
   /** Three goes, with a pause between, unless trying again cannot help. */
@@ -86,20 +88,30 @@ export function createFolderQueue(deps: FolderDeps) {
     }
   }
 
-  async function run(galleryId: string, files: FolderFile[], watermark: string, signal: AbortSignal) {
+  async function run(
+    id: number,
+    galleryId: string,
+    files: FolderFile[],
+    watermark: string,
+    signal: AbortSignal,
+  ) {
+    const report = (patch: Partial<FolderState>) => {
+      if (id === current) set(patch);
+    };
     const byPath = new Map(files.map((f) => [f.path.toLowerCase(), f]));
     const unique = [...byPath.values()];
-    set({ ...IDLE, galleryId, running: true, total: unique.length });
+    report({ ...IDLE, galleryId, running: true, total: unique.length });
 
     const todo: { slot: Slot; file: File }[] = [];
     for (let i = 0; i < unique.length; i += BATCH) {
       const paths = unique.slice(i, i + BATCH).map((f) => f.path);
       const slots = await patiently(signal, () => deps.slots(galleryId, paths, signal));
+      if (id !== current || signal.aborted) return;
       for (const [n, slot] of slots.entries()) {
         if (!slot.uploaded) todo.push({ slot, file: unique[i + n]!.file });
       }
       const already = store.get().already + slots.filter((s) => s.uploaded).length;
-      set({ already, done: already });
+      report({ already, done: already });
     }
 
     const started = now();
@@ -113,14 +125,14 @@ export function createFolderQueue(deps: FolderDeps) {
           const photo = await patiently(signal, () => deps.prepare(file, watermark, n, signal));
           await patiently(signal, () => deps.send(galleryId, slot.id, photo, signal));
           sent++;
-          set({ done: store.get().done + 1 });
+          report({ done: store.get().done + 1 });
         } catch (err) {
           if (signal.aborted) return;
-          set({ failed: [...store.get().failed, { path: slot.path, error: message(err) }] });
+          report({ failed: [...store.get().failed, { path: slot.path, error: message(err) }] });
         }
         handled++;
         if (sent >= concurrency)
-          set({ secondsLeft: Math.round(((now() - started) / 1000 / handled) * (todo.length - handled)) });
+          report({ secondsLeft: Math.round(((now() - started) / 1000 / handled) * (todo.length - handled)) });
       }
     };
     await Promise.all(Array.from({ length: concurrency }, (_, n) => lane(n)));
@@ -130,12 +142,13 @@ export function createFolderQueue(deps: FolderDeps) {
     if (store.get().running) throw new Error('An upload is already running. Wait for it or stop it first.');
     last = { galleryId, files, watermark };
     const mine = (abort = new AbortController());
+    const id = ++current;
     try {
-      await run(galleryId, files, watermark, mine.signal);
+      await run(id, galleryId, files, watermark, mine.signal);
     } catch (err) {
-      if (!mine.signal.aborted) set({ stopped: message(err) });
+      if (id === current && !mine.signal.aborted) set({ stopped: message(err) });
     } finally {
-      if (abort === mine) set({ running: false, secondsLeft: null });
+      if (id === current) set({ running: false, secondsLeft: null });
     }
   }
 
@@ -152,6 +165,7 @@ export function createFolderQueue(deps: FolderDeps) {
     },
     reset() {
       abort?.abort();
+      current++;
       last = null;
       store.set(IDLE);
     },

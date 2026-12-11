@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { phoneLayout, scan, uniqueIp } from '../app';
 import { collectErrors } from '../helpers';
 import { makeGallery } from './galleryKit';
@@ -86,4 +86,61 @@ test('a gallery of 1,000 photos opens and stays quick to use', async ({ page, ba
   await page.getByRole('button', heart('IMG_1.webp')).click();
   await expect(page.getByText('1 of 100', { exact: true })).toBeVisible();
   expect(Date.now() - started).toBeLessThan(3000);
+});
+
+async function enter(page: Page, id: string) {
+  await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': uniqueIp() });
+  await page.goto(`/gallery/?g=${id}`);
+  await page.getByLabel('Enter the PIN the studio sent you').fill('246810');
+  await page.getByRole('button', { name: 'Open gallery' }).click();
+  await expect(page.getByRole('list', { name: 'Photos' })).toBeVisible();
+}
+
+test('a save the studio refuses does not leave a heart that was never saved', async ({
+  page,
+  baseURL,
+}, info) => {
+  const id = await makeGallery(page, baseURL!, info, { photos: 2, selectionLimit: null, extraPrice: 0 });
+  await enter(page, id);
+  // as when the selection was sent from another phone a moment ago
+  await page.route(`**/api/galleries/${id}/selections`, (route) =>
+    route.fulfill({
+      status: 409,
+      json: { error: { code: 'GALLERIES_SUBMITTED', message: 'This selection has been sent.' } },
+    }),
+  );
+  const first = page.getByRole('button', heart('IMG_1.webp'));
+  await first.click();
+  await expect(page.getByRole('alert')).toContainText('already sent from another device');
+  await expect(first).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('0 selected', { exact: true })).toBeVisible();
+});
+
+test('a heart tapped just before leaving the page is not lost', async ({ page, baseURL }, info) => {
+  const id = await makeGallery(page, baseURL!, info, { photos: 2, selectionLimit: null, extraPrice: 0 });
+  await enter(page, id);
+  await page.getByRole('button', heart('IMG_2.webp')).click();
+  await page.goto('/contact/'); // at once, well inside the wait before a save
+  await page.goto(`/gallery/?g=${id}`);
+  await expect(page.getByText('1 selected', { exact: true })).toBeVisible();
+});
+
+test('hearts tapped with no connection are saved when it returns', async ({ page, baseURL }, info) => {
+  const id = await makeGallery(page, baseURL!, info, { photos: 2, selectionLimit: null, extraPrice: 0 });
+  await enter(page, id);
+  const saving = `**/api/galleries/${id}/selections`;
+  await page.route(saving, (route) => route.abort('internetdisconnected'));
+  await page.getByRole('button', heart('IMG_1.webp')).click();
+  await expect(page.getByText('Not saved yet. Trying again…')).toBeVisible();
+  await page.unroute(saving);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible({ timeout: 40_000 });
+  await page.reload();
+  await expect(page.getByText('1 selected', { exact: true })).toBeVisible();
+});
+
+test('a link to a gallery that is not there says so', async ({ page }) => {
+  await page.goto('/gallery/?g=nothing-here');
+  await expect(page.getByText('This gallery is not available.')).toBeVisible();
+  await page.goto('/gallery/');
+  await expect(page.getByText('This gallery is not available.')).toBeVisible();
 });

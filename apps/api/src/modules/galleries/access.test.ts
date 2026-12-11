@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { adminApi, day, j, setupSettings, shop, submitted } from '../../../test/bookingKit';
 import { call, login, webpBytes } from '../../../test/helpers';
 import { outbox } from '../../lib/email';
+import { createGalleriesRepository } from './repository';
 import { makePass, passIsGood } from './session';
 
 let cookie: string;
@@ -245,5 +246,101 @@ describe("the customer's picks", () => {
     const late = await picks(theirs, theirPass, [photo]);
     expect(late.status).toBe(409);
     expect((await j(late)).error.code).toBe('GALLERIES_SUBMITTED');
+  });
+});
+
+describe('cases that must never slip through', () => {
+  const save = (id: string, pass: string, add: string[], from = ip(), remove: string[] = []) =>
+    call(`/api/galleries/${id}/selections`, { method: 'PUT', cookie: pass, json: { add, remove }, ip: from });
+
+  it('refuses a pass whose end date or signature was altered', async () => {
+    const id = await gallery();
+    const pass = passOf(await unlock(id, '482913'));
+    const [until, mac] = pass.replace('gallery=', '').split(/\.(.*)/s) as [string, string];
+    for (const forged of [
+      `${Number(until) + 86_400_000}.${mac}`, // lengthened
+      `${until}.${mac.slice(0, -2)}`, // cut short
+      `${until}.${mac}x`,
+      `${until}.`,
+      mac,
+    ])
+      expect((await open(id, `gallery=${forged}`)).status, forged).toBe(401);
+    expect((await open(id, pass)).status).toBe(200);
+  });
+
+  it('never shows or lets anyone pick a half-uploaded photo', async () => {
+    const id = await gallery();
+    const [slot] = (await j(await api('POST', `/galleries/${id}/slots`, { paths: ['half.jpg'] }))).items;
+    const pass = passOf(await unlock(id, '482913'));
+    expect((await j(await open(id, pass))).photos).toEqual([]);
+    expect(await j(await save(id, pass, [slot.id]))).toEqual({ selected: 0 });
+  });
+
+  it('the database itself refuses a save once the selection is sent', async () => {
+    const id = await gallery();
+    await addPhoto(id);
+    const pass = passOf(await unlock(id, '482913'));
+    const photo = (await j(await open(id, pass))).photos[0].id as string;
+    const repo = createGalleriesRepository(env.DB);
+    expect(await repo.select(id, [photo], [])).toBe(1);
+    // the submit lands between the status check and the write
+    await env.DB.prepare("UPDATE galleries SET status = 'submitted' WHERE id = ?").bind(id).run();
+    expect(await repo.select(id, [], [photo])).toBe(1);
+    await env.DB.prepare('DELETE FROM selections WHERE gallery_id = ?').bind(id).run();
+    expect(await repo.select(id, [photo], [])).toBe(0);
+  });
+
+  it('allows 30 saves a minute and takes at most 500 photos in one', async () => {
+    const id = await gallery();
+    const pass = passOf(await unlock(id, '482913'));
+    const many = Array.from({ length: 501 }, (_, i) => `p${i}`);
+    expect((await save(id, pass, many)).status).toBe(400);
+    expect((await save(id, pass, [], ip(), many)).status).toBe(400);
+    const from = '76.9.9.9';
+    for (let i = 0; i < 30; i++) expect((await save(id, pass, [], from)).status).toBe(200);
+    const over = await save(id, pass, [], from);
+    expect(over.status).toBe(429);
+    expect(Number(over.headers.get('Retry-After'))).toBeGreaterThan(0);
+  });
+
+  it('tells the owner when the email could not be sent', async () => {
+    const id = await gallery();
+    await addPhoto(id);
+    const res = await call(`/api/admin/galleries/${id}/share`, {
+      method: 'POST',
+      cookie,
+      env: { ENV: 'production', EMAIL_MODE: 'off' },
+    });
+    expect(res.status).toBe(502);
+    expect((await j(res)).error.code).toBe('GALLERIES_EMAIL_FAILED');
+  });
+
+  it('holds at most 5,000 photos', async () => {
+    const id = await gallery();
+    await env.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 4999)
+       INSERT INTO gallery_photos (id, gallery_id, path, path_key, object_key)
+       SELECT ?1 || i, ?1, i || '.jpg', i || '.jpg', ?1 || 'o' || i FROM n`,
+    )
+      .bind(id)
+      .run();
+    const slots = (paths: string[]) => api('POST', `/galleries/${id}/slots`, { paths });
+    expect((await slots(['last.jpg', '1.jpg'])).status).toBe(200); // one new and one already there
+    const full = await slots(['one-too-many.jpg']);
+    expect(full.status).toBe(409);
+    expect((await j(full)).error.code).toBe('GALLERIES_FULL');
+  });
+
+  it('takes no admin change from another site, even with the owner’s cookie', async () => {
+    const id = await gallery();
+    for (const path of [`/${id}/slots`, `/${id}/unlock`, `/${id}/share`]) {
+      const res = await call(`/api/admin/galleries${path}`, {
+        method: 'POST',
+        cookie,
+        json: { paths: ['a.jpg'] },
+        origin: 'https://elsewhere.example',
+      });
+      expect(res.status, path).toBe(403);
+    }
   });
 });

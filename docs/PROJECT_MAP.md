@@ -303,6 +303,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `packages/media/src/folder.test.ts` | Tests for folder reading |
 | `packages/media/src/folderQueue.ts` | Folder upload: slots, three at a time, retry, resume, time left |
 | `packages/media/src/folderQueue.test.ts` | Tests for the folder upload and resume |
+| `packages/media/src/prepare.ts` | One photo through the image worker, with the page canvas as fallback |
 | `packages/media/src/galleryPrepare.ts` | Gallery preview and thumbnail in image workers |
 | `apps/web/src/admin/upload/gallery.ts` | The folder upload wired to the API |
 | `apps/web/src/admin/upload/FolderUploader.tsx` | Admin: choose or drop a folder, progress |
