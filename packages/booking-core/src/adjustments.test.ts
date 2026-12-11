@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyAdjustment, type Adjustment } from './adjustments';
+import { applyAdjustment, type Adjustment, billRows } from './adjustments';
 
 const quote = 10_000_00;
 const run = (adjustment: Adjustment, p: { current?: number; paid?: number; reason?: string } = {}) =>
@@ -91,5 +91,22 @@ describe('billing adjustments', () => {
       { kind: 'set_total', amount: 0 },
     ] as Adjustment[])
       expect(run(a)).toEqual({ ok: false, reason: 'invalid_amount' });
+  });
+});
+
+describe('the rows of a bill', () => {
+  const R = 100;
+  it('shows extra photos and a discount on their own lines, even when they cancel out', () => {
+    expect(billRows(50_000 * R, 49_000 * R, 1_000 * R)).toEqual([
+      { label: 'Quoted', amount: 50_000 * R },
+      { label: 'Extra photos', amount: 1_000 * R },
+      { label: 'Discount', amount: 2_000 * R },
+    ]);
+    expect(billRows(50_000 * R, 50_000 * R, 1_000 * R)).toHaveLength(3);
+  });
+  it('has no rows when nothing changed, and one reason when only one thing did', () => {
+    expect(billRows(500, 500)).toEqual([]);
+    expect(billRows(500, 600, 100).map((r) => r.label)).toEqual(['Quoted', 'Extra photos']);
+    expect(billRows(500, 600).map((r) => r.label)).toEqual(['Quoted', 'Extra']);
   });
 });

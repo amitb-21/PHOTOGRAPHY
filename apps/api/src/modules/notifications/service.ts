@@ -148,6 +148,19 @@ export function createNotifications(deps: NotificationsDeps) {
           if (f) await send('booking.adjusted', [f.b.customerEmail], t.bookingAdjusted(f.facts, true));
         }),
       );
+      events.on('gallery.submitted', ({ galleryId, bookingId, ...v }) =>
+        run(async () => {
+          const f = await facts(bookingId);
+          if (!f) return;
+          await send('gallery.submitted', [f.b.customerEmail], t.selectionReceived(f.facts, v));
+          if (!v.byStudio)
+            await send(
+              'gallery.submitted',
+              f.owner,
+              t.ownerSelection(f.facts, v, `${deps.adminUrl}/galleries/${galleryId}`),
+            );
+        }),
+      );
       events.on('booking.advance_changed', ({ bookingId }) =>
         run(async () => {
           if (adjusted.has(bookingId)) return;

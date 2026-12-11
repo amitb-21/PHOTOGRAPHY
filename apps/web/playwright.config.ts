@@ -6,6 +6,7 @@ import { defineConfig, devices } from '@playwright/test';
  *   site       public pages and the demo, in parallel
  *   admin      the dashboard, one test at a time (one shared database)
  *   done-when  publish a story, rebuild, see it on the site
+ *   load       300 camera-size photos uploaded, time and memory measured (only when asked: `test:e2e load`)
  *
  * Accessibility (axe) scans run on Chromium and WebKit only (e2e/app.ts → scan); every functional check also runs
  * on Firefox.

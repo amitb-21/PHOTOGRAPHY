@@ -208,9 +208,10 @@ export function createAdminRepository(db: D1Database) {
         bookingId,
       ),
     figures: async (bookingId: string) =>
-      (await one<{ verifiedPaid: number; refunded: number }>(
+      (await one<{ verifiedPaid: number; refunded: number; extraPhotos: number }>(
         `SELECT (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE booking_id = ?1 AND status = 'verified') AS verifiedPaid,
-                (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = ?1 AND status = 'refunded') AS refunded`,
+                (SELECT COALESCE(SUM(amount), 0) FROM refunds WHERE booking_id = ?1 AND status = 'refunded') AS refunded,
+                (SELECT COALESCE(SUM(extra_charged), 0) FROM galleries WHERE booking_id = ?1) AS extraPhotos`,
         bookingId,
       ))!,
     paymentWithBooking: (paymentId: string) =>

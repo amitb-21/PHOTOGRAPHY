@@ -1,10 +1,11 @@
-import { formatINR, todayIST } from '@studio/booking-core';
+import { formatINR, todayIST, billRows } from '@studio/booking-core';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'wouter';
 import { api } from '../api';
 import { useResource } from '../queries';
 import { Dialog, Field, Loading, Title, useFeedback } from '../ui';
 import { toPaise, toRupeeText } from './catalog';
+import { GallerySection } from './GallerySection';
 import { CancelDialog, RefundPaidDialog } from './CancelDialogs';
 import { AdminDocuments } from './AdminDocuments';
 import { DayTeams } from './DayTeams';
@@ -158,12 +159,14 @@ export function BookingDetail({ id }: { id: string }) {
           <dt>Price quoted</dt>
           <dd>{formatINR(d.quoteTotal)}</dd>
         </div>
-        {d.adjustment !== 0 && (
-          <div>
-            <dt>{d.adjustment < 0 ? 'Discount' : 'Extra'}</dt>
-            <dd>{formatINR(Math.abs(d.adjustment))}</dd>
-          </div>
-        )}
+        {billRows(d.quoteTotal, d.total, d.extraPhotos)
+          .slice(1)
+          .map((row) => (
+            <div key={row.label}>
+              <dt>{row.label}</dt>
+              <dd>{formatINR(row.amount)}</dd>
+            </div>
+          ))}
         <div>
           <dt>Total</dt>
           <dd>{formatINR(d.total)}</dd>
@@ -326,6 +329,8 @@ export function BookingDetail({ id }: { id: string }) {
         </ul>
       )}
 
+      <GallerySection bookingId={d.id} status={d.status} />
+
       <AdminDocuments
         bookingId={d.id}
         issued={d.payments.filter((p) => p.receiptNumber).length + d.refunds.filter((r) => r.number).length}
@@ -344,7 +349,8 @@ export function BookingDetail({ id }: { id: string }) {
                     : `Advance: ${formatINR(Number(c.before.advanceDue))} → ${formatINR(Number(c.after.advanceDue))}`}
                 {' · '}
                 {c.reason ? `${c.reason} · ` : ''}
-                {c.adminEmail ?? 'owner'} · {new Date(c.createdAt).toLocaleString('en-IN')}
+                {c.adminEmail ?? (c.reason.startsWith('Photo selection') ? 'customer' : 'owner')} ·{' '}
+                {new Date(c.createdAt).toLocaleString('en-IN')}
               </li>
             ))}
           </ul>

@@ -231,6 +231,30 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 |---|---|---|
 | 37 | Longer rate-limit windows | The binding stays for per-minute bursts. D1 counters hold the original windows for the low-volume writes: bookings 5 per 10 min, quote requests 3 per 10 min, enquiries 3 a minute, wrong phone numbers 5 per hour (then locked for an hour), and the gallery PIN when it is built. Keys: HMAC of the address, or booking and action. This changes #32 and is a second exception to "no rate limiting with D1 writes" |
 
+## Phase 6 (2026-12-11)
+
+| # | Topic | Decision |
+|---|---|---|
+| 38 | Photo selection | Required, no longer optional. Brief of 2026-12-11; plan in PHASES.md, to be approved before coding. Served straight from storage (#39) |
+| 39 | Serving gallery photos | Straight from R2 through the CDN, not through the Worker. **Trade-off:** viewing 1,000 photos costs no Worker requests (the 100,000 a day also run booking), but anyone who has a photo's exact address can open it without the PIN, and a cached copy can outlive a delete until it expires. Safeguards: galleries in their own bucket or prefix on the owner's custom domain (never `r2.dev` in production; local serving in dev); object keys with at least 128 random bits; no bucket listing; `X-Robots-Tag: noindex`; `Referrer-Policy: no-referrer` on gallery pages; cache about 1 day; on delete, purge the cached URLs with the Cloudflare cache purge API (token is a secret; a failed purge is logged and the delete carries on) |
+| 40 | Gallery previews | A 2048 px preview and a thumbnail of about 400 px (about 30 KB) for the grid |
+| 41 | Which file is which | Folder plus file name; the selection kit keeps the relative path. Originals are matched by name without the extension, so a JPG and a RAW (CR2, CR3, NEF, ARW and so on) of the same name are both copied |
+| 42 | Gallery PIN | 6 digits, stored encrypted so it can be sent again |
+| 43 | Resubmitted selection | The one extra-photo charge is recalculated, never below what is already paid |
+| 44 | Upload resume, ZIP, old spec | The owner picks the same folder again and uploaded photos are skipped; the ZIP comes in parts of 200 photos; no deadline, comments or auto-delete (except cancelled bookings, #48) |
+| 45 | Launch | The site may go live before Phase 6 is finished |
+| 46 | Payment and screenshot uploads | Also keep their 10-minute windows in D1 (10 payment submissions, 5 screenshots), as #37 |
+| 47 | Wrong gallery PINs | One address: 10 wrong in 15 min locks it out of that gallery for 15 min. Any addresses: 50 wrong in an hour locks the gallery for an hour. The customer’s pass lasts 30 days and ends when the PIN changes (approved 2026-12-11). The gallery-wide lock stops **new** PIN entries only: customers already in keep access. The owner sees "Gallery locked" in admin and can unlock it or change the PIN (which signs everyone out) |
+| 48 | Deleting galleries (2026-12-11, replaces the earlier wording) | **Booking cancelled:** the owner is reminded every day and the online photos are deleted automatically 7 days after the cancellation; file names and picks are kept, originals untouched. **Any other gallery is never deleted automatically:** from 30 days after delivery (delivery link sent) admin shows a reminder and the owner is emailed weekly; the owner clicks Delete |
+| 49 | Storage nearly full | Above 90% of 10 GB: an alert in admin and an email to the owner, and new uploads are refused with a clear message. Nothing is ever deleted to free space |
+| 50 | Selection emails (2026-12-11) | Every send emails the customer the number received; with money involved: included count, extra count × price, booking total, balance due and the booking link. Again with updated numbers after a reopen |
+| 51 | Photos included (2026-12-11) | A package may say how many; a new gallery starts with it and the owner can change it per customer. After a selection is sent, a more generous change lowers the charge at once (customer emailed); a stricter one never raises it until they send again |
+| 52 | Bill lines (2026-12-11) | Extra photos are shown on their own line, separate from any discount |
+| 53 | Selection kit form | Downloaded as a ZIP holding "Copy selected photos.bat" and "selection.csv", unzipped into the uploaded folder. The script starts Windows PowerShell on itself, only ever copies, never overwrites, and keeps subfolders. A size gets its own folder; more than one copy is in its name ("4x6 x2") |
+| 54 | Customer downloads | The watermarked preview only, saved as JPG (made in the browser), from the lightbox or as "Download my selection" ZIPs of 200. The per-gallery switch hides the buttons; it cannot stop someone saving what their screen shows |
+| 55 | Storage count and cache purge | Gallery bytes come from the database; portfolio and screenshot buckets are measured hourly. Payment screenshots are never blocked. After a delete the photo hostname is purged from the cache in one request (the other galleries simply cache again); it needs the `CF_ZONE_ID` and `CF_PURGE_TOKEN` secrets, and a failure is only logged |
+| 56 | Videos (approved 2026-12-11) | Shown in the gallery as YouTube or Google Drive links, watch only. No video files are stored. A later follow-up, not part of Phase 6 |
+
 ## Open (ask the user before building the affected part)
 
 | # | Question | Default if unanswered | Blocks |

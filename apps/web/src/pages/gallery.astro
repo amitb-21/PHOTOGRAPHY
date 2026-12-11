@@ -1,0 +1,35 @@
+---
+import GalleryApp from '../gallery/GalleryApp';
+import Base from '../layouts/Base.astro';
+import { getSite } from '../lib/site';
+
+const site = await getSite();
+---
+
+<Base site={site} title="Your photos" quietFoot>
+  <!-- DECISIONS #39: photo addresses must not travel on in a Referer header -->
+  <meta slot="head" name="referrer" content="no-referrer" />
+  <div class="page">
+    <h1 class="label">Your photos</h1>
+    <noscript>
+      <p class="nojs">
+        This page needs JavaScript to show your photos. <a href="/contact/">Ask the studio</a> if that is a
+        problem.
+      </p>
+    </noscript>
+    <GalleryApp client:only="react" />
+  </div>
+</Base>
+
+<style>
+  .page {
+    padding: clamp(112px, 12vw, 160px) var(--pad) var(--section);
+  }
+  h1 {
+    margin: 0 0 24px;
+  }
+  /* the floating contact buttons would sit on the hearts */
+  :global(.contact-fab) {
+    display: none;
+  }
+</style>

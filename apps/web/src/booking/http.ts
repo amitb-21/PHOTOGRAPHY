@@ -11,12 +11,21 @@ export class BookingError extends Error {
   }
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  /** `keepalive`: the request is finished even if the page closes meanwhile (small bodies only). */
+  options: { keepalive?: boolean } = {},
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
       method,
+      keepalive: options.keepalive,
       cache: 'no-store',
+      // a page may be `no-referrer` (the gallery); without this its writes would carry no Origin
+      referrerPolicy: 'same-origin',
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

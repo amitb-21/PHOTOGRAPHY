@@ -24,6 +24,7 @@ type Values = {
   extraDayPrice: string;
   extraHourPrice: string;
   includedHours: string;
+  photosIncluded: string;
   inclusions: string;
   ownAdvance: boolean;
   advanceMode: 'percent' | 'fixed';
@@ -39,6 +40,7 @@ const blank = (categoryId = '', tierId = ''): Values => ({
   extraDayPrice: '',
   extraHourPrice: '',
   includedHours: '6',
+  photosIncluded: '',
   inclusions: '',
   ownAdvance: false,
   advanceMode: 'percent',
@@ -53,6 +55,7 @@ const toValues = (p: Pkg): Values => ({
   extraDayPrice: toRupeeText(p.extraDayPrice),
   extraHourPrice: toRupeeText(p.extraHourPrice),
   includedHours: String(p.includedHours),
+  photosIncluded: p.photosIncluded === null ? '' : String(p.photosIncluded),
   inclusions: p.inclusions.join('\n'),
   ownAdvance: p.advanceMode !== null,
   advanceMode: p.advanceMode ?? 'percent',
@@ -72,6 +75,9 @@ function toBody(v: Values): { body: Record<string, unknown> } | { problem: strin
   const hours = Number(v.includedHours);
   if (!Number.isInteger(hours) || hours < 1 || hours > 24)
     return { problem: 'Included hours: a whole number from 1 to 24' };
+  const photos = v.photosIncluded.trim() ? Number(v.photosIncluded) : null;
+  if (photos !== null && (!Number.isInteger(photos) || photos < 1 || photos > 5000))
+    return { problem: 'Photos included: a whole number up to 5000, or leave it empty' };
   let advanceValue: number | null = null;
   if (v.ownAdvance) {
     advanceValue = v.advanceMode === 'percent' ? Number(v.advanceValue) : toPaise(v.advanceValue);
@@ -92,6 +98,7 @@ function toBody(v: Values): { body: Record<string, unknown> } | { problem: strin
       extraDayPrice: day,
       extraHourPrice: hour,
       includedHours: hours,
+      photosIncluded: photos,
       inclusions: v.inclusions
         .split('\n')
         .map((l) => l.trim())
@@ -307,6 +314,19 @@ function Edit({
               inputMode="numeric"
               value={v.includedHours}
               onChange={(e) => set({ includedHours: e.target.value })}
+            />
+          )}
+        </Field>
+        <Field
+          label="Photos the customer may choose"
+          hint="Starts the photo gallery. Leave empty if it varies."
+        >
+          {(p) => (
+            <input
+              {...p}
+              inputMode="numeric"
+              value={v.photosIncluded}
+              onChange={(e) => set({ photosIncluded: e.target.value })}
             />
           )}
         </Field>

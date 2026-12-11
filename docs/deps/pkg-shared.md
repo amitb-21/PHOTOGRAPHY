@@ -14,91 +14,95 @@ subgraph 3["modules"]
 4["auth"]
 5["bookings"]
 6["enquiries"]
-7["media"]
-8["ordering"]
-9["packages"]
-A["payments"]
-B["portfolio"]
-C["studio"]
+7["galleries"]
+8["media"]
+9["ordering"]
+A["packages"]
+B["payments"]
+C["portfolio"]
+D["studio"]
 end
 end
 end
-subgraph D["web"]
-subgraph E["src"]
-F["admin"]
-G["booking"]
-H["estimator"]
-I["lib"]
+subgraph E["web"]
+subgraph F["src"]
+G["admin"]
+H["booking"]
+I["estimator"]
+J["lib"]
 end
 end
 end
-subgraph J["packages"]
-K["booking-core"]
-L["media"]
-subgraph M["shared"]
-subgraph N["src"]
-O["bookings.ts"]
-P["bookingsAdmin.ts"]
-Q["catalog.ts"]
-R["contact.ts"]
-S["enquiries.ts"]
-T["index.ts"]
-U["payments.ts"]
-V["public.ts"]
-W["schemas.ts"]
-X["slug.ts"]
-Y["video.ts"]
+subgraph K["packages"]
+L["booking-core"]
+M["media"]
+subgraph N["shared"]
+subgraph O["src"]
+P["bookings.ts"]
+Q["bookingsAdmin.ts"]
+R["catalog.ts"]
+S["contact.ts"]
+T["enquiries.ts"]
+U["galleries.ts"]
+V["index.ts"]
+W["payments.ts"]
+X["public.ts"]
+Y["schemas.ts"]
+Z["slug.ts"]
+10["video.ts"]
 end
 end
 end
-4-->T
-5-->K
-5-->T
-6-->T
-7-->T
-8-->T
-9-->K
-9-->T
-A-->K
-A-->T
-B-->T
-C-->T
-F-->T
-G-->H
-G-->K
-G-->T
-H-->K
-H-->T
-I-->T
-I-->K
-L-->T
-O-->Q
-O-->U
-O-->K
-P-->O
-P-->Q
-P-->U
+4-->V
+5-->L
+5-->V
+6-->V
+7-->V
+7-->L
+8-->V
+9-->V
+A-->L
+A-->V
+B-->L
+B-->V
+C-->V
+D-->V
+G-->V
+H-->I
+H-->L
+H-->V
+I-->L
+I-->V
+J-->V
+J-->L
+M-->V
+P-->R
 P-->W
-P-->K
+P-->L
+Q-->P
+Q-->R
 Q-->W
-Q-->K
-S-->O
-S-->K
-T-->O
+Q-->Y
+Q-->L
+R-->Y
+R-->L
 T-->P
-T-->Q
-T-->R
-T-->S
-T-->U
-T-->V
-T-->W
-T-->X
-T-->Y
-U-->K
+T-->L
+V-->P
+V-->Q
+V-->R
+V-->S
+V-->T
+V-->U
 V-->W
-W-->K
+V-->X
+V-->Y
+V-->Z
+V-->10
+W-->L
+X-->Y
+Y-->L
 
-style O fill:lime,color:black
 style P fill:lime,color:black
 style Q fill:lime,color:black
 style R fill:lime,color:black
@@ -109,4 +113,6 @@ style V fill:lime,color:black
 style W fill:lime,color:black
 style X fill:lime,color:black
 style Y fill:lime,color:black
+style Z fill:lime,color:black
+style 10 fill:lime,color:black
 ```

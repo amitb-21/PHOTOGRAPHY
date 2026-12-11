@@ -68,3 +68,18 @@ export function applyAdjustment(input: {
     changed: total - current,
   };
 }
+
+export type BillRow = { label: 'Quoted' | 'Extra photos' | 'Discount' | 'Extra'; amount: number };
+
+/**
+ * The rows between the quoted price and the booking total: extra photos on their own, then whatever else changed.
+ * None when the total is the quote and no photos were added. `extraPhotos` is already inside `total`.
+ */
+export function billRows(quote: number, total: number, extraPhotos = 0): BillRow[] {
+  const other = total - quote - extraPhotos;
+  if (!extraPhotos && !other) return [];
+  const rows: BillRow[] = [{ label: 'Quoted', amount: quote }];
+  if (extraPhotos) rows.push({ label: 'Extra photos', amount: extraPhotos });
+  if (other) rows.push({ label: other < 0 ? 'Discount' : 'Extra', amount: Math.abs(other) });
+  return rows;
+}

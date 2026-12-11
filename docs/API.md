@@ -24,7 +24,7 @@ Every error is `{ error: { code, message } }` plus optional extra fields (e.g. `
 | GET | `/api/payment-options` | public (live, `no-store`) | `{ methods, holdHours, refundPolicy }`: only methods that are on **and** have their details; never an account number or UPI ID. The booking page reads this |
 | POST | `/api/bookings` | public (live; Turnstile, 5 per 10 min per address) | Body: `packageId, days[{date}], hours, addons[{id,qty}], travelZone?, customer{name,phone,email}, method, priceVersion, expectedTotal, turnstileToken`. `201 { code, status, method, total, advanceDue, holdExpiresAt, dates }`. Errors: `409 BOOKINGS_PRICE_CHANGED` (answer carries the live `priceVersion`, `total`, `advanceDue`), `409 BOOKINGS_SLOT_TAKEN` (`dates[]` that are full; nothing written), `409 BOOKINGS_TOO_MANY_UNPAID` (2 per phone / per address), `400 BOOKINGS_METHOD_UNAVAILABLE`, `400 BOOKINGS_QUOTE_NEEDED` (travel quoted by the studio), `403 BOOKINGS_HUMAN_CHECK_FAILED`, `429 BOOKINGS_RATE_LIMITED` (`Retry-After`) |
 | GET | `/api/bookings/:code` | public (the code is the key; 30 per minute per address) | The customer's booking: status, dates, price lines, `total`, `advanceDue`, `paid`, `paymentStatus`, `next {kind, amount}` (fixed by the server), hold end, phone masked to the last 4 digits, refund policy, `payments[]` (no screenshots), and `instructions` (UPI link / bank details / cash place) only while a payment is due. Unknown code: `404 BOOKINGS_NOT_FOUND` |
-| POST | `/api/bookings/:code/payments` | public (5 a minute per address) | Body `{ utr, method? }`; never an amount. Checks the reference by the method's rule, refuses a reused UTR (`409 BOOKINGS_UTR_USED`), a second waiting payment (`BOOKINGS_PAYMENT_PENDING`), cash (`BOOKINGS_PAY_AT_STUDIO`), an over hold (`BOOKINGS_HOLD_EXPIRED`). First payment moves the booking to `payment_submitted`; balance on a confirmed booking leaves the status. Nothing is verified here. `201 { paymentId, amount, kind }` |
+| POST | `/api/bookings/:code/payments` | public (5 a minute and 10 per 10 min per address) | Body `{ utr, method? }`; never an amount. Checks the reference by the method's rule, refuses a reused UTR (`409 BOOKINGS_UTR_USED`), a second waiting payment (`BOOKINGS_PAYMENT_PENDING`), cash (`BOOKINGS_PAY_AT_STUDIO`), an over hold (`BOOKINGS_HOLD_EXPIRED`). First payment moves the booking to `payment_submitted`; balance on a confirmed booking leaves the status. Nothing is verified here. `201 { paymentId, amount, kind }` |
 | PUT | `/api/bookings/:code/payments/:paymentId/screenshot` | public (same limit) | Raw image as the body, `Content-Length` required (`411`), ≤ 5 MB (`413`). The type is decided by the first bytes (JPEG, PNG, WebP), never the header: anything else is `415`. Stored in the **private** `PROOFS` bucket as `payment-proofs/<paymentId>.<ext>` with the server-set type. Only for a payment of that booking that is still `submitted`; one picture per payment (a second is `409 BOOKINGS_SCREENSHOT_EXISTS`, never overwritten); its own limit of 5 per 10 min per address |
 | GET | `/api/admin/payments/:paymentId/screenshot` | admin | The stored picture: `Content-Disposition: attachment`, `nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, `no-store`. The only way to read it |
 | POST | `/api/quote-requests` | public (live; Turnstile, 3 per 10 min per address) | Body: `name, phone, email, eventType, dates[], location, notes, turnstileToken` → `201 { ok: true }`. Holds nothing, takes no payment; the owner is told |
@@ -64,7 +64,7 @@ All `GET /api/public/*` responses send `Cache-Control: public, max-age=60`. Only
 
 Production counts with the Workers Rate Limiting bindings `LIMIT_3`, `LIMIT_5`, `LIMIT_30` (`wrangler.toml`, `[env.production]`); local development and tests count in memory with the same numbers. The code is `lib/ratelimit.ts` → `LIMITS`.
 
-Some writes also have a longer window counted in D1 (table `rate_windows`, one row per key; addresses only as their HMAC): `POST /api/bookings` 5 per 10 min, `POST /api/quote-requests` 3 per 10 min, `POST /api/enquiries` 3 per minute, and the wrong-phone lock on cancel and reschedule (5 wrong tries per booking per action in an hour lock it for an hour). The gallery PIN will use the same.
+Some writes also have a longer window counted in D1 (table `rate_windows`, one row per key; addresses only as their HMAC): `POST /api/bookings` 5 per 10 min, `POST /api/quote-requests` 3 per 10 min, `POST /api/enquiries` 3 per minute, payment submissions 10 and screenshots 5 per 10 min, and the wrong-phone lock on cancel and reschedule (5 wrong tries per booking per action in an hour lock it for an hour). A gallery PIN locks one address out of that gallery after 10 wrong tries in 15 min (as the admin sign-in), and the whole gallery after 50 wrong tries in an hour.
 
 | Endpoint group | Limit per minute (start values, tune later) |
 |---|---|
@@ -75,7 +75,7 @@ Some writes also have a longer window counted in D1 (table `rate_windows`, one r
 | `POST /api/quote-requests`, `POST /api/admin/rebuild` (per admin) | 3 / min |
 | `POST .../cancel`, `.../reschedule-request`, `/api/enquiries` (cancel and reschedule share one count) | 3 / min |
 | `POST /api/admin/auth/login`, password-reset and change-password endpoints | 5 / min + lockout after 10 failures in 15 min |
-| Gallery unlock (P6) | 5 / min |
+| `POST /api/galleries/:id/unlock` | 5 / min + the lockouts above |
 
 Over limit → `429 <MODULE>_RATE_LIMITED` (today `AUTH_RATE_LIMITED`) with `Retry-After`.
 
@@ -107,13 +107,36 @@ Over limit → `429 <MODULE>_RATE_LIMITED` (today `AUTH_RATE_LIMITED`) with `Ret
 | Payment settings | `GET/PUT /api/admin/payment-settings`: `{ enabledMethods, upiId, upiName, bankAccountName, bankAccountNo, ifsc, bankName, holdHours: {upi,bank,cash,admin}, refundPolicy: [{minDays,pct}], bookingPrefix, receiptPrefix, refundPrefix, gstin, gstRateBp, gstInclusive }`. UPI details are required while UPI is on, bank details while bank transfer is on; tiers must include a 0-day tier and never refund more for a later cancellation. GET also returns `documentType` (`receipt`/`tax_invoice`), `nextReceiptNumber`, `nextRefundNumber`. The advance and booking window stay in `/pricing-settings` |
 | Galleries (P6) | CRUD `galleries`, `POST /api/admin/galleries/:id/photos`, `GET /api/admin/galleries/:id/selection.csv` |
 
+## Galleries (admin)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/admin/galleries?bookingId=` | `{ items }` without PINs |
+| POST | `/api/admin/galleries` | `{ bookingId, pin (6 digits), selectionLimit (number or null), extraPrice (paise), downloads }` → 201. `409 GALLERIES_BOOKING_NOT_READY` unless the booking is confirmed or completed; `409 GALLERIES_EXISTS` |
+| GET | `/api/admin/galleries/:id` | Settings, counts, link and the PIN |
+| PUT | `/api/admin/galleries/:id` | The same settings. A new PIN ends customer sessions |
+| POST | `/api/admin/galleries/:id/slots` | `{ paths }` (up to 100, folder and file name) → `{ items: [{ path, id, uploaded }] }`. Same path in any capitals = same photo; `409 GALLERIES_FULL` past 5,000 |
+| PUT | `/api/admin/galleries/:id/photos/:photoId/preview` | Raw WebP, at most 4 MB |
+| GET | `/api/admin/galleries?locked=1` | Only galleries a wrong-PIN lock is on (`lockedUntil`, epoch ms) |
+| DELETE | `/api/admin/galleries/:id` | Deletes the online photos; names and picks stay |
+| POST | `/api/admin/galleries/:id/deliver` | `{ url }` (https) → saved, customer emailed → `{ sentTo }` (null if not emailed) |
+| GET | `/api/admin/galleries/alerts` | Cancelled bookings’ galleries, and ones delivered over 30 days ago |
+| GET | `/api/admin/galleries/storage` | `{ used, total }` in bytes. Over 90%: upload slots answer `409 COMMON_STORAGE_FULL` |
+| GET | `/api/admin/galleries/:id/selection` | The picked photos with print size and copies |
+| PUT | `/api/admin/galleries/:id/prints` | `{ ids, printSize, quantity }` for picked photos; an empty size takes it off |
+| POST | `/api/admin/galleries/:id/reopen` | A sent selection can be changed again (`409 GALLERIES_NOT_SENT` otherwise) |
+| POST | `/api/admin/galleries/:id/unlock` | Lifts the lock and forgets the wrong tries. A new PIN does the same |
+| POST | `/api/admin/galleries/:id/share` | Emails the link and PIN → `{ sentTo }`. `409 GALLERIES_EMPTY / _NO_EMAIL / _NO_PIN`, `502 GALLERIES_EMAIL_FAILED` |
+| PUT | `/api/admin/galleries/:id/photos/:photoId/thumb?width=&height=` | Raw WebP, at most 512 KB; makes the photo ready. `409 GALLERIES_PREVIEW_MISSING` |
+
 ## Galleries (P6, customer)
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| POST | `/api/galleries/:id/unlock` | public + rate limit | `{ pin }` → gallery session cookie |
-| GET | `/api/galleries/:id` | pin | Photos, limit, selected ids, deadline |
-| PUT | `/api/galleries/:id/selections/:photoId` | pin | Select/unselect + comment |
+| POST | `/api/galleries/:id/unlock` | public, origin check | `{ pin }` → a 30-day cookie for this gallery only, ended by a PIN change. `401 GALLERIES_WRONG_PIN`, `429 GALLERIES_LOCKED / _RATE_LIMITED` |
+| GET | `/api/galleries/:id` | cookie | `{ customerName, status, selectionLimit, extraPrice, downloads, submittedAt, mediaBase, photos: [{ id, key, name, w, h, on }] }`; files are `<mediaBase>/<key>-2048.webp` and `-400.webp`. `401 GALLERIES_PIN_NEEDED`; a deleted gallery is `404` |
+| PUT | `/api/galleries/:id/selections` | cookie, origin check, 30 a minute | `{ add: [ids], remove: [ids] }` (up to 500 each) → `{ selected }`. `409 GALLERIES_SUBMITTED` |
+| POST | `/api/galleries/:id/submit` | cookie, origin check | `{ ids, cost }`: the picks and the extra cost the customer confirmed. Locks the gallery and adds the cost to the booking in one transaction. `409 GALLERIES_CHANGED` / `GALLERIES_SUBMITTED` |
 | POST | `/api/galleries/:id/submit` | pin | Lock selection, notify owner |
 
 ## Webhooks (P7)

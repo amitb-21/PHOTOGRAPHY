@@ -13,90 +13,95 @@ subgraph 2["src"]
 subgraph 3["modules"]
 4["bookings"]
 5["dashboard"]
-6["notifications"]
-7["packages"]
-8["payments"]
+6["galleries"]
+7["notifications"]
+8["packages"]
+9["payments"]
 end
 end
 end
-subgraph 9["web"]
-subgraph A["src"]
-B["admin"]
-C["booking"]
-D["documents"]
-E["estimator"]
-F["lib"]
-G["scripts"]
+subgraph A["web"]
+subgraph B["src"]
+C["admin"]
+D["booking"]
+E["documents"]
+F["estimator"]
+G["gallery"]
+H["lib"]
+I["scripts"]
 end
 end
 end
-subgraph H["packages"]
-subgraph I["booking-core"]
-subgraph J["src"]
-K["adjustments.ts"]
-L["advance.ts"]
-M["bookingCode.ts"]
-N["bookingStatus.ts"]
-O["capacity.ts"]
-P["dashboard.ts"]
-Q["dates.ts"]
-R["gst.ts"]
-S["index.ts"]
-T["money.ts"]
-U["paymentStatus.ts"]
-V["phone.ts"]
-W["priceVersion.ts"]
-X["pricing.ts"]
-Y["receiptNumber.ts"]
-Z["refund.ts"]
-10["window.ts"]
+subgraph J["packages"]
+subgraph K["booking-core"]
+subgraph L["src"]
+M["adjustments.ts"]
+N["advance.ts"]
+O["bookingCode.ts"]
+P["bookingStatus.ts"]
+Q["capacity.ts"]
+R["dashboard.ts"]
+S["dates.ts"]
+T["gallery.ts"]
+U["gst.ts"]
+V["index.ts"]
+W["money.ts"]
+X["paymentStatus.ts"]
+Y["phone.ts"]
+Z["priceVersion.ts"]
+10["pricing.ts"]
+11["receiptNumber.ts"]
+12["refund.ts"]
+13["window.ts"]
 end
 end
-11["shared"]
+14["shared"]
 end
-4-->S
-5-->S
-6-->S
-7-->S
-8-->S
-B-->S
-C-->S
-C-->E
-C-->D
-D-->S
-E-->S
-F-->S
-G-->S
-K-->T
-L-->T
-L-->X
-R-->T
-S-->K
-S-->L
-S-->M
-S-->N
-S-->O
-S-->P
-S-->Q
-S-->R
-S-->T
-S-->U
-S-->V
-S-->W
-S-->X
-S-->Y
-S-->Z
-S-->10
-U-->T
-X-->T
-Y-->Q
-Z-->Q
-Z-->T
-10-->Q
+4-->V
+5-->V
+6-->V
+7-->V
+8-->V
+9-->V
+C-->V
+D-->V
+D-->F
+D-->E
+E-->V
+F-->V
+G-->V
+H-->V
+I-->V
+M-->W
+N-->W
+N-->10
+T-->W
+U-->W
+V-->M
+V-->N
+V-->O
+V-->P
+V-->Q
+V-->R
+V-->S
+V-->T
+V-->U
+V-->W
+V-->X
+V-->Y
+V-->Z
+V-->10
+V-->11
+V-->12
+V-->13
+X-->W
+10-->W
 11-->S
+12-->S
+12-->W
+13-->S
+14-->V
 
-style K fill:lime,color:black
-style L fill:lime,color:black
 style M fill:lime,color:black
 style N fill:lime,color:black
 style O fill:lime,color:black
@@ -112,4 +117,7 @@ style X fill:lime,color:black
 style Y fill:lime,color:black
 style Z fill:lime,color:black
 style 10 fill:lime,color:black
+style 11 fill:lime,color:black
+style 12 fill:lime,color:black
+style 13 fill:lime,color:black
 ```

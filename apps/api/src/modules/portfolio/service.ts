@@ -57,7 +57,9 @@ export function createPortfolioService({
   clock,
   present,
   presentCover,
-}: PortfolioServiceDeps) {
+  /** Refuses when storage is nearly full. */
+  room = async () => {},
+}: PortfolioServiceDeps & { room?: () => Promise<void> }) {
   const changed = () => events.emit('site.changed', { reason: 'portfolio change' });
   const flags = (r: Record<string, unknown> & { published: number; featured: number }) => ({
     ...r,
@@ -196,6 +198,7 @@ export function createPortfolioService({
     // ---------------------------------------------------------------- photos
     /** 1. The server issues an upload slot. Nothing is public until it is registered. */
     async issueUploadSlot(storyId: string | null) {
+      await room();
       if (storyId && !(await repo.storyExists(storyId))) throw invalid('storyId: story not found');
       const base = nanoid(); // 21 chars, URL-safe: also the photo id
       await repo.insertPendingPhoto(base, storyId);

@@ -14,6 +14,7 @@ export type Pkg = {
   extraDayPrice: number;
   extraHourPrice: number;
   includedHours: number;
+  photosIncluded: number | null;
   inclusions: string[];
   advanceMode: 'percent' | 'fixed' | null;
   advanceValue: number | null;

@@ -24,6 +24,7 @@ export function render<C extends CanvasImageSource>(
   watermark: string,
   make: MakeSurface<C>,
   release: () => void = () => {},
+  sizes: readonly number[] = UPLOAD_SIZES,
 ) {
   const draw = (from: CanvasImageSource, width: number, height: number) => {
     const surface = make(width, height);
@@ -31,11 +32,11 @@ export function render<C extends CanvasImageSource>(
     surface.ctx.drawImage(from, 0, 0, width, height);
     return surface;
   };
-  const largest = fitLongEdge(original.width, original.height, Math.max(...UPLOAD_SIZES));
+  const largest = fitLongEdge(original.width, original.height, Math.max(...sizes));
   const big = draw(source, largest.width, largest.height);
   release();
   if (watermark) stamp(big.ctx, largest.width, largest.height, watermark);
-  const parts = UPLOAD_SIZES.map((size) => {
+  const parts = sizes.map((size) => {
     const to = fitLongEdge(largest.width, largest.height, size);
     return { size, surface: to.width === largest.width ? big : draw(big.canvas, to.width, to.height) };
   });

@@ -1,5 +1,6 @@
 import type { Env } from '../../env';
 import { systemClock } from '../../lib/clock';
+import { createStorageUsage } from '../../lib/storageUsage';
 import type { DomainEvents, EventBus } from '../events';
 import { coverFrom, createMediaStorage, publicPhoto } from '../media';
 import { createPortfolioRepository } from './repository';
@@ -12,6 +13,7 @@ export const portfolioFromEnv = (env: Env, events: EventBus<DomainEvents>) =>
     media: createMediaStorage(env.BUCKET),
     events,
     clock: systemClock,
+    room: () => createStorageUsage(env.DB, []).refuseWhenFull(),
     present: (p) => publicPhoto(env, p),
     presentCover: (r) => coverFrom(env, r),
   });

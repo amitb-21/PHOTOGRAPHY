@@ -1,0 +1,1 @@
+ALTER TABLE `packages` ADD `photos_included` integer;

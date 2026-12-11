@@ -24,18 +24,19 @@ D["routes.ts"]
 E["service.ts"]
 F["session.ts"]
 end
+G["galleries"]
 end
-G["routes"]
+H["routes"]
 end
 end
 end
-subgraph H["packages"]
-I["shared"]
+subgraph I["packages"]
+J["shared"]
 end
 3-->4
 3-->5
 3-->B
-3-->G
+3-->H
 5-->4
 8-->4
 8-->5
@@ -50,7 +51,7 @@ D-->4
 D-->5
 D-->8
 D-->F
-D-->I
+D-->J
 E-->5
 E-->9
 E-->A
@@ -63,6 +64,10 @@ F-->E
 G-->4
 G-->5
 G-->B
+G-->J
+H-->4
+H-->5
+H-->B
 
 style 8 fill:lime,color:black
 style 9 fill:lime,color:black

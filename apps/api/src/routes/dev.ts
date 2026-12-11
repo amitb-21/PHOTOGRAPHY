@@ -24,6 +24,23 @@ dev.get('/api/dev/pbkdf2-bench', async (c) => {
   return c.json({ note: 'wall-clock ms; includes WebCrypto thread time', results });
 });
 
+/** Stands in for the gallery bucket's own domain, with the headers production adds there. */
+dev.get('/media/g/:file', async (c) => {
+  const key = c.req.param('file');
+  if (!/^[A-Za-z0-9_-]{32}-(2048|400)\.webp$/.test(key)) return c.notFound();
+  const obj = await c.env.GALLERY.get(key);
+  if (!obj) return c.notFound();
+  return new Response(obj.body, {
+    headers: {
+      'Content-Type': 'image/webp',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex',
+      'Referrer-Policy': 'no-referrer',
+      'Cache-Control': 'public, max-age=86400',
+    },
+  });
+});
+
 dev.get('/media/*', async (c) => {
   const key = decodeURIComponent(c.req.path.replace(/^\/media\//, ''));
   if (!/^photos\/[A-Za-z0-9_-]{21}-(640|960|1280|2048)\.webp$/.test(key)) return c.notFound();

@@ -7,6 +7,8 @@ import { useResource } from '../queries';
 import { Loading, Title, useFeedback } from '../ui';
 import { dayText, type RefundRow } from './bookingParts';
 import { RefundPaidDialog } from './CancelDialogs';
+import { GalleryAlerts } from './GalleryAlerts';
+import { LockedGalleries } from './GalleryLocks';
 import { RevenueChart } from './RevenueChart';
 import type { Summary } from './summary';
 
@@ -120,6 +122,8 @@ export function Dashboard() {
   return (
     <>
       <Title>Home</Title>
+      <LockedGalleries />
+      <GalleryAlerts />
 
       <div className="a-monthbar">
         <button

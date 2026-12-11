@@ -14,9 +14,34 @@ export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 export const photoKeys = (base: string) => UPLOAD_SIZES.map((s) => `${base}-${s}.webp`);
 
 /**
- * Photos in R2. A plain wrapper over the bucket (no interface: there is one store). Checks run before anything is
- * written: the first bytes must be WebP, the length known and within the limit; the stored type is always image/webp.
+ * Streams one WebP into R2 and returns its size. Checks run before anything is written: the first bytes must be
+ * WebP, the length known and within the limit; the stored type is always image/webp, whatever the client claims.
  */
+export async function putWebp(
+  bucket: R2Bucket,
+  key: string, // the server picks the key
+  body: ReadableStream<Uint8Array> | null,
+  contentLength: string | undefined,
+  rules: { maxBytes: number; cacheControl: string },
+) {
+  const len = Number(contentLength);
+  if (!Number.isFinite(len) || len <= 0)
+    throw new ApiError(411, MEDIA_LENGTH_REQUIRED, 'Content-Length is required');
+  if (len > rules.maxBytes) throw new ApiError(413, MEDIA_TOO_LARGE, 'That photo file is too large');
+  if (!body) throw new ApiError(400, 'COMMON_INVALID_REQUEST', 'Empty body');
+  const peek = await peekWebp(body);
+  if (!peek.ok) throw new ApiError(415, MEDIA_UNSUPPORTED_TYPE, 'Only WebP images are accepted');
+  const { readable, writable } = new FixedLengthStream(len); // R2 needs a known length; a mismatch with the body fails the put
+  const piped = peek.stream.pipeTo(writable);
+  piped.catch(() => undefined); // the put below surfaces the failure
+  await bucket.put(key, readable, {
+    httpMetadata: { contentType: 'image/webp', cacheControl: rules.cacheControl },
+  });
+  await piped;
+  return len;
+}
+
+/** Portfolio photos in R2. A plain wrapper over the bucket (no interface: there is one store). */
 export function createMediaStorage(bucket: R2Bucket) {
   return {
     /** Streams one size into R2. `contentLength` is the request's Content-Length header. */
@@ -26,22 +51,11 @@ export function createMediaStorage(bucket: R2Bucket) {
       body: ReadableStream<Uint8Array> | null,
       contentLength: string | undefined,
     ) {
-      const len = Number(contentLength);
-      if (!Number.isFinite(len) || len <= 0)
-        throw new ApiError(411, MEDIA_LENGTH_REQUIRED, 'Content-Length is required');
-      if (len > MAX_UPLOAD_BYTES) throw new ApiError(413, MEDIA_TOO_LARGE, 'Photos can be at most 15 MB');
-      if (!body) throw new ApiError(400, 'COMMON_INVALID_REQUEST', 'Empty body');
-      // The first 12 bytes must be RIFF....WEBP. The client's Content-Type header is ignored.
-      const peek = await peekWebp(body);
-      if (!peek.ok) throw new ApiError(415, MEDIA_UNSUPPORTED_TYPE, 'Only WebP images are accepted');
-      const key = `${base}-${size}.webp`; // the server picks the key
-      const { readable, writable } = new FixedLengthStream(len); // R2 needs a known length; a mismatch with the body fails the put
-      const piped = peek.stream.pipeTo(writable);
-      piped.catch(() => undefined); // the put below surfaces the failure
-      await bucket.put(key, readable, {
-        httpMetadata: { contentType: 'image/webp', cacheControl: 'public, max-age=31536000, immutable' },
+      const key = `${base}-${size}.webp`;
+      await putWebp(bucket, key, body, contentLength, {
+        maxBytes: MAX_UPLOAD_BYTES,
+        cacheControl: 'public, max-age=31536000, immutable',
       });
-      await piped;
       return key;
     },
     /** Throws unless every size is in R2. */

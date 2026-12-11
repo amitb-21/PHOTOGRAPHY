@@ -4,6 +4,8 @@ import { bookingsFromEnv, completePast } from './modules/bookings';
 import { createDomainBus } from './modules/events';
 import { notificationsFromEnv } from './modules/notifications';
 import { rebuildFromEnv } from './modules/rebuild';
+import { galleryCleanupFromEnv } from './modules/galleries';
+import { createStorageUsage } from './lib/storageUsage';
 import { purgeWindows } from './lib/ratelimit';
 
 /** 08:30 India time: finished events are marked completed, and the owner is reminded of payments waiting too long. */
@@ -33,11 +35,13 @@ export async function housekeeping(env: Env, now = new Date()) {
 export async function runScheduled(cron: string, env: Env) {
   if (cron === '0 * * * *') {
     await housekeeping(env);
+    await createStorageUsage(env.DB, [env.BUCKET, env.PROOFS]).measure();
     await bookingsFromEnv(env, createDomainBus()).expireHolds();
   }
   if (cron === DAILY_CRON) {
     await completePast(env.DB, new Date());
     await notificationsFromEnv(env).dailyReminder();
+    await galleryCleanupFromEnv(env).daily();
   }
   if (cron === '*/5 * * * *') await rebuildFromEnv(env).runPending();
 }

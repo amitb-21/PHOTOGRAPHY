@@ -83,11 +83,13 @@ describe('longer windows, counted in D1', () => {
     (await env.DB.prepare('SELECT key FROM rate_windows WHERE key LIKE ?').bind(like).all<{ key: string }>())
       .results;
 
-  it('bookings 5 and quote requests 3 per 10 minutes, enquiries 3 a minute', () => {
+  it('keeps the agreed windows', () => {
     expect(WINDOWS).toEqual({
       booking: { limit: 5, seconds: 600 },
       quote: { limit: 3, seconds: 600 },
       enquiry: { limit: 3, seconds: 60 },
+      pay: { limit: 10, seconds: 600 },
+      screenshot: { limit: 5, seconds: 600 },
     });
   });
 

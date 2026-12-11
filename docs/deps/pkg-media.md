@@ -20,37 +20,52 @@ subgraph 6["media"]
 subgraph 7["src"]
 8["browser.ts"]
 9["focal.ts"]
-A["image.ts"]
-B["index.ts"]
-C["queue.ts"]
-D["render.ts"]
-E["wake.ts"]
-F["worker.ts"]
+A["folder.ts"]
+B["folderQueue.ts"]
+C["galleryPrepare.ts"]
+D["image.ts"]
+E["index.ts"]
+F["prepare.ts"]
+G["queue.ts"]
+H["render.ts"]
+I["wake.ts"]
+J["worker.ts"]
 end
 end
-G["shared"]
-H["ui"]
+K["shared"]
+L["ui"]
 end
-3-->B
-3-->G
-4-->B
-4-->G
-8-->A
-8-->C
-8-->D
-8-->E
+3-->E
+3-->K
+4-->E
+4-->K
 8-->F
-B-->8
-B-->9
+8-->G
+8-->I
+A-->D
 B-->A
-B-->C
-B-->E
-C-->A
-C-->G
-D-->A
-D-->G
+B-->G
+C-->B
+C-->F
+C-->K
+E-->8
+E-->9
+E-->A
+E-->B
+E-->C
+E-->D
+E-->G
+E-->I
 F-->D
-H-->B
+F-->G
+F-->H
+F-->J
+G-->D
+G-->K
+H-->D
+H-->K
+J-->H
+L-->E
 
 style 8 fill:lime,color:black
 style 9 fill:lime,color:black
@@ -60,4 +75,8 @@ style C fill:lime,color:black
 style D fill:lime,color:black
 style E fill:lime,color:black
 style F fill:lime,color:black
+style G fill:lime,color:black
+style H fill:lime,color:black
+style I fill:lime,color:black
+style J fill:lime,color:black
 ```

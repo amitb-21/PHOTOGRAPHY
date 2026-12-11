@@ -52,6 +52,7 @@ export type Detail = {
   quoteTotal: number;
   total: number;
   adjustment: number;
+  extraPhotos: number;
   advanceDue: number;
   advance: { mode: 'percent' | 'fixed'; value: number };
   paid: number;

@@ -115,14 +115,27 @@ Plan written 2026-12-10 on branch `phase-5` (cut from `phase-4`). Part A needs n
 
 **Done when:** v1 is live on the studio's domain.
 
-## Phase 6 — Photo selection (after launch)
+## Phase 6 — Photo selection (required)
 
-- [ ] Migrations: galleries, gallery_photos, selections
-- [ ] Admin gallery create + bulk preview upload (parallel, retried per file through the Worker, Web Worker resize ~2000 px, watermark)
-- [ ] Customer gallery: PIN unlock, heart select, counter, filters, comments, submit + lock
-- [ ] Filename export; owner notification; daily cron deleting expired galleries
+Plan written and approved 2026-12-11 (branch `phase-6`; DECISIONS #38–#46). The owner's brief of 2026-12-11 replaces SPEC.md §8 where they differ (SPEC is rewritten in 6.1).
 
-**Done when:** a couple selects 100 of 1,000 photos and the owner exports the original filenames.
+- [x] **6.1 Rules and data:** migrations for `galleries`, `gallery_photos`, `selections`; extra-photo cost and gallery states in booking-core; SPEC, DATA_MODEL and API brought up to date. Also the 10-minute D1 windows for payment and screenshot uploads (DECISIONS #46). Tests: extra cost (limit, unlimited, price 0, reopen), states.
+- [x] **6.2 Create a gallery:** for a booking: PIN, limit or unlimited, price per extra photo, downloads on/off. Admin screen. Tests: API and admin e2e.
+- [x] **6.3 Storing and serving previews:** the serving method the owner picks; upload slots in batches, magic-byte checks, the size of each file recorded. Tests: slots, checks, duplicate names, who can read what.
+- [x] **6.4 Folder upload:** pick or drop a folder; in the browser resize to 2048 px (WebP, about 300 KB), make a thumbnail, watermark, keep the file name; 3 at a time with "412 of 1,000" and time left; retry; skip duplicates; resume; warn before closing. Tests: queue, resume, duplicates, time left.
+- [x] **6.5 Share and unlock:** email and WhatsApp link with PIN; PIN unlock with per-minute limit, lockout and D1 window; session cookie for that gallery only. Tests: lockout, cookie scope, wrong gallery.
+- [x] **6.6 Customer gallery:** virtualised grid for 1,000, lightbox, heart, counter, "selected only", autosave, extra cost shown live. Tests: e2e on desktop and phone, 1,000 photos.
+- [x] **6.7 Submit and reopen:** confirm screen with the picks, lock, billing adjustment logged on the booking, owner email, read-only summary, owner reopens. Tests: adjustment once only, resubmit, race with autosave.
+- [x] **6.8 Owner's selection:** view, multi-select for print size and quantity, "Download selection kit" (.bat and CSV, copies only, size folders, missing.txt, no network), "Copy filenames for Lightroom". Tests: the script logic, and the .bat run for real on Windows in a temporary folder (spaces, capitals, missing files, unusual characters).
+- [x] **6.9 Customer downloads:** one preview from the lightbox, and "Download my selection" as a ZIP built in the browser (fflate); off when the owner turns downloads off. Tests: contents of the ZIP, switch off.
+- [x] **6.10 Delivery and clean-up:** delivery link and "Your photos are ready" email; "Work done → delete gallery" with confirm; storage meter against 10 GB; deletion and storage rules of DECISIONS #48 and #49 (only cancelled bookings delete by themselves; weekly reminder from 30 days after delivery; uploads blocked above 90%). Tests: delete removes every object, reminders, the 90% block.
+- [x] **6.11 Done-when test, audits** (accessibility, performance, UX), status and docs. Also (2026-12-11): upload about 300 generated camera-size JPEGs (about 6000×4000, 8–12 MB) in desktop Chromium; resize one image at a time and release it after use; report peak browser memory and total time. And mutation testing of the gallery rules (money, PIN and lockouts, locked selections, upload resume, autosave): change the code on purpose and check a test fails; add tests for any change that goes unnoticed.
+  - Results (2026-12-11, desktop Chromium, this laptop, local server): 100 of 1,000 picked, sent and copied by the kit. 300 generated 6000×4000, 9.6 MB JPEGs: 5.5 minutes, browser memory 100 MB at rest, peak 365 MB private (548 MB working set). **Memory is not flat:** it grows about as much as is sent (about 0.33 MB a photo; 600 photos peaked at 503 MB), held by Chrome’s main process; the page itself gives its memory back. Restarting the image worker did not change it. Originals are never kept. Looked into again the same day (30 minutes): it also happens in a plain Chrome with no test tool recording (its main process 49 → 155 MB over 300 photos). Chrome’s own list (`chrome://blob-internals`) shows three stored files a photo (600 files, 64 MB after 200), still there after a forced clean-up of the page, after restarting the image worker every 25 photos, and after leaving the page. No object link or kept copy was found in the app, so it is left as it is. `pnpm --filter web test:e2e load` repeats the measurement (`LOAD_PHOTOS` changes the number).
+- [ ] **Follow-up (small, not started): videos in a gallery.** The owner adds YouTube or Google Drive links to a gallery; the customer sees them there and can watch. Watch only: no upload of video files, no picking of clips (DECISIONS #56).
+
+**Free-plan budget for one 1,000-photo gallery:** about 2,000 upload requests and writes (limits: 100,000 requests and 100,000 rows a day; 1 million R2 writes a month). About 330 MB stored, so roughly 30 galleries fit in 10 GB beside the portfolio. Handlers stream or read small pages, to stay inside 10 ms CPU.
+
+**Done when:** a couple selects 100 of 1,000 photos on a phone, submits, and the owner's kit copies exactly those originals into the new folder.
 
 ## Phase 7 — Razorpay (optional)
 

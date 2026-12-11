@@ -352,6 +352,7 @@ export function createBookingsService(deps: BookingsServiceDeps) {
         instructions: canPay && method ? await deps.instructions(method, next.amount, b.code) : null,
         quoteTotal: b.estimateTotal,
         adjustment: total - b.estimateTotal,
+        extraPhotos: figures.extraPhotos,
         cancellation: ['cancellation_requested', 'cancelled'].includes(b.status)
           ? { reason: b.cancelReason, requestedAt: b.cancelRequestedAt }
           : null,

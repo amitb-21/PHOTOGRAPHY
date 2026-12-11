@@ -1,4 +1,4 @@
-import { formatDay, formatINR, normalizeBookingCode } from '@studio/booking-core';
+import { formatDay, formatINR, normalizeBookingCode, billRows } from '@studio/booking-core';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { initPetals } from '../motion/petals';
 import { Actions } from './Actions';
@@ -85,18 +85,12 @@ export function BookingPage() {
           {view.hours ? `, ${view.hours} hours a day` : ''}
         </p>
         <dl className="bk-rows">
-          {view.adjustment !== 0 && (
-            <>
-              <div>
-                <dt>Quoted</dt>
-                <dd>{formatINR(view.quoteTotal)}</dd>
-              </div>
-              <div>
-                <dt>{view.adjustment < 0 ? 'Discount' : 'Extra'}</dt>
-                <dd>{formatINR(Math.abs(view.adjustment))}</dd>
-              </div>
-            </>
-          )}
+          {billRows(view.quoteTotal, view.total, view.extraPhotos).map((row) => (
+            <div key={row.label}>
+              <dt>{row.label}</dt>
+              <dd>{formatINR(row.amount)}</dd>
+            </div>
+          ))}
           <div>
             <dt>Total</dt>
             <dd>{formatINR(view.total)}</dd>
