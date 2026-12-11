@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { unzipSync } from 'fflate';
+import { readFile } from 'node:fs/promises';
 import { phoneLayout, scan, signIn, uniqueIp } from '../app';
 import { collectErrors } from '../helpers';
 import { makeGallery } from './galleryKit';
@@ -181,4 +183,42 @@ test('a customer sends the selection, and can change it only after the studio re
   await page.goto(`/gallery/?g=${id}`);
   await expect(page.getByRole('button', heart('IMG_1.webp'))).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Send my selection' })).toBeEnabled();
+});
+
+test('a customer downloads one photo or the whole selection, unless the studio switched it off', async ({
+  page,
+  baseURL,
+}, info) => {
+  const id = await makeGallery(page, baseURL!, info, { photos: 3, selectionLimit: null, extraPrice: 0 });
+  await enter(page, id);
+  const all = page.getByRole('button', { name: 'Download my selection' });
+  await expect(all).toHaveCount(0); // nothing picked yet
+  await page.getByRole('button', heart('IMG_1.webp')).click();
+  await page.getByRole('button', heart('IMG_3.webp')).click();
+
+  let waiting = page.waitForEvent('download');
+  await all.click();
+  const zip = await waiting;
+  expect(zip.suggestedFilename()).toBe('My photos.zip');
+  const files = unzipSync(await readFile(await zip.path()));
+  expect(Object.keys(files).sort()).toEqual(['IMG_1.jpg', 'IMG_3.jpg']);
+  expect([...files['IMG_1.jpg']!.slice(0, 3)]).toEqual([0xff, 0xd8, 0xff]); // a real JPG
+
+  await page.getByRole('button', { name: 'Open IMG_2.webp' }).click();
+  waiting = page.waitForEvent('download');
+  await page.getByRole('dialog').getByRole('button', { name: 'Download' }).click();
+  expect((await waiting).suggestedFilename()).toBe('IMG_2.jpg');
+
+  // the studio switches downloads off
+  await signIn(page, baseURL!);
+  const res = await page.request.put(`/api/admin/galleries/${id}`, {
+    data: { pin: '246810', selectionLimit: null, extraPrice: 0, downloads: false },
+    headers: { Origin: baseURL! },
+  });
+  expect(res.ok()).toBe(true);
+  await page.goto(`/gallery/?g=${id}`);
+  await expect(page.getByText('2 selected', { exact: true })).toBeVisible();
+  await expect(all).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open IMG_2.webp' }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Download' })).toHaveCount(0);
 });

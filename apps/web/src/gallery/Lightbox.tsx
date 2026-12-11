@@ -1,5 +1,6 @@
-import { useEffect, useRef, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { photoUrl, type Gallery, type Photo } from './api';
+import { downloadOne } from './download';
 import { Heart } from './Heart';
 
 /** One photo, large. A native <dialog>: focus stays inside and Esc closes. Arrows and swipes move. */
@@ -19,6 +20,15 @@ export function Lightbox(props: {
   const start = useRef<number | null>(null);
   const shownId = useRef(photo.id);
   shownId.current = photo.id;
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState('');
+  const download = () => {
+    setSaving(true);
+    setProblem('');
+    downloadOne(photoUrl(gallery, photo, 2048), photo.name)
+      .catch((e: Error) => setProblem(e.message))
+      .finally(() => setSaving(false));
+  };
 
   useEffect(() => {
     const d = dialog.current!;
@@ -67,9 +77,17 @@ export function Lightbox(props: {
         <span aria-live="polite">
           {(index + 1).toLocaleString('en-IN')} of {photos.length.toLocaleString('en-IN')}
         </span>
-        <button type="button" className="gl-light__btn" onClick={props.onClose}>
-          Close
-        </button>
+        {problem && <span role="alert">{problem}</span>}
+        <span className="gl-light__actions">
+          {gallery.downloads && (
+            <button type="button" className="gl-light__btn" disabled={saving} onClick={download}>
+              Download
+            </button>
+          )}
+          <button type="button" className="gl-light__btn" onClick={props.onClose}>
+            Close
+          </button>
+        </span>
       </div>
       <div
         className="gl-light__stage"

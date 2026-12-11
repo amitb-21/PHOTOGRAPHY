@@ -295,6 +295,9 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/gallery/Lightbox.tsx` | One photo, large |
 | `apps/web/src/gallery/Heart.tsx` | The heart icon |
 | `apps/web/src/gallery/SendDialog.tsx` | Customer: the confirm screen before sending a selection |
+| `apps/web/src/gallery/download.ts` | Customer downloads: JPG copies, single or ZIP in parts |
+| `apps/web/src/gallery/download.test.ts` | Names and parts of a download |
+| `apps/web/src/gallery/Downloads.tsx` | Customer: the "Download my selection" buttons |
 | `apps/web/src/gallery/api.ts` | The gallery’s API calls and photo addresses |
 | `apps/web/src/gallery/saver.ts` | Autosave: collect taps, retry |
 | `apps/web/src/gallery/saver.test.ts` | Tests for autosave |

@@ -5,6 +5,7 @@ import { loadGallery, saveSelections, submitSelection, unlockGallery, type Galle
 import { Grid } from './Grid';
 import { Lightbox } from './Lightbox';
 import { createSaver, type SaveState } from './saver';
+import { Downloads } from './Downloads';
 import { SendDialog } from './SendDialog';
 import './gallery.css';
 
@@ -281,6 +282,8 @@ function Selection({
           </button>
         )}
       </div>
+
+      {gallery.downloads && <Downloads gallery={gallery} picks={picks} />}
 
       {shown.length === 0 ? (
         <p>
