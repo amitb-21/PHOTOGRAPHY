@@ -24,8 +24,12 @@ export function createGalleriesService(deps: {
 
   const linkOf = (id: string) => `${siteUrl}/gallery/?g=${id}`;
 
-  const view = async ({ pinEnc, pinVersion: _v, downloads, ...g }: GalleryRow) => ({
+  /** A lock that has run out is no lock. */
+  const stillLocked = (until: number | null) => (until && until > now().getTime() ? until : null);
+
+  const view = async ({ pinEnc, pinVersion: _v, downloads, lockedUntil, ...g }: GalleryRow) => ({
     ...g,
+    lockedUntil: stillLocked(lockedUntil),
     downloads: downloads === 1,
     link: linkOf(g.id),
     /** null when the secret was changed since: the owner then sets a new PIN. */
@@ -97,14 +101,23 @@ export function createGalleriesService(deps: {
     },
 
     /** The list leaves the PINs out: only one gallery's own screen shows its PIN. */
-    async list(bookingId?: string) {
-      const rows = await repo.list(bookingId);
+    async list(bookingId?: string, lockedOnly = false) {
+      const rows = lockedOnly ? await repo.locked(now().getTime()) : await repo.list(bookingId);
       return {
-        items: rows.map(({ pinEnc: _p, pinVersion: _v, phone: _t, customerEmail: _e, downloads, ...g }) => ({
-          ...g,
-          downloads: downloads === 1,
-        })),
+        items: rows.map(
+          ({ pinEnc: _p, pinVersion: _v, phone: _t, customerEmail: _e, downloads, lockedUntil, ...g }) => ({
+            ...g,
+            downloads: downloads === 1,
+            lockedUntil: stillLocked(lockedUntil),
+          }),
+        ),
       };
+    },
+
+    async unlockPins(id: string) {
+      await found(id);
+      await repo.clearLocks(id);
+      return view(await found(id));
     },
 
     get: async (id: string) => view(await found(id)),
@@ -167,6 +180,8 @@ export function createGalleriesService(deps: {
         downloads: body.downloads,
         now: now(),
       });
+      // a new PIN starts with a clean count
+      if (!samePin) await repo.clearLocks(id);
       return view(await found(id));
     },
   };

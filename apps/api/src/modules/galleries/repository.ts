@@ -16,6 +16,8 @@ export interface GalleryRow {
   phone: string;
   photos: number;
   selected: number;
+  /** Epoch ms, from the PIN counter; may be in the past. */
+  lockedUntil: number | null;
 }
 
 const SELECT = `
@@ -24,7 +26,8 @@ const SELECT = `
          g.submitted_at AS submittedAt, g.created_at AS createdAt, b.code, b.customer_name AS customerName,
          b.customer_email AS customerEmail, c.phone,
          (SELECT COUNT(*) FROM gallery_photos p WHERE p.gallery_id = g.id AND p.status = 'ready') AS photos,
-         (SELECT COUNT(*) FROM selections s WHERE s.gallery_id = g.id) AS selected
+         (SELECT COUNT(*) FROM selections s WHERE s.gallery_id = g.id) AS selected,
+         (SELECT locked_until FROM rate_windows WHERE key = 'pins:' || g.id) AS lockedUntil
   FROM galleries g JOIN bookings b ON b.id = g.booking_id JOIN customers c ON c.id = b.customer_id`;
 
 export function createGalleriesRepository(db: D1Database) {
@@ -77,6 +80,26 @@ export function createGalleriesRepository(db: D1Database) {
     },
 
     byId: (id: string) => db.prepare(`${SELECT} WHERE g.id = ?`).bind(id).first<GalleryRow>(),
+
+    /** Galleries that no one new can open at the moment. */
+    async locked(now: number) {
+      const q = db.prepare(
+        `${SELECT} WHERE g.status != 'deleted'
+           AND g.id IN (SELECT substr(key, 6) FROM rate_windows WHERE key LIKE 'pins:%' AND locked_until > ?)
+         ORDER BY g.created_at DESC`,
+      );
+      return (await q.bind(now).all<GalleryRow>()).results;
+    },
+
+    /** Forgets the wrong tries for one gallery, from every address. */
+    async clearLocks(id: string) {
+      await db
+        .prepare(
+          "DELETE FROM rate_windows WHERE key = 'pins:' || ?1 OR substr(key, 1, length(?1) + 5) = 'pin:' || ?1 || ':'",
+        )
+        .bind(id)
+        .run();
+    },
 
     async list(bookingId?: string) {
       const q = bookingId

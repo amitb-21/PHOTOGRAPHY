@@ -59,7 +59,7 @@ test('a customer opens the gallery with the PIN, picks photos, and finds them ag
 });
 
 test('a gallery of 1,000 photos opens and stays quick to use', async ({ page, baseURL }, info) => {
-  test.skip(info.project.name !== 'desktop-chromium' && info.project.name !== 'pixel-7', 'size check');
+  test.skip(info.project.name !== 'desktop-chrome' && info.project.name !== 'pixel-7', 'size check');
   const id = await makeGallery(page, baseURL!, info, { photos: 1, selectionLimit: 100, extraPrice: 0 });
   // 1,000 rows for the same two stored files would break the unique names, so the list is padded here
   await page.route(`**/api/galleries/${id}`, async (route) => {

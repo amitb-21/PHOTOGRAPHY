@@ -117,6 +117,8 @@ Over limit → `429 <MODULE>_RATE_LIMITED` (today `AUTH_RATE_LIMITED`) with `Ret
 | PUT | `/api/admin/galleries/:id` | The same settings. A new PIN ends customer sessions |
 | POST | `/api/admin/galleries/:id/slots` | `{ paths }` (up to 100, folder and file name) → `{ items: [{ path, id, uploaded }] }`. Same path in any capitals = same photo; `409 GALLERIES_FULL` past 5,000 |
 | PUT | `/api/admin/galleries/:id/photos/:photoId/preview` | Raw WebP, at most 4 MB |
+| GET | `/api/admin/galleries?locked=1` | Only galleries a wrong-PIN lock is on (`lockedUntil`, epoch ms) |
+| POST | `/api/admin/galleries/:id/unlock` | Lifts the lock and forgets the wrong tries. A new PIN does the same |
 | POST | `/api/admin/galleries/:id/share` | Emails the link and PIN → `{ sentTo }`. `409 GALLERIES_EMPTY / _NO_EMAIL / _NO_PIN`, `502 GALLERIES_EMAIL_FAILED` |
 | PUT | `/api/admin/galleries/:id/photos/:photoId/thumb?width=&height=` | Raw WebP, at most 512 KB; makes the photo ready. `409 GALLERIES_PREVIEW_MISSING` |
 

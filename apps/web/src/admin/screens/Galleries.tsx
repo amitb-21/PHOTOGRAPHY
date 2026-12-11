@@ -4,17 +4,8 @@ import { useResource } from '../queries';
 import { Loading, Title, useFeedback } from '../ui';
 import { FolderUploader } from '../upload/FolderUploader';
 import { GalleryForm, type GallerySettings } from './GalleryForm';
+import { LockedAlert, type GallerySummary } from './GalleryLocks';
 import { GalleryShare } from './GalleryShare';
-
-export interface GallerySummary {
-  id: string;
-  bookingId: string;
-  code: string;
-  customerName: string;
-  status: 'open' | 'submitted' | 'deleted';
-  photos: number;
-  selected: number;
-}
 
 type Gallery = GallerySummary &
   Omit<GallerySettings, 'pin'> & { pin: string | null; link: string; phone: string; customerEmail: string };
@@ -40,6 +31,7 @@ export function Galleries() {
                 </strong>
                 <span className="muted">
                   {GALLERY_STATUS[g.status]} · {g.photos} photos, {g.selected} picked
+                  {g.lockedUntil ? ' · Locked' : ''}
                 </span>
               </Link>
             </li>
@@ -67,6 +59,7 @@ export function GalleryScreen({ id }: { id: string }) {
       <p>
         <strong>{GALLERY_STATUS[g.status]}</strong> · {g.photos} photos, {g.selected} picked
       </p>
+      <LockedAlert id={id} lockedUntil={g.lockedUntil} onUnlocked={reload} />
       {g.status !== 'deleted' && (
         <>
           <h2 className="a-subtitle">Photos</h2>

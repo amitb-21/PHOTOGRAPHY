@@ -244,7 +244,9 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 | 44 | Upload resume, ZIP, old spec | The owner picks the same folder again and uploaded photos are skipped; the ZIP comes in parts of 200 photos; no deadline, comments or auto-delete |
 | 45 | Launch | The site may go live before Phase 6 is finished |
 | 46 | Payment and screenshot uploads | Also keep their 10-minute windows in D1 (10 payment submissions, 5 screenshots), as #37 |
-| 47 | Wrong gallery PINs | One address: 10 wrong in 15 min locks it out of that gallery for 15 min. Any addresses: 50 wrong in an hour locks the gallery for an hour. The customer’s pass lasts 30 days and ends when the PIN changes (suggested; the owner may change these numbers) |
+| 47 | Wrong gallery PINs | One address: 10 wrong in 15 min locks it out of that gallery for 15 min. Any addresses: 50 wrong in an hour locks the gallery for an hour. The customer’s pass lasts 30 days and ends when the PIN changes (approved 2026-12-11). The gallery-wide lock stops **new** PIN entries only: customers already in keep access. The owner sees "Gallery locked" in admin and can unlock it or change the PIN (which signs everyone out) |
+| 48 | Automatic deletion of galleries (replaces "no auto-delete" in #44) | **Booking cancelled:** the owner is reminded every day and the online photos are deleted 7 days after the cancellation. **Otherwise:** deleted 30 days after the gallery is first shared. Only the online previews go: file names and the customer’s picks are kept, so the selection kit still works; originals are never touched |
+| 49 | Storage full while uploading | The oldest **whole gallery** is deleted to make room (never single photos out of it) (keeping names and picks), starting at about 9.5 of 10 GB. By itself only for galleries that are finished (selection sent, delivered, or booking cancelled); a gallery a customer is still choosing from is deleted only after the owner confirms it. Portfolio photos are never deleted. The owner is told what was removed |
 
 ## Open (ask the user before building the affected part)
 

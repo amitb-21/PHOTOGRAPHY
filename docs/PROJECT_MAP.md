@@ -282,6 +282,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/galleries/access.test.ts` | Tests: lockouts, cookie scope, share email |
 | `apps/api/src/modules/galleries/session.ts` | The signed pass for one gallery |
 | `apps/api/src/modules/galleries/mails.ts` | The words of the gallery emails |
+| `apps/web/src/admin/screens/GalleryLocks.tsx` | Admin: wrong-PIN lock alerts and unlock |
 | `apps/web/src/admin/screens/GalleryShare.tsx` | Admin: send the link and PIN |
 | `apps/web/src/pages/gallery.astro` | The customer’s gallery page |
 | `apps/web/src/gallery/GalleryApp.tsx` | PIN form, counter, filter and picks |

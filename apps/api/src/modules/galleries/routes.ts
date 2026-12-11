@@ -18,7 +18,9 @@ import { PASS_COOKIE, PASS_DAYS } from './session';
 /** Admin (the caller mounts these behind the sign-in check). */
 export const galleriesAdminRoutes = new Hono<AppEnv>();
 galleriesAdminRoutes.get('/galleries', async (c) =>
-  c.json(await galleriesFromEnv(c.env).list(c.req.query('bookingId') || undefined)),
+  c.json(
+    await galleriesFromEnv(c.env).list(c.req.query('bookingId') || undefined, c.req.query('locked') === '1'),
+  ),
 );
 galleriesAdminRoutes.post('/galleries', async (c) => {
   const body = await parseBody(c, galleryCreateBody);
@@ -50,6 +52,11 @@ galleriesAdminRoutes.put('/galleries/:id/photos/:photoId/thumb', async (c) => {
   const { id, photoId } = c.req.param();
   return c.json(await galleriesFromEnv(c.env).putThumb(id, photoId, upload(c), size.data));
 });
+
+/** The owner lifts a wrong-PIN lock. */
+galleriesAdminRoutes.post('/galleries/:id/unlock', async (c) =>
+  c.json(await galleriesFromEnv(c.env).unlockPins(c.req.param('id'))),
+);
 
 galleriesAdminRoutes.post('/galleries/:id/share', async (c) =>
   c.json(await galleriesFromEnv(c.env).share(c.req.param('id'))),

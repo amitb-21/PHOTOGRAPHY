@@ -118,6 +118,47 @@ describe('opening a gallery with its PIN', () => {
     expect((await unlock(id, '482913')).status).toBe(429);
   });
 
+  it('a locked gallery keeps those already in, tells the owner, and can be unlocked', async () => {
+    const id = await gallery();
+    const pass = passOf(await unlock(id, '482913'));
+    await unlock(id, '000000');
+    await env.DB.prepare("UPDATE rate_windows SET count = 49 WHERE key = 'pins:' || ?1").bind(id).run();
+    await unlock(id, '000000'); // the 50th
+
+    expect((await unlock(id, '482913')).status).toBe(429); // no one new
+    expect((await open(id, pass)).status).toBe(200); // the customer who is in carries on
+    const saved = await call(`/api/galleries/${id}/selections`, {
+      method: 'PUT',
+      cookie: pass,
+      json: { add: [], remove: [] },
+      ip: ip(),
+    });
+    expect(saved.status).toBe(200);
+
+    expect((await j(await api('GET', `/galleries/${id}`))).lockedUntil).toBeGreaterThan(Date.now());
+    const locked = await j(await api('GET', '/galleries?locked=1'));
+    expect(locked.items.map((g: { id: string }) => g.id)).toContain(id);
+
+    expect((await j(await api('POST', `/galleries/${id}/unlock`))).lockedUntil).toBeNull();
+    expect((await unlock(id, '482913')).status).toBe(200);
+    expect(
+      (await j(await api('GET', '/galleries?locked=1'))).items.map((g: { id: string }) => g.id),
+    ).not.toContain(id);
+  });
+
+  it('a new PIN lifts the lock and signs out whoever was in', async () => {
+    const id = await gallery();
+    const pass = passOf(await unlock(id, '482913'));
+    await unlock(id, '000000');
+    await env.DB.prepare("UPDATE rate_windows SET locked_until = ?2 WHERE key = 'pins:' || ?1")
+      .bind(id, Date.now() + 3_600_000)
+      .run();
+    const settings = { pin: '999000', selectionLimit: 100, extraPrice: 0, downloads: true };
+    expect((await j(await api('PUT', `/galleries/${id}`, settings))).lockedUntil).toBeNull();
+    expect((await open(id, pass)).status).toBe(401);
+    expect((await unlock(id, '999000')).status).toBe(200);
+  });
+
   it('refuses a request from another site', async () => {
     const id = await gallery();
     const res = await call(`/api/galleries/${id}/unlock`, {
