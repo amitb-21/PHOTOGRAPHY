@@ -1,6 +1,8 @@
 import { GALLERY_MAX_PHOTOS, type GalleryCreateBody, type GallerySettingsBody } from '@studio/shared';
 import { nanoid } from 'nanoid';
 import { ApiError } from '../../lib/http';
+import type { Mailer } from '../../lib/email';
+import { galleryReady } from './mails';
 import type { GalleriesRepository, GalleryRow } from './repository';
 import type { GalleryStorage } from './storage';
 
@@ -15,14 +17,17 @@ export function createGalleriesService(deps: {
   unseal: (sealed: string) => Promise<string | null>;
   siteUrl: string;
   storage: GalleryStorage;
+  mailer: Mailer;
   now?: () => Date;
 }) {
-  const { repo, seal, unseal, siteUrl, storage, now = () => new Date() } = deps;
+  const { repo, seal, unseal, siteUrl, storage, mailer, now = () => new Date() } = deps;
+
+  const linkOf = (id: string) => `${siteUrl}/gallery/?g=${id}`;
 
   const view = async ({ pinEnc, pinVersion: _v, downloads, ...g }: GalleryRow) => ({
     ...g,
     downloads: downloads === 1,
-    link: `${siteUrl}/gallery/?g=${g.id}`,
+    link: linkOf(g.id),
     /** null when the secret was changed since: the owner then sets a new PIN. */
     pin: await unseal(pinEnc),
   });
@@ -95,7 +100,7 @@ export function createGalleriesService(deps: {
     async list(bookingId?: string) {
       const rows = await repo.list(bookingId);
       return {
-        items: rows.map(({ pinEnc: _p, pinVersion: _v, downloads, ...g }) => ({
+        items: rows.map(({ pinEnc: _p, pinVersion: _v, phone: _t, customerEmail: _e, downloads, ...g }) => ({
           ...g,
           downloads: downloads === 1,
         })),
@@ -103,6 +108,28 @@ export function createGalleriesService(deps: {
     },
 
     get: async (id: string) => view(await found(id)),
+
+    /** Emails the link and PIN. The owner pressed the button, so a failure is said, not just logged. */
+    async share(id: string) {
+      const g = await found(id);
+      open(g.status);
+      if (!g.photos) throw new ApiError(409, 'GALLERIES_EMPTY', 'Upload the photos first.');
+      if (!g.customerEmail)
+        throw new ApiError(409, 'GALLERIES_NO_EMAIL', 'This booking has no email address. Use WhatsApp.');
+      const pin = await unseal(g.pinEnc);
+      if (pin === null) throw new ApiError(409, 'GALLERIES_NO_PIN', 'Set a new PIN in the settings first.');
+      const mail = galleryReady(
+        { studio: await repo.studioName(), customerName: g.customerName, code: g.code, link: linkOf(id) },
+        { pin, selectionLimit: g.selectionLimit, extraPrice: g.extraPrice },
+      );
+      try {
+        await mailer.send({ to: g.customerEmail, ...mail });
+      } catch (err) {
+        console.error('mail "gallery ready" failed:', err instanceof Error ? err.message : err);
+        throw new ApiError(502, 'GALLERIES_EMAIL_FAILED', 'The email could not be sent. Use WhatsApp.');
+      }
+      return { sentTo: g.customerEmail };
+    },
 
     async create(body: GalleryCreateBody) {
       const booking = await repo.booking(body.bookingId);

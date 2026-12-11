@@ -14,46 +14,64 @@ subgraph 2["src"]
 4["env.ts"]
 5["lib"]
 subgraph 6["modules"]
-subgraph 7["galleries"]
-8["compose.ts"]
-9["index.ts"]
-A["repository.ts"]
-B["routes.ts"]
-C["service.ts"]
-D["storage.ts"]
+7["auth"]
+subgraph 8["galleries"]
+9["access.ts"]
+A["compose.ts"]
+B["index.ts"]
+C["mails.ts"]
+D["repository.ts"]
+E["routes.ts"]
+F["service.ts"]
+G["session.ts"]
+H["storage.ts"]
 end
-E["media"]
+I["media"]
 end
 end
 end
 end
-subgraph F["packages"]
-G["shared"]
+subgraph J["packages"]
+K["booking-core"]
+L["shared"]
 end
 3-->4
 3-->5
-3-->9
-8-->4
-8-->5
-8-->A
-8-->C
-8-->D
-9-->B
-B-->4
-B-->5
-B-->8
-B-->G
-C-->5
-C-->A
-C-->D
-C-->G
-D-->E
-D-->G
+3-->7
+3-->B
+5-->4
+9-->5
+9-->D
+9-->G
+A-->4
+A-->5
+A-->9
+A-->D
+A-->F
+A-->H
+B-->E
+C-->K
+E-->4
+E-->5
+E-->7
+E-->A
+E-->G
+E-->L
+F-->5
+F-->C
+F-->D
+F-->H
+F-->L
+H-->I
+H-->L
 
-style 8 fill:lime,color:black
 style 9 fill:lime,color:black
 style A fill:lime,color:black
 style B fill:lime,color:black
 style C fill:lime,color:black
 style D fill:lime,color:black
+style E fill:lime,color:black
+style F fill:lime,color:black
+style G fill:lime,color:black
+style H fill:lime,color:black
 ```

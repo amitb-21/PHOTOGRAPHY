@@ -1,8 +1,18 @@
-import { galleryCreateBody, gallerySettingsBody, gallerySlotsBody, galleryThumbQuery } from '@studio/shared';
+import {
+  galleryCreateBody,
+  gallerySettingsBody,
+  gallerySlotsBody,
+  galleryThumbQuery,
+  galleryUnlockBody,
+} from '@studio/shared';
 import { Hono } from 'hono';
+import { getCookie, setCookie } from 'hono/cookie';
 import type { AppEnv } from '../../env';
 import { ApiError, parseBody } from '../../lib/http';
-import { galleriesFromEnv } from './compose';
+import { clientIp } from '../../lib/ratelimit';
+import { cookieSecure } from '../auth';
+import { galleriesFromEnv, galleryAccessFromEnv } from './compose';
+import { PASS_COOKIE, PASS_DAYS } from './session';
 
 /** Admin (the caller mounts these behind the sign-in check). */
 export const galleriesAdminRoutes = new Hono<AppEnv>();
@@ -38,4 +48,39 @@ galleriesAdminRoutes.put('/galleries/:id/photos/:photoId/thumb', async (c) => {
   if (!size.success) throw new ApiError(400, 'COMMON_INVALID_REQUEST', 'width and height are needed');
   const { id, photoId } = c.req.param();
   return c.json(await galleriesFromEnv(c.env).putThumb(id, photoId, upload(c), size.data));
+});
+
+galleriesAdminRoutes.post('/galleries/:id/share', async (c) =>
+  c.json(await galleriesFromEnv(c.env).share(c.req.param('id'))),
+);
+
+/** Customers: no account, a PIN. The caller mounts these under /api with the origin check. */
+export const galleriesLiveRoutes = new Hono<AppEnv>();
+galleriesLiveRoutes.use('/galleries/*', async (c, next) => {
+  await next();
+  c.res.headers.set('Cache-Control', 'no-store');
+});
+galleriesLiveRoutes.post('/galleries/:id/unlock', async (c) => {
+  const { pin } = await parseBody(c, galleryUnlockBody);
+  const id = c.req.param('id');
+  const pass = await galleryAccessFromEnv(c.env).unlock(id, pin, clientIp(c.req.raw));
+  setCookie(c, PASS_COOKIE, pass, {
+    httpOnly: true,
+    secure: cookieSecure(c.env),
+    sameSite: 'Lax',
+    path: `/api/galleries/${id}`, // sent to this gallery's addresses only
+    maxAge: PASS_DAYS * 86_400,
+  });
+  return c.json({ ok: true });
+});
+galleriesLiveRoutes.get('/galleries/:id', async (c) => {
+  const g = await galleryAccessFromEnv(c.env).enter(c.req.param('id'), getCookie(c, PASS_COOKIE));
+  return c.json({
+    customerName: g.customerName,
+    status: g.status,
+    selectionLimit: g.selectionLimit,
+    extraPrice: g.extraPrice,
+    downloads: g.downloads === 1,
+    submittedAt: g.submittedAt,
+  });
 });

@@ -1,5 +1,9 @@
 import type { Env } from '../../env';
+import { mailerFor } from '../../lib/email';
 import { ApiError } from '../../lib/http';
+import { hashIp } from '../../lib/iphash';
+import { attemptGuard, limiterFor } from '../../lib/ratelimit';
+import { createGalleryAccess, GALLERY_TRIES, PIN_TRIES } from './access';
 import { seal, unseal } from '../../lib/secretbox';
 import { createGalleriesRepository } from './repository';
 import { createGalleriesService } from './service';
@@ -15,7 +19,19 @@ export const galleriesFromEnv = (env: Env) =>
   createGalleriesService({
     repo: createGalleriesRepository(env.DB),
     storage: createGalleryStorage(env.GALLERY),
+    mailer: mailerFor(env),
     seal: (pin) => seal(secretOf(env), pin),
     unseal: (sealed) => unseal(secretOf(env), sealed),
     siteUrl: (env.SITE_URL ?? env.ALLOWED_ORIGINS.split(',')[0] ?? '').replace(/\/$/, ''),
+  });
+
+export const galleryAccessFromEnv = (env: Env) =>
+  createGalleryAccess({
+    repo: createGalleriesRepository(env.DB),
+    unseal: (sealed) => unseal(secretOf(env), sealed),
+    secret: () => secretOf(env),
+    hashIp: (ip) => hashIp(env.IP_HASH_SECRET, ip),
+    limiter: limiterFor(env, 'unlock'),
+    byAddress: attemptGuard(env.DB, Date.now, PIN_TRIES, 'pin'),
+    byGallery: attemptGuard(env.DB, Date.now, GALLERY_TRIES, 'pins'),
   });

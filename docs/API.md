@@ -64,7 +64,7 @@ All `GET /api/public/*` responses send `Cache-Control: public, max-age=60`. Only
 
 Production counts with the Workers Rate Limiting bindings `LIMIT_3`, `LIMIT_5`, `LIMIT_30` (`wrangler.toml`, `[env.production]`); local development and tests count in memory with the same numbers. The code is `lib/ratelimit.ts` → `LIMITS`.
 
-Some writes also have a longer window counted in D1 (table `rate_windows`, one row per key; addresses only as their HMAC): `POST /api/bookings` 5 per 10 min, `POST /api/quote-requests` 3 per 10 min, `POST /api/enquiries` 3 per minute, payment submissions 10 and screenshots 5 per 10 min, and the wrong-phone lock on cancel and reschedule (5 wrong tries per booking per action in an hour lock it for an hour). The gallery PIN will use the same.
+Some writes also have a longer window counted in D1 (table `rate_windows`, one row per key; addresses only as their HMAC): `POST /api/bookings` 5 per 10 min, `POST /api/quote-requests` 3 per 10 min, `POST /api/enquiries` 3 per minute, payment submissions 10 and screenshots 5 per 10 min, and the wrong-phone lock on cancel and reschedule (5 wrong tries per booking per action in an hour lock it for an hour). A gallery PIN locks one address out of that gallery after 10 wrong tries in 15 min (as the admin sign-in), and the whole gallery after 50 wrong tries in an hour.
 
 | Endpoint group | Limit per minute (start values, tune later) |
 |---|---|
@@ -75,7 +75,7 @@ Some writes also have a longer window counted in D1 (table `rate_windows`, one r
 | `POST /api/quote-requests`, `POST /api/admin/rebuild` (per admin) | 3 / min |
 | `POST .../cancel`, `.../reschedule-request`, `/api/enquiries` (cancel and reschedule share one count) | 3 / min |
 | `POST /api/admin/auth/login`, password-reset and change-password endpoints | 5 / min + lockout after 10 failures in 15 min |
-| Gallery unlock (P6) | 5 / min |
+| `POST /api/galleries/:id/unlock` | 5 / min + the lockouts above |
 
 Over limit → `429 <MODULE>_RATE_LIMITED` (today `AUTH_RATE_LIMITED`) with `Retry-After`.
 
@@ -117,14 +117,15 @@ Over limit → `429 <MODULE>_RATE_LIMITED` (today `AUTH_RATE_LIMITED`) with `Ret
 | PUT | `/api/admin/galleries/:id` | The same settings. A new PIN ends customer sessions |
 | POST | `/api/admin/galleries/:id/slots` | `{ paths }` (up to 100, folder and file name) → `{ items: [{ path, id, uploaded }] }`. Same path in any capitals = same photo; `409 GALLERIES_FULL` past 5,000 |
 | PUT | `/api/admin/galleries/:id/photos/:photoId/preview` | Raw WebP, at most 4 MB |
+| POST | `/api/admin/galleries/:id/share` | Emails the link and PIN → `{ sentTo }`. `409 GALLERIES_EMPTY / _NO_EMAIL / _NO_PIN`, `502 GALLERIES_EMAIL_FAILED` |
 | PUT | `/api/admin/galleries/:id/photos/:photoId/thumb?width=&height=` | Raw WebP, at most 512 KB; makes the photo ready. `409 GALLERIES_PREVIEW_MISSING` |
 
 ## Galleries (P6, customer)
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| POST | `/api/galleries/:id/unlock` | public + rate limit | `{ pin }` → gallery session cookie |
-| GET | `/api/galleries/:id` | pin | Photos, limit, selected ids, deadline |
+| POST | `/api/galleries/:id/unlock` | public, origin check | `{ pin }` → a 30-day cookie for this gallery only, ended by a PIN change. `401 GALLERIES_WRONG_PIN`, `429 GALLERIES_LOCKED / _RATE_LIMITED` |
+| GET | `/api/galleries/:id` | cookie | Name, status, limit, extra price, downloads (photos and picks come with 6.6). `401 GALLERIES_PIN_NEEDED`; a deleted gallery is `404` |
 | PUT | `/api/galleries/:id/selections/:photoId` | pin | Select/unselect + comment |
 | POST | `/api/galleries/:id/submit` | pin | Lock selection, notify owner |
 

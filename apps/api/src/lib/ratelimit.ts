@@ -51,6 +51,7 @@ export const LIMITS = {
   change: 3, // cancel and reschedule requests
   enquiry: 3,
   rebuild: 3,
+  unlock: 5, // a gallery PIN
 } as const;
 export type LimitGroup = keyof typeof LIMITS;
 
@@ -152,13 +153,19 @@ export interface AttemptGuard {
   lockedFor(key: string): Promise<number>;
   fail(key: string): Promise<void>;
 }
-export function attemptGuard(db: D1Database, now: Now = Date.now): AttemptGuard {
-  const { max, seconds, lockSeconds } = PHONE_TRIES;
+export function attemptGuard(
+  db: D1Database,
+  now: Now = Date.now,
+  rule: { max: number; seconds: number; lockSeconds: number } = PHONE_TRIES,
+  /** Keeps one use's keys apart from another's. */
+  prefix = 'phone',
+): AttemptGuard {
+  const { max, seconds, lockSeconds } = rule;
   return {
     async lockedFor(key) {
       const row = await db
         .prepare('SELECT locked_until AS until FROM rate_windows WHERE key = ?')
-        .bind(`phone:${key}`)
+        .bind(`${prefix}:${key}`)
         .first<{ until: number | null }>();
       return row?.until && row.until > now() ? Math.ceil((row.until - now()) / 1000) : 0;
     },
@@ -173,7 +180,7 @@ export function attemptGuard(db: D1Database, now: Now = Date.now): AttemptGuard 
                locked_until = CASE WHEN (CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END) >= ?4
                                    THEN ?5 ELSE locked_until END`,
         )
-        .bind(`phone:${key}`, t, t - seconds * 1000, max, t + lockSeconds * 1000)
+        .bind(`${prefix}:${key}`, t, t - seconds * 1000, max, t + lockSeconds * 1000)
         .run();
     },
   };

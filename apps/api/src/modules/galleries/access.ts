@@ -1,0 +1,66 @@
+/** The customer's way in: the PIN, then a pass for that one gallery. */
+import { ApiError } from '../../lib/http';
+import type { AttemptGuard, Limiter } from '../../lib/ratelimit';
+import type { GalleriesRepository } from './repository';
+import { makePass, passIsGood, sameText } from './session';
+
+/** As the admin sign-in: 10 wrong in 15 minutes from one address locks that address out of this gallery. */
+export const PIN_TRIES = { max: 10, seconds: 900, lockSeconds: 900 } as const;
+/** And whatever the addresses: a 6-digit PIN cannot be worked through. */
+export const GALLERY_TRIES = { max: 50, seconds: 3600, lockSeconds: 3600 } as const;
+
+const tooMany = (code: string, retryAfter: number, message: string) =>
+  new ApiError(429, code, message, {}, { 'Retry-After': String(retryAfter) });
+
+export function createGalleryAccess(deps: {
+  repo: GalleriesRepository;
+  unseal: (sealed: string) => Promise<string | null>;
+  secret: () => string;
+  hashIp: (ip: string) => Promise<string>;
+  limiter: Limiter;
+  byAddress: AttemptGuard;
+  byGallery: AttemptGuard;
+  now?: () => number;
+}) {
+  const { repo, unseal, secret, hashIp, limiter, byAddress, byGallery, now = Date.now } = deps;
+
+  /** A deleted gallery looks like one that never was. */
+  const live = async (id: string) => {
+    const g = await repo.byId(id);
+    if (!g || g.status === 'deleted') throw new ApiError(404, 'COMMON_NOT_FOUND', 'Gallery not found.');
+    return g;
+  };
+
+  return {
+    async unlock(id: string, pin: string, ip: string) {
+      const burst = await limiter.hit(ip);
+      if (!burst.ok)
+        throw tooMany('GALLERIES_RATE_LIMITED', burst.retryAfter, 'Too many tries. Wait a minute.');
+      const g = await live(id);
+      const address = `${id}:${await hashIp(ip)}`;
+      const locked = Math.max(await byAddress.lockedFor(address), await byGallery.lockedFor(id));
+      if (locked)
+        throw tooMany(
+          'GALLERIES_LOCKED',
+          locked,
+          `Too many wrong PINs. Try again in ${Math.ceil(locked / 60)} minutes.`,
+        );
+      const right = await unseal(g.pinEnc);
+      if (right === null || !sameText(right, pin)) {
+        await byAddress.fail(address);
+        await byGallery.fail(id);
+        throw new ApiError(401, 'GALLERIES_WRONG_PIN', 'That PIN is not right.');
+      }
+      return makePass(secret(), id, g.pinVersion, now());
+    },
+
+    /** The gallery, when the pass is good for it. */
+    async enter(id: string, pass: string | undefined) {
+      const g = await live(id);
+      if (!(await passIsGood(secret(), pass, id, g.pinVersion, now())))
+        throw new ApiError(401, 'GALLERIES_PIN_NEEDED', 'Enter the PIN to open this gallery.');
+      return g;
+    },
+  };
+}
+export type GalleryAccess = ReturnType<typeof createGalleryAccess>;

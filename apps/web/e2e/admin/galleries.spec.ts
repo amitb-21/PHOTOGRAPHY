@@ -60,6 +60,13 @@ test('the owner creates a photo gallery for a confirmed booking and changes its 
   await expect(progress).toContainText('2 were already uploaded.');
   expect(sent).toHaveLength(0);
 
+  // share: WhatsApp carries the link and PIN, and the email button sends
+  const whatsapp = page.getByRole('link', { name: 'Send on WhatsApp' });
+  await expect(whatsapp).toHaveAttribute('href', /wa\.me\/919876543210/);
+  expect(decodeURIComponent((await whatsapp.getAttribute('href'))!)).toMatch(/\/gallery\/\?g=.*PIN: 246810/s);
+  await button(page, 'Email the customer').click();
+  await expect(notice(page).first()).toContainText('Emailed to meera@example.com');
+
   await link(page, 'More').click();
   await link(page, 'Photo galleries').click();
   await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('Open · 2 photos');

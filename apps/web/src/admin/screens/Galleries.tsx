@@ -4,6 +4,7 @@ import { useResource } from '../queries';
 import { Loading, Title, useFeedback } from '../ui';
 import { FolderUploader } from '../upload/FolderUploader';
 import { GalleryForm, type GallerySettings } from './GalleryForm';
+import { GalleryShare } from './GalleryShare';
 
 export interface GallerySummary {
   id: string;
@@ -15,7 +16,8 @@ export interface GallerySummary {
   selected: number;
 }
 
-type Gallery = GallerySummary & Omit<GallerySettings, 'pin'> & { pin: string | null; link: string };
+type Gallery = GallerySummary &
+  Omit<GallerySettings, 'pin'> & { pin: string | null; link: string; phone: string; customerEmail: string };
 
 export const GALLERY_STATUS = { open: 'Open', submitted: 'Submitted', deleted: 'Deleted' } as const;
 
@@ -69,6 +71,9 @@ export function GalleryScreen({ id }: { id: string }) {
         <>
           <h2 className="a-subtitle">Photos</h2>
           <FolderUploader galleryId={id} onProgress={reload} />
+
+          <h2 className="a-subtitle">Send to the customer</h2>
+          <GalleryShare {...g} />
 
           <h2 className="a-subtitle">Settings</h2>
           {g.pin === null && (

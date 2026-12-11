@@ -12,6 +12,8 @@ export interface GalleryRow {
   createdAt: string;
   code: string;
   customerName: string;
+  customerEmail: string;
+  phone: string;
   photos: number;
   selected: number;
 }
@@ -20,9 +22,10 @@ const SELECT = `
   SELECT g.id, g.booking_id AS bookingId, g.pin_enc AS pinEnc, g.pin_version AS pinVersion,
          g.selection_limit AS selectionLimit, g.extra_price AS extraPrice, g.downloads, g.status,
          g.submitted_at AS submittedAt, g.created_at AS createdAt, b.code, b.customer_name AS customerName,
+         b.customer_email AS customerEmail, c.phone,
          (SELECT COUNT(*) FROM gallery_photos p WHERE p.gallery_id = g.id AND p.status = 'ready') AS photos,
          (SELECT COUNT(*) FROM selections s WHERE s.gallery_id = g.id) AS selected
-  FROM galleries g JOIN bookings b ON b.id = g.booking_id`;
+  FROM galleries g JOIN bookings b ON b.id = g.booking_id JOIN customers c ON c.id = b.customer_id`;
 
 export function createGalleriesRepository(db: D1Database) {
   return {
@@ -31,6 +34,10 @@ export function createGalleriesRepository(db: D1Database) {
         .prepare('SELECT id, status FROM bookings WHERE id = ?')
         .bind(id)
         .first<{ id: string; status: string }>(),
+
+    studioName: async () =>
+      (await db.prepare('SELECT studio_name AS name FROM settings WHERE id = 1').first<{ name: string }>())
+        ?.name ?? 'The studio',
 
     byId: (id: string) => db.prepare(`${SELECT} WHERE g.id = ?`).bind(id).first<GalleryRow>(),
 

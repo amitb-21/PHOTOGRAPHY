@@ -11,3 +11,4 @@ export {
 } from './service';
 export type { AuthService } from './service';
 export { hashPassword, verifyPassword, DEFAULT_ITERATIONS, MAX_ITERATIONS } from './crypto';
+export { cookieSecure } from './session';

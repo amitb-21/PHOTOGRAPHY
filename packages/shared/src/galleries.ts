@@ -46,3 +46,5 @@ export const galleryThumbQuery = z.object({
   width: z.coerce.number().int().min(1).max(GALLERY_PREVIEW),
   height: z.coerce.number().int().min(1).max(GALLERY_PREVIEW),
 });
+
+export const galleryUnlockBody = z.object({ pin: galleryPin });

@@ -244,6 +244,7 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 | 44 | Upload resume, ZIP, old spec | The owner picks the same folder again and uploaded photos are skipped; the ZIP comes in parts of 200 photos; no deadline, comments or auto-delete |
 | 45 | Launch | The site may go live before Phase 6 is finished |
 | 46 | Payment and screenshot uploads | Also keep their 10-minute windows in D1 (10 payment submissions, 5 screenshots), as #37 |
+| 47 | Wrong gallery PINs | One address: 10 wrong in 15 min locks it out of that gallery for 15 min. Any addresses: 50 wrong in an hour locks the gallery for an hour. The customer’s pass lasts 30 days and ends when the PIN changes (suggested; the owner may change these numbers) |
 
 ## Open (ask the user before building the affected part)
 
