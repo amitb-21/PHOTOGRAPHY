@@ -1,5 +1,10 @@
 import { galleryCharge } from '@studio/booking-core';
-import { GALLERY_MAX_PHOTOS, type GalleryCreateBody, type GallerySettingsBody } from '@studio/shared';
+import {
+  GALLERY_MAX_PHOTOS,
+  type GalleryCreateBody,
+  type GalleryPrintsBody,
+  type GallerySettingsBody,
+} from '@studio/shared';
 import { nanoid } from 'nanoid';
 import { ApiError } from '../../lib/http';
 import type { DomainEvents, EventBus } from '../events';
@@ -19,6 +24,7 @@ export function createGalleriesService(deps: {
   seal: (pin: string) => Promise<string>;
   unseal: (sealed: string) => Promise<string | null>;
   siteUrl: string;
+  mediaBase: string;
   storage: GalleryStorage;
   mailer: Mailer;
   billing: Billing;
@@ -158,6 +164,17 @@ export function createGalleriesService(deps: {
           }),
         ),
       };
+    },
+
+    async selection(id: string) {
+      await found(id);
+      return { mediaBase: deps.mediaBase, items: await repo.picks(id) };
+    },
+
+    async setPrints(id: string, body: GalleryPrintsBody) {
+      await found(id);
+      await repo.setPrints(id, body.ids, body.printSize, body.quantity);
+      return { ok: true };
     },
 
     async reopen(id: string) {

@@ -118,6 +118,8 @@ Over limit → `429 <MODULE>_RATE_LIMITED` (today `AUTH_RATE_LIMITED`) with `Ret
 | POST | `/api/admin/galleries/:id/slots` | `{ paths }` (up to 100, folder and file name) → `{ items: [{ path, id, uploaded }] }`. Same path in any capitals = same photo; `409 GALLERIES_FULL` past 5,000 |
 | PUT | `/api/admin/galleries/:id/photos/:photoId/preview` | Raw WebP, at most 4 MB |
 | GET | `/api/admin/galleries?locked=1` | Only galleries a wrong-PIN lock is on (`lockedUntil`, epoch ms) |
+| GET | `/api/admin/galleries/:id/selection` | The picked photos with print size and copies |
+| PUT | `/api/admin/galleries/:id/prints` | `{ ids, printSize, quantity }` for picked photos; an empty size takes it off |
 | POST | `/api/admin/galleries/:id/reopen` | A sent selection can be changed again (`409 GALLERIES_NOT_SENT` otherwise) |
 | POST | `/api/admin/galleries/:id/unlock` | Lifts the lock and forgets the wrong tries. A new PIN does the same |
 | POST | `/api/admin/galleries/:id/share` | Emails the link and PIN → `{ sentTo }`. `409 GALLERIES_EMPTY / _NO_EMAIL / _NO_PIN`, `502 GALLERIES_EMAIL_FAILED` |

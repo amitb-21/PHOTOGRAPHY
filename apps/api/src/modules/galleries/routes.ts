@@ -1,6 +1,7 @@
 import {
   galleryCreateBody,
   gallerySelectionsBody,
+  galleryPrintsBody,
   gallerySettingsBody,
   gallerySlotsBody,
   gallerySubmitBody,
@@ -61,6 +62,15 @@ galleriesAdminRoutes.put('/galleries/:id/photos/:photoId/thumb', async (c) => {
   if (!size.success) throw new ApiError(400, 'COMMON_INVALID_REQUEST', 'width and height are needed');
   const { id, photoId } = c.req.param();
   return c.json(await galleriesFromEnv(c.env, c.get('events')).putThumb(id, photoId, upload(c), size.data));
+});
+
+/** What was picked, and the print sizes the owner gives. */
+galleriesAdminRoutes.get('/galleries/:id/selection', async (c) =>
+  c.json(await galleriesFromEnv(c.env, c.get('events')).selection(c.req.param('id'))),
+);
+galleriesAdminRoutes.put('/galleries/:id/prints', async (c) => {
+  const body = await parseBody(c, galleryPrintsBody);
+  return c.json(await galleriesFromEnv(c.env, c.get('events')).setPrints(c.req.param('id'), body));
 });
 
 /** The owner lets the customer change a sent selection. */

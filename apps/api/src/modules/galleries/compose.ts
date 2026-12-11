@@ -17,10 +17,13 @@ function secretOf(env: Env): string {
   return s;
 }
 
+const mediaBaseOf = (env: Env) => (env.GALLERY_MEDIA_URL ?? '/media/g').replace(/\/+$/, '');
+
 export const galleriesFromEnv = (env: Env, events: EventBus<DomainEvents>) =>
   createGalleriesService({
     events,
     billing: billingFromEnv(env),
+    mediaBase: mediaBaseOf(env),
     repo: createGalleriesRepository(env.DB),
     storage: createGalleryStorage(env.GALLERY),
     mailer: mailerFor(env),
@@ -41,5 +44,5 @@ export const galleryAccessFromEnv = (env: Env, events: EventBus<DomainEvents>) =
     byAddress: attemptGuard(env.DB, Date.now, PIN_TRIES, 'pin'),
     byGallery: attemptGuard(env.DB, Date.now, GALLERY_TRIES, 'pins'),
     saving: limiterFor(env, 'select'),
-    mediaBase: (env.GALLERY_MEDIA_URL ?? '/media/g').replace(/\/+$/, ''),
+    mediaBase: mediaBaseOf(env),
   });

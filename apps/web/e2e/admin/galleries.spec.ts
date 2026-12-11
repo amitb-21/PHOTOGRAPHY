@@ -1,5 +1,6 @@
 import { addDays, todayIST } from '@studio/booking-core';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { strFromU8, unzipSync } from 'fflate';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { scan, signIn, unique, uniqueIp } from '../app';
 import { makeGallery } from '../site/galleryKit';
@@ -193,4 +194,43 @@ test('the Choose folder button uploads a folder with its subfolders', async ({ p
   await expect(page.locator('.a-progress').getByRole('status')).toContainText('2 of 2 in the gallery', {
     timeout: 30_000,
   });
+});
+
+test('the owner sets print sizes and downloads the kit that copies the originals', async ({
+  page,
+  baseURL,
+}, info) => {
+  const id = await makeGallery(page, baseURL!, info, { photos: 3, selectionLimit: null, extraPrice: 0 });
+  // the customer picks two
+  const headers = { Origin: baseURL!, 'CF-Connecting-IP': uniqueIp() };
+  await page.request.post(`/api/galleries/${id}/unlock`, { data: { pin: '246810' }, headers });
+  const seen = await (await page.request.get(`/api/galleries/${id}`, { headers })).json();
+  const add = seen.photos
+    .filter((p: { name: string }) => p.name !== 'IMG_2.webp')
+    .map((p: { id: string }) => p.id);
+  await page.request.put(`/api/galleries/${id}/selections`, { data: { add, remove: [] }, headers });
+  await page.context().clearCookies();
+  await signIn(page, baseURL!);
+
+  await page.goto(`/admin/galleries/${id}`);
+  const panel = page.getByRole('region', { name: 'Selected photos' });
+  await expect(panel.getByRole('heading', { name: 'Selected photos (2)' })).toBeVisible();
+  await panel.getByRole('checkbox', { name: /IMG_3\.webp/ }).check();
+  await panel.getByLabel('Print size').fill('4x6');
+  await panel.getByLabel('Copies').fill('2');
+  await button(panel, 'Set for ticked').click();
+  await expect(panel.getByRole('listitem').filter({ hasText: 'IMG_3.webp' })).toContainText('4x6 x2');
+  await expect(panel.getByRole('listitem').filter({ hasText: 'IMG_1.webp' })).toContainText('No size');
+  await scan(page, 'selected photos');
+
+  const saved = page.waitForEvent('download');
+  await button(panel, 'Download selection kit').click();
+  const download = await saved;
+  expect(download.suggestedFilename()).toMatch(/^Selection kit - .*\.zip$/);
+  const files = unzipSync(await readFile(await download.path()));
+  expect(Object.keys(files).sort()).toEqual(['Copy selected photos.bat', 'selection.csv']);
+  const csv = strFromU8(files['selection.csv']!);
+  expect(csv).toMatch(/"IMG_1\.webp","","1","Selected - [^"\\]+"\r\n/);
+  expect(csv).toMatch(/"IMG_3\.webp","4x6","2","Selected - [^"]+\\4x6 x2"/);
+  expect(csv).not.toContain('IMG_2');
 });

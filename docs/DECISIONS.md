@@ -250,6 +250,7 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 | 50 | Selection emails (2026-12-11) | Every send emails the customer the number received; with money involved: included count, extra count × price, booking total, balance due and the booking link. Again with updated numbers after a reopen |
 | 51 | Photos included (2026-12-11) | A package may say how many; a new gallery starts with it and the owner can change it per customer. After a selection is sent, a more generous change lowers the charge at once (customer emailed); a stricter one never raises it until they send again |
 | 52 | Bill lines (2026-12-11) | Extra photos are shown on their own line, separate from any discount |
+| 53 | Selection kit form | Downloaded as a ZIP holding "Copy selected photos.bat" and "selection.csv", unzipped into the uploaded folder. The script starts Windows PowerShell on itself, only ever copies, never overwrites, and keeps subfolders. A size gets its own folder; more than one copy is in its name ("4x6 x2") |
 
 ## Open (ask the user before building the affected part)
 

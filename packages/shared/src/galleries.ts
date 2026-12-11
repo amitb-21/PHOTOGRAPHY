@@ -59,3 +59,15 @@ export const gallerySubmitBody = z.object({
   ids: z.array(z.string().min(1).max(40)).min(1).max(GALLERY_MAX_PHOTOS),
   cost: z.number().int().min(0),
 });
+
+/** A print size and number of copies for some of the picked photos. An empty size takes it off. */
+export const galleryPrintsBody = z.object({
+  ids: z.array(z.string().min(1).max(40)).min(1).max(GALLERY_MAX_PHOTOS),
+  printSize: z
+    .string()
+    .trim()
+    .max(20)
+    .regex(/^[A-Za-z0-9 .×-]*$/, 'A size like 4x6 or A4'),
+  quantity: z.number().int().min(1).max(99),
+});
+export type GalleryPrintsBody = z.infer<typeof galleryPrintsBody>;

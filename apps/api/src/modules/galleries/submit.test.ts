@@ -239,3 +239,22 @@ describe('telling the customer, and the studio allowing more', () => {
     await env.DB.prepare('UPDATE packages SET photos_included = NULL').run();
   });
 });
+
+describe("the owner's view of the selection", () => {
+  it('lists the picks and keeps print sizes for the picked ones only', async () => {
+    const g = await ready();
+    await g.pick(g.ids.slice(0, 2));
+    const prints = (ids: string[], printSize: string, quantity: number) =>
+      api('PUT', `/galleries/${g.id}/prints`, { ids, printSize, quantity });
+    expect((await prints([g.ids[1]!, g.ids[4]!], '4x6', 2)).status).toBe(200);
+    const seen = await j(await api('GET', `/galleries/${g.id}/selection`));
+    expect(seen.mediaBase).toBe('/media/g');
+    expect(seen.items.map((i: Record<string, unknown>) => [i.path, i.printSize, i.quantity])).toEqual([
+      ['0.jpg', '', 1],
+      ['1.jpg', '4x6', 2],
+    ]);
+    expect((await prints([g.ids[0]!], '..\\x', 1)).status).toBe(400);
+    expect((await prints([g.ids[0]!], '4x6', 100)).status).toBe(400);
+    expect((await call(`/api/admin/galleries/${g.id}/selection`)).status).toBe(401);
+  });
+});

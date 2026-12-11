@@ -7,6 +7,7 @@ import { FolderUploader } from '../upload/FolderUploader';
 import { GalleryForm, type GallerySettings } from './GalleryForm';
 import { LockedAlert, type GallerySummary } from './GalleryLocks';
 import { GalleryShare } from './GalleryShare';
+import { SelectionPanel } from './SelectionPanel';
 
 type Gallery = GallerySummary &
   Omit<GallerySettings, 'pin'> & {
@@ -98,6 +99,14 @@ export function GalleryScreen({ id }: { id: string }) {
             </button>
           </div>
         </section>
+      )}
+      {g.selected > 0 && (
+        <SelectionPanel
+          id={id}
+          customerName={g.customerName}
+          code={g.code}
+          thumbnails={g.status !== 'deleted'}
+        />
       )}
       {g.status !== 'deleted' && (
         <>

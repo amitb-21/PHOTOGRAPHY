@@ -285,6 +285,10 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/galleries/mails.ts` | The words of the gallery emails |
 | `apps/web/src/admin/screens/GalleryLocks.tsx` | Admin: wrong-PIN lock alerts and unlock |
 | `apps/web/src/admin/screens/GalleryShare.tsx` | Admin: send the link and PIN |
+| `apps/web/src/admin/screens/SelectionPanel.tsx` | Admin: the picked photos, print sizes, kit download, Lightroom names |
+| `apps/web/src/admin/kit/kit.ts` | Selection kit: folder names, CSV list, Lightroom names |
+| `apps/web/src/admin/kit/script.ts` | The Windows script that copies the chosen originals |
+| `apps/web/src/admin/kit/kit.test.ts` | Kit rules, and the script run for real on Windows |
 | `apps/web/src/pages/gallery.astro` | The customer’s gallery page |
 | `apps/web/src/gallery/GalleryApp.tsx` | PIN form, counter, filter and picks |
 | `apps/web/src/gallery/Grid.tsx` | The photo grid |

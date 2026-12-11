@@ -133,6 +133,29 @@ export function createGalleriesRepository(db: D1Database) {
       return moved!.meta.changes === 1;
     },
 
+    /** The picked photos in folder order, for the owner. */
+    async picks(galleryId: string) {
+      const q = db.prepare(
+        `SELECT p.id, p.path, p.object_key AS key, s.print_size AS printSize, s.quantity
+         FROM selections s JOIN gallery_photos p ON p.id = s.photo_id WHERE s.gallery_id = ? ORDER BY p.path_key`,
+      );
+      return (
+        await q
+          .bind(galleryId)
+          .all<{ id: string; path: string; key: string; printSize: string; quantity: number }>()
+      ).results;
+    },
+
+    async setPrints(galleryId: string, ids: string[], printSize: string, quantity: number) {
+      await db
+        .prepare(
+          `UPDATE selections SET print_size = ?2, quantity = ?3
+           WHERE gallery_id = ?1 AND photo_id IN (SELECT value FROM json_each(?4))`,
+        )
+        .bind(galleryId, printSize, quantity, JSON.stringify(ids))
+        .run();
+    },
+
     async reopen(id: string, now: Date) {
       const res = await db
         .prepare("UPDATE galleries SET status = 'open', updated_at = ? WHERE id = ? AND status = 'submitted'")
