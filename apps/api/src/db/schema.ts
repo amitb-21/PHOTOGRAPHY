@@ -254,6 +254,8 @@ export const packages = sqliteTable(
     /** Price of each hour beyond includedHours, per event day. */
     extraHourPrice: integer('extra_hour_price').notNull().default(0),
     includedHours: integer('included_hours').notNull(),
+    /** Photos a customer may pick for free; null when the package does not say. */
+    photosIncluded: integer('photos_included'),
     inclusions: text('inclusions').notNull().default('[]'), // JSON string[]
     advanceModeOverride: text('advance_mode_override'),
     advanceValueOverride: integer('advance_value_override'),

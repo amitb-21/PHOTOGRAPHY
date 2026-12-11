@@ -398,6 +398,7 @@ export function createPackagesService({ repo, events, clock }: PackagesServiceDe
       extraDayPrice: p.extraDayPrice,
       extraHourPrice: p.extraHourPrice,
       includedHours: p.includedHours,
+      photosIncluded: p.photosIncluded ?? null,
       inclusions: p.inclusions,
       advanceMode,
       advanceValue,

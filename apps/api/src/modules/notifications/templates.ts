@@ -219,3 +219,54 @@ export const ownerWaitingReminder = (items: WaitingPayment[], hours: number, adm
       .join('\n') +
     `\n\nOpen the list: ${adminLink}`,
 });
+
+export const ownerSelection = (
+  b: BookingFacts,
+  v: { picked: number; extra: number; cost: number; added: number },
+  link: string,
+): Mail => ({
+  subject: `Selection received: ${v.picked} photos (${b.code})`,
+  text:
+    `The photo selection for ${about(b)} has been sent.\n\n` +
+    `Photos picked: ${v.picked}\n` +
+    `Extra photos: ${v.extra}${v.cost ? ` (${formatINR(v.cost)})` : ''}\n` +
+    (v.added ? `The booking total moved by ${formatINR(v.added)} and is now ${formatINR(b.total)}.\n` : '') +
+    `\nSee the selection:\n${link}`,
+});
+
+/** To the customer, on every send, and again if the studio's numbers lower what they owe. */
+export const selectionReceived = (
+  b: BookingFacts,
+  v: {
+    picked: number;
+    extra: number;
+    cost: number;
+    added: number;
+    price: number;
+    paid: number;
+    billed: boolean;
+    byStudio: boolean;
+  },
+): Mail => {
+  const money =
+    v.billed && (v.cost > 0 || v.added !== 0)
+      ? (v.extra > 0
+          ? `Included at no extra cost: ${v.picked - v.extra}\nExtra: ${v.extra} × ${formatINR(v.price)} = ${formatINR(v.cost)}\n`
+          : 'Extra photos: none\n') +
+        `Booking total: ${formatINR(b.total)}` +
+        (v.added ? ` (it was ${formatINR(b.total - v.added)})` : '') +
+        `\nBalance due: ${formatINR(Math.max(0, b.total - v.paid))}\n\nYour booking:\n${b.link}`
+      : '';
+  return {
+    subject: v.byStudio
+      ? `Your photo selection charge has changed (${b.code})`
+      : `We received your selection (${b.code})`,
+    text:
+      head(b) +
+      (v.byStudio
+        ? `We have changed what your ${v.picked} chosen photos cost.`
+        : `We received your selection of ${v.picked} photos.`) +
+      (money ? `\n\n${money}` : '') +
+      sign(b),
+  };
+};

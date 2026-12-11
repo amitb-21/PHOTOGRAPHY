@@ -35,6 +35,7 @@ export interface BookingView {
   total: number;
   quoteTotal: number;
   adjustment: number;
+  extraPhotos: number;
   advanceDue: number;
   paid: number;
   next: { kind: 'advance' | 'balance' | 'none'; amount: number };
@@ -83,6 +84,8 @@ export interface ReceiptDoc {
   quoteTotal: number;
   total: number;
   adjustment: number;
+  /** Absent on receipts issued before photo selection existed. */
+  extraPhotos?: number;
   payment: { method: string; kind: string; amount: number; utr: string | null };
   paidToDate: number;
   balance: number;

@@ -3,6 +3,8 @@ import { mailerFor } from '../../lib/email';
 import { ApiError } from '../../lib/http';
 import { hashIp } from '../../lib/iphash';
 import { attemptGuard, limiterFor } from '../../lib/ratelimit';
+import { billingFromEnv } from './billing';
+import type { DomainEvents, EventBus } from '../events';
 import { createGalleryAccess, GALLERY_TRIES, PIN_TRIES } from './access';
 import { seal, unseal } from '../../lib/secretbox';
 import { createGalleriesRepository } from './repository';
@@ -15,8 +17,10 @@ function secretOf(env: Env): string {
   return s;
 }
 
-export const galleriesFromEnv = (env: Env) =>
+export const galleriesFromEnv = (env: Env, events: EventBus<DomainEvents>) =>
   createGalleriesService({
+    events,
+    billing: billingFromEnv(env),
     repo: createGalleriesRepository(env.DB),
     storage: createGalleryStorage(env.GALLERY),
     mailer: mailerFor(env),
@@ -25,8 +29,10 @@ export const galleriesFromEnv = (env: Env) =>
     siteUrl: (env.SITE_URL ?? env.ALLOWED_ORIGINS.split(',')[0] ?? '').replace(/\/$/, ''),
   });
 
-export const galleryAccessFromEnv = (env: Env) =>
+export const galleryAccessFromEnv = (env: Env, events: EventBus<DomainEvents>) =>
   createGalleryAccess({
+    events,
+    billing: billingFromEnv(env),
     repo: createGalleriesRepository(env.DB),
     unseal: (sealed) => unseal(secretOf(env), sealed),
     secret: () => secretOf(env),

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { phoneLayout, scan, uniqueIp } from '../app';
+import { phoneLayout, scan, signIn, uniqueIp } from '../app';
 import { collectErrors } from '../helpers';
 import { makeGallery } from './galleryKit';
 
@@ -143,4 +143,42 @@ test('a link to a gallery that is not there says so', async ({ page }) => {
   await expect(page.getByText('This gallery is not available.')).toBeVisible();
   await page.goto('/gallery/');
   await expect(page.getByText('This gallery is not available.')).toBeVisible();
+});
+
+test('a customer sends the selection, and can change it only after the studio reopens it', async ({
+  page,
+  baseURL,
+}, info) => {
+  const id = await makeGallery(page, baseURL!, info, { photos: 3, selectionLimit: 1, extraPrice: 5000 });
+  await enter(page, id);
+  const send = page.getByRole('button', { name: 'Send my selection' });
+  await expect(send).toBeDisabled();
+  await page.getByRole('button', heart('IMG_1.webp')).click();
+  await page.getByRole('button', heart('IMG_3.webp')).click();
+
+  await send.click(); // at once: the picks are saved first
+  const confirm = page.getByRole('dialog', { name: 'Send 2 photos?' });
+  await expect(confirm).toContainText('₹50 is added to your booking balance');
+  await expect(confirm.getByRole('list', { name: 'Your picks' }).getByRole('img')).toHaveCount(2);
+  await scan(page, 'send dialog');
+  await confirm.getByRole('button', { name: 'Keep choosing' }).click();
+  await send.click();
+  await confirm.getByRole('button', { name: 'Send to the studio' }).click();
+
+  await expect(page.getByText('You sent your choice to the studio on')).toContainText('₹50 for extra photos');
+  await expect(page.getByRole('list', { name: 'Photos' }).getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByRole('button', heart('IMG_1.webp'))).toHaveCount(0);
+  await expect(send).toHaveCount(0);
+  await scan(page, 'sent selection');
+
+  // the studio opens it again
+  await signIn(page, baseURL!);
+  await page.goto(`/admin/galleries/${id}`);
+  await expect(page.getByRole('region', { name: 'Sent selection' })).toContainText('2 photos');
+  await page.getByRole('button', { name: 'Reopen for changes' }).click();
+  await expect(page.getByRole('region', { name: 'Sent selection' })).toHaveCount(0);
+
+  await page.goto(`/gallery/?g=${id}`);
+  await expect(page.getByRole('button', heart('IMG_1.webp'))).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Send my selection' })).toBeEnabled();
 });

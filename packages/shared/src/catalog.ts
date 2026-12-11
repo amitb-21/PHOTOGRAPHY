@@ -24,6 +24,7 @@ export const packageInput = z.object({
   extraDayPrice: paise.default(0),
   extraHourPrice: paise.default(0),
   includedHours: z.number().int().min(1).max(24),
+  photosIncluded: z.number().int().min(1).max(5000).nullish(),
   inclusions: z.array(z.string().trim().min(1).max(120)).max(20).default([]),
   advanceMode: z.enum(['percent', 'fixed']).nullish(),
   advanceValue: z.number().int().min(0).max(10_000_000_000).nullish(),

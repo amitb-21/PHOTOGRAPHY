@@ -11,10 +11,10 @@ export function GallerySection({ bookingId, status }: { bookingId: string; statu
   const [, navigate] = useLocation();
   const [making, setMaking] = useState(false);
   const list = useResource(['galleries', bookingId], () =>
-    api<{ items: { id: string; status: string; photos: number; selected: number }[] }>(
-      'GET',
-      `/galleries?bookingId=${bookingId}`,
-    ),
+    api<{
+      photosIncluded: number | null;
+      items: { id: string; status: string; photos: number; selected: number }[];
+    }>('GET', `/galleries?bookingId=${bookingId}`),
   );
   const live = list.data?.items.find((g) => g.status !== 'deleted');
   const allowed = status === 'confirmed' || status === 'completed';
@@ -43,6 +43,7 @@ export function GallerySection({ bookingId, status }: { bookingId: string; statu
       {making && (
         <Dialog title="Create photo gallery" onClose={() => setMaking(false)}>
           <GalleryForm
+            included={list.data?.photosIncluded ?? null}
             action="Create gallery"
             onCancel={() => setMaking(false)}
             onSave={async (v) => {

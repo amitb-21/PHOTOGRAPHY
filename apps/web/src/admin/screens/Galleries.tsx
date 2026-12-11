@@ -1,3 +1,4 @@
+import { formatINR } from '@studio/booking-core';
 import { Link } from 'wouter';
 import { api } from '../api';
 import { useResource } from '../queries';
@@ -8,7 +9,14 @@ import { LockedAlert, type GallerySummary } from './GalleryLocks';
 import { GalleryShare } from './GalleryShare';
 
 type Gallery = GallerySummary &
-  Omit<GallerySettings, 'pin'> & { pin: string | null; link: string; phone: string; customerEmail: string };
+  Omit<GallerySettings, 'pin'> & {
+    pin: string | null;
+    link: string;
+    phone: string;
+    customerEmail: string;
+    submittedAt: string | null;
+    extraCharged: number;
+  };
 
 export const GALLERY_STATUS = { open: 'Open', submitted: 'Submitted', deleted: 'Deleted' } as const;
 
@@ -43,7 +51,7 @@ export function Galleries() {
 }
 
 export function GalleryScreen({ id }: { id: string }) {
-  const { say } = useFeedback();
+  const { say, fail } = useFeedback();
   const {
     data: g,
     error,
@@ -60,6 +68,37 @@ export function GalleryScreen({ id }: { id: string }) {
         <strong>{GALLERY_STATUS[g.status]}</strong> · {g.photos} photos, {g.selected} picked
       </p>
       <LockedAlert id={id} lockedUntil={g.lockedUntil} onUnlocked={reload} />
+      {g.status === 'submitted' && (
+        <section className="a-panel" aria-label="Sent selection">
+          <h2 className="a-subtitle">Selection received</h2>
+          <p>
+            {g.selected} photos, sent on{' '}
+            {new Date(g.submittedAt!).toLocaleDateString('en-IN', {
+              day: 'numeric',
+              month: 'long',
+              timeZone: 'Asia/Kolkata',
+            })}
+            .{g.extraCharged > 0 && ` ${formatINR(g.extraCharged)} for extra photos is on the booking.`}
+          </p>
+          <div className="a-row">
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={async () => {
+                try {
+                  await api('POST', `/galleries/${id}/reopen`);
+                  await reload();
+                  say('The customer can change the selection again.');
+                } catch (err) {
+                  fail(err);
+                }
+              }}
+            >
+              Reopen for changes
+            </button>
+          </div>
+        </section>
+      )}
       {g.status !== 'deleted' && (
         <>
           <h2 className="a-subtitle">Photos</h2>

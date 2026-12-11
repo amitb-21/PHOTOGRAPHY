@@ -2,7 +2,7 @@
  * What a receipt or refund note says, as plain data. The drawing is in pdf.ts. The same layout serves a plain
  * receipt and a tax invoice (DESIGN §6a). Money is integer paise.
  */
-import { formatDay, formatINR, todayIST } from '@studio/booking-core';
+import { billRows, formatDay, formatINR, todayIST } from '@studio/booking-core';
 import type { ReceiptDoc, RefundDoc } from '../booking/types';
 
 export type Row = [label: string, value: string];
@@ -30,10 +30,9 @@ const fileName = (n: string) => `${n.replace(/[^A-Za-z0-9]+/g, '-')}.pdf`;
 export function receiptSheet(r: ReceiptDoc): Sheet {
   const invoice = r.type === 'tax_invoice';
   const totals: Row[] = [];
-  if (r.adjustment !== 0) {
-    totals.push(['Quoted', formatINR(r.quoteTotal)]);
-    totals.push([r.adjustment < 0 ? 'Discount' : 'Extra', formatINR(Math.abs(r.adjustment))]);
-  }
+  // receipts issued before photo selection existed carry no `extraPhotos`
+  for (const row of billRows(r.quoteTotal, r.total, r.extraPhotos))
+    totals.push([row.label, formatINR(row.amount)]);
   totals.push(['Booking total', formatINR(r.total)]);
   if (invoice) {
     totals.push(['Taxable value of this payment', formatINR(r.taxable)]);

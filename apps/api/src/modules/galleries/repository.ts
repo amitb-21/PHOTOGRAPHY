@@ -6,6 +6,8 @@ export interface GalleryRow {
   pinVersion: number;
   selectionLimit: number | null;
   extraPrice: number;
+  /** Paise of extra photos already in the booking's total. */
+  extraCharged: number;
   downloads: number;
   status: string;
   submittedAt: string | null;
@@ -22,7 +24,7 @@ export interface GalleryRow {
 
 const SELECT = `
   SELECT g.id, g.booking_id AS bookingId, g.pin_enc AS pinEnc, g.pin_version AS pinVersion,
-         g.selection_limit AS selectionLimit, g.extra_price AS extraPrice, g.downloads, g.status,
+         g.selection_limit AS selectionLimit, g.extra_price AS extraPrice, g.extra_charged AS extraCharged, g.downloads, g.status,
          g.submitted_at AS submittedAt, g.created_at AS createdAt, b.code, b.customer_name AS customerName,
          b.customer_email AS customerEmail, c.phone,
          (SELECT COUNT(*) FROM gallery_photos p WHERE p.gallery_id = g.id AND p.status = 'ready') AS photos,
@@ -79,6 +81,66 @@ export function createGalleriesRepository(db: D1Database) {
       return total!.results[0]!.n;
     },
 
+    /**
+     * Locks the gallery only if everything is still as the customer saw it: the same picks, the same limit and price,
+     * the same booking total. `then` runs in the same transaction and must check `changes()`.
+     */
+    async submit(
+      s: {
+        id: string;
+        ids: string[];
+        selectionLimit: number | null;
+        extraPrice: number;
+        chargedBefore: number;
+        charged: number;
+        total: number;
+        now: Date;
+      },
+      then: D1PreparedStatement[],
+    ) {
+      const lock = db
+        .prepare(
+          `UPDATE galleries SET status = 'submitted', submitted_at = ?2, updated_at = ?2, extra_charged = ?3
+           WHERE id = ?1 AND status = 'open' AND selection_limit IS ?4 AND extra_price = ?5 AND extra_charged = ?6
+             AND (SELECT COALESCE(final_total, estimate_total) FROM bookings WHERE id = galleries.booking_id) = ?7
+             AND (SELECT COUNT(*) FROM selections WHERE gallery_id = ?1) = ?8
+             AND (SELECT COUNT(*) FROM selections
+                  WHERE gallery_id = ?1 AND photo_id IN (SELECT value FROM json_each(?9))) = ?8`,
+        )
+        .bind(
+          s.id,
+          s.now.toISOString(),
+          s.charged,
+          s.selectionLimit,
+          s.extraPrice,
+          s.chargedBefore,
+          s.total,
+          s.ids.length,
+          JSON.stringify(s.ids),
+        );
+      const [locked] = await db.batch([lock, ...then]);
+      return locked!.meta.changes === 1;
+    },
+
+    /** Moves a sent gallery's charge; `then` runs in the same transaction and must check `changes()`. */
+    async rebill(id: string, before: number, after: number, then: D1PreparedStatement[]) {
+      const move = db
+        .prepare(
+          "UPDATE galleries SET extra_charged = ?3 WHERE id = ?1 AND status = 'submitted' AND extra_charged = ?2",
+        )
+        .bind(id, before, after);
+      const [moved] = await db.batch([move, ...then]);
+      return moved!.meta.changes === 1;
+    },
+
+    async reopen(id: string, now: Date) {
+      const res = await db
+        .prepare("UPDATE galleries SET status = 'open', updated_at = ? WHERE id = ? AND status = 'submitted'")
+        .bind(now.toISOString(), id)
+        .run();
+      return res.meta.changes === 1;
+    },
+
     byId: (id: string) => db.prepare(`${SELECT} WHERE g.id = ?`).bind(id).first<GalleryRow>(),
 
     /** Galleries that no one new can open at the moment. */
@@ -99,6 +161,17 @@ export function createGalleriesRepository(db: D1Database) {
         )
         .bind(id)
         .run();
+    },
+
+    /** What the booked package includes, to start a new gallery with. */
+    async packagePhotos(bookingId: string) {
+      const row = await db
+        .prepare(
+          'SELECT p.photos_included AS n FROM bookings b JOIN packages p ON p.id = b.package_id WHERE b.id = ?',
+        )
+        .bind(bookingId)
+        .first<{ n: number | null }>();
+      return row?.n ?? null;
     },
 
     async list(bookingId?: string) {

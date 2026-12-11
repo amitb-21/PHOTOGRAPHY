@@ -1,6 +1,9 @@
+import { galleryCharge } from '@studio/booking-core';
 import { GALLERY_MAX_PHOTOS, type GalleryCreateBody, type GallerySettingsBody } from '@studio/shared';
 import { nanoid } from 'nanoid';
 import { ApiError } from '../../lib/http';
+import type { DomainEvents, EventBus } from '../events';
+import type { Billing } from './billing';
 import type { Mailer } from '../../lib/email';
 import { galleryReady } from './mails';
 import type { GalleriesRepository, GalleryRow } from './repository';
@@ -18,6 +21,8 @@ export function createGalleriesService(deps: {
   siteUrl: string;
   storage: GalleryStorage;
   mailer: Mailer;
+  billing: Billing;
+  events: EventBus<DomainEvents>;
   now?: () => Date;
 }) {
   const { repo, seal, unseal, siteUrl, storage, mailer, now = () => new Date() } = deps;
@@ -52,6 +57,46 @@ export function createGalleriesService(deps: {
     open(p.gallery);
     return p;
   };
+
+  /**
+   * After the owner changes the numbers of a sent selection: what is owed can only come DOWN by itself. A higher
+   * charge is one the customer never saw, so it waits until they send again.
+   */
+  async function lowerCharge(id: string) {
+    const g = await found(id);
+    if (g.status !== 'submitted' || !g.extraCharged) return;
+    const money = (await deps.billing.money(g.bookingId))!;
+    if (!deps.billing.canCharge(money.status)) return;
+    const charge = galleryCharge({
+      picked: g.selected,
+      limit: g.selectionLimit,
+      pricePerExtra: g.extraPrice,
+      charged: g.extraCharged,
+      total: money.total,
+      paid: Math.max(0, money.paid),
+    });
+    if (charge.total >= money.total) return;
+    const reason = `Photo selection: the studio changed what is included (${g.selected} photos, ${charge.extra} extra)`;
+    const moved = await repo.rebill(
+      id,
+      g.extraCharged,
+      charge.charged,
+      deps.billing.charge(money, charge.total, reason, now()),
+    );
+    if (moved)
+      await deps.events.emit('gallery.submitted', {
+        galleryId: id,
+        bookingId: g.bookingId,
+        picked: g.selected,
+        extra: charge.extra,
+        cost: charge.cost,
+        added: charge.total - money.total,
+        price: g.extraPrice,
+        paid: money.paid,
+        billed: true,
+        byStudio: true,
+      });
+  }
 
   return {
     /**
@@ -104,6 +149,7 @@ export function createGalleriesService(deps: {
     async list(bookingId?: string, lockedOnly = false) {
       const rows = lockedOnly ? await repo.locked(now().getTime()) : await repo.list(bookingId);
       return {
+        ...(bookingId ? { photosIncluded: await repo.packagePhotos(bookingId) } : {}),
         items: rows.map(
           ({ pinEnc: _p, pinVersion: _v, phone: _t, customerEmail: _e, downloads, lockedUntil, ...g }) => ({
             ...g,
@@ -112,6 +158,13 @@ export function createGalleriesService(deps: {
           }),
         ),
       };
+    },
+
+    async reopen(id: string) {
+      await found(id);
+      if (!(await repo.reopen(id, now())))
+        throw new ApiError(409, 'GALLERIES_NOT_SENT', 'There is no sent selection to reopen.');
+      return view(await found(id));
     },
 
     async unlockPins(id: string) {
@@ -182,6 +235,7 @@ export function createGalleriesService(deps: {
       });
       // a new PIN starts with a clean count
       if (!samePin) await repo.clearLocks(id);
+      await lowerCharge(id);
       return view(await found(id));
     },
   };

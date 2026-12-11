@@ -19,6 +19,8 @@ export interface Gallery {
   extraPrice: number;
   downloads: boolean;
   submittedAt: string | null;
+  /** Paise of extra photos added to the booking. */
+  charged: number;
   mediaBase: string;
   photos: Photo[];
 }
@@ -30,3 +32,5 @@ export const unlockGallery = (id: string, pin: string) =>
   request<{ ok: true }>('POST', `/galleries/${id}/unlock`, { pin });
 export const saveSelections = (id: string, changes: { add: string[]; remove: string[] }) =>
   request<{ selected: number }>('PUT', `/galleries/${id}/selections`, changes, { keepalive: true });
+export const submitSelection = (id: string, ids: string[], cost: number) =>
+  request<{ ok: true }>('POST', `/galleries/${id}/submit`, { ids, cost });

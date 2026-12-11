@@ -14,6 +14,23 @@ export interface DomainEvents {
   'payment.rejected': { bookingId: string; paymentId: string; reason: string };
   /** The owner changed the price of a booking at billing. */
   'booking.adjusted': { bookingId: string };
+  /** `added`: how far the booking's total moved (paise; less than zero after fewer picks). */
+  'gallery.submitted': {
+    galleryId: string;
+    bookingId: string;
+    picked: number;
+    extra: number;
+    cost: number;
+    added: number;
+    /** Price of one extra photo. */
+    price: number;
+    /** Verified payments less refunds. */
+    paid: number;
+    /** False for a booking that is off: nothing is charged. */
+    billed: boolean;
+    /** The studio changed the gallery's numbers after the selection was sent. */
+    byStudio: boolean;
+  };
   /** The owner set a custom advance on one booking: the customer is told the new amount. */
   'booking.advance_changed': { bookingId: string };
   /** The customer asked to cancel a booking that has a payment in it. */

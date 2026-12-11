@@ -53,3 +53,9 @@ const photoIds = z.array(z.string().min(1).max(40)).max(500);
 /** What changed since the last save. */
 export const gallerySelectionsBody = z.object({ add: photoIds, remove: photoIds });
 export type GallerySelectionsBody = z.infer<typeof gallerySelectionsBody>;
+
+/** The picks the customer saw on the confirm screen, and the extra cost shown with them (paise). */
+export const gallerySubmitBody = z.object({
+  ids: z.array(z.string().min(1).max(40)).min(1).max(GALLERY_MAX_PHOTOS),
+  cost: z.number().int().min(0),
+});

@@ -190,6 +190,58 @@ span.gl-heart {
 .gl-light__heart[aria-pressed='true'] {
   color: #ff6b81;
 }
+.gl-submit {
+  min-height: 44px;
+}
+.gl-submit:disabled {
+  opacity: 0.45;
+}
+
+.gl-send {
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+}
+.gl-send::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.gl-send h2 {
+  margin: 0 0 8px;
+  text-wrap: balance;
+}
+.gl-send__cost {
+  font-variant-numeric: tabular-nums;
+}
+.gl-send__picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 4px;
+  max-height: 40dvh;
+  margin: 0 0 16px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.gl-send__picks li {
+  aspect-ratio: 1;
+  background: var(--tint);
+}
+.gl-send__picks img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.gl-send__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: flex-end;
+}
 @media (prefers-reduced-motion: reduce) {
   button.gl-heart {
     transition: none;

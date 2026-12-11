@@ -21,11 +21,12 @@ A["bus.ts"]
 B["events.ts"]
 C["index.ts"]
 end
-D["notifications"]
-E["ordering"]
-F["packages"]
-G["portfolio"]
-H["studio"]
+D["galleries"]
+E["notifications"]
+F["ordering"]
+G["packages"]
+H["portfolio"]
+I["studio"]
 end
 end
 end
@@ -42,14 +43,16 @@ end
 B-->A
 C-->A
 C-->B
+D-->5
 D-->C
 E-->C
-F-->5
 F-->C
 G-->5
 G-->C
 H-->5
 H-->C
+I-->5
+I-->C
 
 style A fill:lime,color:black
 style B fill:lime,color:black

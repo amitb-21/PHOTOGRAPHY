@@ -36,6 +36,7 @@ export interface PackageWrite {
   extraDayPrice: number;
   extraHourPrice: number;
   includedHours: number;
+  photosIncluded: number | null;
   inclusions: string[];
   advanceMode: string | null;
   advanceValue: number | null;
@@ -246,7 +247,7 @@ export function createPackagesRepository(db: D1Database) {
       all<{ inclusions: string; visible: number } & Record<string, unknown>>(
         `SELECT id, category_id AS categoryId, tier_id AS tierId, name, base_price AS basePrice,
                 extra_day_price AS extraDayPrice, extra_hour_price AS extraHourPrice, included_hours AS includedHours,
-                inclusions, advance_mode_override AS advanceMode, advance_value_override AS advanceValue,
+                photos_included AS photosIncluded, inclusions, advance_mode_override AS advanceMode, advance_value_override AS advanceValue,
                 visible, sort_order AS sortOrder
            FROM packages ORDER BY category_id, sort_order, rowid`,
       ).then((rows) =>
@@ -256,7 +257,7 @@ export function createPackagesRepository(db: D1Database) {
       await db
         .prepare(
           `INSERT INTO packages (id, category_id, tier_id, name, base_price, extra_day_price, extra_hour_price, included_hours,
-             inclusions, advance_mode_override, advance_value_override, visible, sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+             photos_included, inclusions, advance_mode_override, advance_value_override, visible, sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         )
         .bind(
           id,
@@ -267,6 +268,7 @@ export function createPackagesRepository(db: D1Database) {
           p.extraDayPrice,
           p.extraHourPrice,
           p.includedHours,
+          p.photosIncluded,
           JSON.stringify(p.inclusions),
           p.advanceMode,
           p.advanceValue,
@@ -279,7 +281,7 @@ export function createPackagesRepository(db: D1Database) {
       await db
         .prepare(
           `UPDATE packages SET category_id = ?, tier_id = ?, name = ?, base_price = ?, extra_day_price = ?, extra_hour_price = ?,
-             included_hours = ?, inclusions = ?, advance_mode_override = ?, advance_value_override = ?, visible = ? WHERE id = ?`,
+             included_hours = ?, photos_included = ?, inclusions = ?, advance_mode_override = ?, advance_value_override = ?, visible = ? WHERE id = ?`,
         )
         .bind(
           p.categoryId,
@@ -289,6 +291,7 @@ export function createPackagesRepository(db: D1Database) {
           p.extraDayPrice,
           p.extraHourPrice,
           p.includedHours,
+          p.photosIncluded,
           JSON.stringify(p.inclusions),
           p.advanceMode,
           p.advanceValue,

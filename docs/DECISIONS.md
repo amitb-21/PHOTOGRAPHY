@@ -247,6 +247,9 @@ Added during 3.2: the advance and the booking window stay editable only in **Rul
 | 47 | Wrong gallery PINs | One address: 10 wrong in 15 min locks it out of that gallery for 15 min. Any addresses: 50 wrong in an hour locks the gallery for an hour. The customer’s pass lasts 30 days and ends when the PIN changes (approved 2026-12-11). The gallery-wide lock stops **new** PIN entries only: customers already in keep access. The owner sees "Gallery locked" in admin and can unlock it or change the PIN (which signs everyone out) |
 | 48 | Deleting galleries (2026-12-11, replaces the earlier wording) | **Booking cancelled:** the owner is reminded every day and the online photos are deleted automatically 7 days after the cancellation; file names and picks are kept, originals untouched. **Any other gallery is never deleted automatically:** from 30 days after delivery (delivery link sent) admin shows a reminder and the owner is emailed weekly; the owner clicks Delete |
 | 49 | Storage nearly full | Above 90% of 10 GB: an alert in admin and an email to the owner, and new uploads are refused with a clear message. Nothing is ever deleted to free space |
+| 50 | Selection emails (2026-12-11) | Every send emails the customer the number received; with money involved: included count, extra count × price, booking total, balance due and the booking link. Again with updated numbers after a reopen |
+| 51 | Photos included (2026-12-11) | A package may say how many; a new gallery starts with it and the owner can change it per customer. After a selection is sent, a more generous change lowers the charge at once (customer emailed); a stricter one never raises it until they send again |
+| 52 | Bill lines (2026-12-11) | Extra photos are shown on their own line, separate from any discount |
 
 ## Open (ask the user before building the affected part)
 

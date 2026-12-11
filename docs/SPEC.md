@@ -28,7 +28,7 @@
 
 ## 3. Packages and cost estimator
 
-- Packages per event type (category), each linked to a **team tier**; base price; included hours; inclusions list.
+- Packages per event type (category), each linked to a **team tier**; base price; included hours; optionally how many photos the customer may choose; inclusions list.
 - **Add-ons** set by owner: extra hours, second photographer, drone, video/film, album pages, etc. Pricing types: `flat`, `per_hour`, `per_unit`, `per_day` (counts **distinct event dates**).
 - **Hours are per event day.** Each package's included hours apply per day; extra hours are priced per day.
 - **Travel uses zones**, not km: owner defines zones in settings (e.g. "Within city ₹0", "Up to 50 km ₹2,000", "Outstation — quoted"); the customer picks one. "Quoted" zones add a note and the owner sets the amount with the price override.

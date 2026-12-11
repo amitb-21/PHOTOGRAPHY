@@ -118,6 +118,7 @@ Over limit → `429 <MODULE>_RATE_LIMITED` (today `AUTH_RATE_LIMITED`) with `Ret
 | POST | `/api/admin/galleries/:id/slots` | `{ paths }` (up to 100, folder and file name) → `{ items: [{ path, id, uploaded }] }`. Same path in any capitals = same photo; `409 GALLERIES_FULL` past 5,000 |
 | PUT | `/api/admin/galleries/:id/photos/:photoId/preview` | Raw WebP, at most 4 MB |
 | GET | `/api/admin/galleries?locked=1` | Only galleries a wrong-PIN lock is on (`lockedUntil`, epoch ms) |
+| POST | `/api/admin/galleries/:id/reopen` | A sent selection can be changed again (`409 GALLERIES_NOT_SENT` otherwise) |
 | POST | `/api/admin/galleries/:id/unlock` | Lifts the lock and forgets the wrong tries. A new PIN does the same |
 | POST | `/api/admin/galleries/:id/share` | Emails the link and PIN → `{ sentTo }`. `409 GALLERIES_EMPTY / _NO_EMAIL / _NO_PIN`, `502 GALLERIES_EMAIL_FAILED` |
 | PUT | `/api/admin/galleries/:id/photos/:photoId/thumb?width=&height=` | Raw WebP, at most 512 KB; makes the photo ready. `409 GALLERIES_PREVIEW_MISSING` |
@@ -129,6 +130,7 @@ Over limit → `429 <MODULE>_RATE_LIMITED` (today `AUTH_RATE_LIMITED`) with `Ret
 | POST | `/api/galleries/:id/unlock` | public, origin check | `{ pin }` → a 30-day cookie for this gallery only, ended by a PIN change. `401 GALLERIES_WRONG_PIN`, `429 GALLERIES_LOCKED / _RATE_LIMITED` |
 | GET | `/api/galleries/:id` | cookie | `{ customerName, status, selectionLimit, extraPrice, downloads, submittedAt, mediaBase, photos: [{ id, key, name, w, h, on }] }`; files are `<mediaBase>/<key>-2048.webp` and `-400.webp`. `401 GALLERIES_PIN_NEEDED`; a deleted gallery is `404` |
 | PUT | `/api/galleries/:id/selections` | cookie, origin check, 30 a minute | `{ add: [ids], remove: [ids] }` (up to 500 each) → `{ selected }`. `409 GALLERIES_SUBMITTED` |
+| POST | `/api/galleries/:id/submit` | cookie, origin check | `{ ids, cost }`: the picks and the extra cost the customer confirmed. Locks the gallery and adds the cost to the booking in one transaction. `409 GALLERIES_CHANGED` / `GALLERIES_SUBMITTED` |
 | POST | `/api/galleries/:id/submit` | pin | Lock selection, notify owner |
 
 ## Webhooks (P7)

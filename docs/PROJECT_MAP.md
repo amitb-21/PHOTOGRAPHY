@@ -23,11 +23,11 @@ Packages hold no studio-specific names, colours or copy: the studio's colours ar
 | `pkg-shared` | `packages/shared/` | `pkg-booking-core` | `api-auth`, `api-bookings`, `api-enquiries`, `api-galleries`, `api-media`, `api-ordering`, `api-packages`, `api-payments`, `api-portfolio`, `api-studio`, `pkg-media`, `web-admin`, `web-booking`, `web-estimator`, `web-lib` |
 | `pkg-ui` | `packages/ui/` | `pkg-media` | none |
 | `api-auth` | `apps/api/src/modules/auth/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-galleries`, `api-routes`, `apps/api/src/app.ts` |
-| `api-bookings` | `apps/api/src/modules/bookings/` | `api-core`, `api-events`, `api-packages`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-notifications`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
+| `api-bookings` | `apps/api/src/modules/bookings/` | `api-core`, `api-events`, `api-packages`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `api-galleries`, `api-notifications`, `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-dashboard` | `apps/api/src/modules/dashboard/` | `api-core`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts` |
 | `api-enquiries` | `apps/api/src/modules/enquiries/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
-| `api-events` | `apps/api/src/modules/events/` | none | `api-bookings`, `api-enquiries`, `api-notifications`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts`, `apps/api/src/env.ts` |
-| `api-galleries` | `apps/api/src/modules/galleries/` | `api-auth`, `api-core`, `api-media`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `apps/api/src/app.ts` |
+| `api-events` | `apps/api/src/modules/events/` | none | `api-bookings`, `api-enquiries`, `api-galleries`, `api-notifications`, `api-ordering`, `api-packages`, `api-portfolio`, `api-studio`, `apps/api/src/app.ts`, `apps/api/src/cron.ts`, `apps/api/src/env.ts` |
+| `api-galleries` | `apps/api/src/modules/galleries/` | `api-auth`, `api-bookings`, `api-core`, `api-events`, `api-media`, `apps/api/src/env.ts`, `pkg-booking-core`, `pkg-shared` | `apps/api/src/app.ts` |
 | `api-media` | `apps/api/src/modules/media/` | `api-core`, `apps/api/src/env.ts`, `pkg-shared` | `api-galleries`, `api-portfolio`, `api-studio`, `apps/api/src/cron.ts` |
 | `api-notifications` | `apps/api/src/modules/notifications/` | `api-bookings`, `api-core`, `api-events`, `api-payments`, `apps/api/src/env.ts`, `pkg-booking-core` | `apps/api/src/app.ts`, `apps/api/src/cron.ts` |
 | `api-ordering` | `apps/api/src/modules/ordering/` | `api-core`, `api-events`, `apps/api/src/env.ts`, `pkg-shared` | `apps/api/src/app.ts` |
@@ -277,6 +277,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/galleries/service.ts` | Gallery rules: who may have one, PIN, settings |
 | `apps/api/src/modules/galleries/repository.ts` | D1 reads and writes for galleries |
 | `apps/api/src/modules/galleries/storage.ts` | Previews and thumbnails in the gallery bucket |
+| `apps/api/src/modules/galleries/submit.test.ts` | Sending a selection: lock, one charge, reopen |
 | `apps/api/src/modules/galleries/upload.test.ts` | Tests: slots, resume, file checks, local serving |
 | `apps/api/src/modules/galleries/access.ts` | PIN check, lockouts and the customer’s pass |
 | `apps/api/src/modules/galleries/access.test.ts` | Tests: lockouts, cookie scope, share email |
@@ -289,6 +290,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/src/gallery/Grid.tsx` | The photo grid |
 | `apps/web/src/gallery/Lightbox.tsx` | One photo, large |
 | `apps/web/src/gallery/Heart.tsx` | The heart icon |
+| `apps/web/src/gallery/SendDialog.tsx` | Customer: the confirm screen before sending a selection |
 | `apps/web/src/gallery/api.ts` | The gallery’s API calls and photo addresses |
 | `apps/web/src/gallery/saver.ts` | Autosave: collect taps, retry |
 | `apps/web/src/gallery/saver.test.ts` | Tests for autosave |
@@ -296,6 +298,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/web/public/_headers` | Pages headers for the gallery page |
 | `apps/web/e2e/site/gallery.spec.ts` | E2E: PIN, picking, coming back, 1,000 photos |
 | `apps/web/e2e/site/galleryKit.ts` | Makes a gallery with photos for e2e |
+| `apps/api/src/modules/galleries/billing.ts` | What a gallery needs from bookings to charge for extra photos |
 | `apps/api/src/modules/galleries/compose.ts` | Wires the gallery service to the environment |
 | `apps/api/src/modules/galleries/README.md` | What the module owns |
 | `apps/api/src/modules/galleries/galleries.test.ts` | Tests: creating, PIN storage, settings, access |
@@ -420,6 +423,7 @@ API errors are `{ error: { code, message } }`. Codes are listed here with the fi
 | `apps/api/src/modules/payments/compose.ts` | The service wired to the Worker's D1 |
 | `apps/api/src/modules/payments/payments.test.ts` | Tests: validation, defaults, public options, no leaks |
 | `apps/api/src/modules/payments/README.md` | Purpose, public API, dependencies, config, how to copy |
+| `apps/api/src/modules/bookings/extraCharge.ts` | The extra-photo charge on a booking total, as batch statements |
 | `apps/api/src/modules/bookings/index.ts` | Public entry point of the bookings module (see its README.md) |
 | `apps/api/src/modules/bookings/errors.ts` | Error codes this module raises |
 | `apps/api/src/modules/bookings/repository.ts` | All SQL: the guarded booking batch, unpaid counts, hold expiry, quote requests |

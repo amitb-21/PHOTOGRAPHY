@@ -16,11 +16,14 @@ export const randomPin = () =>
 /** PIN, how many photos are included, the price of each extra one, and downloads. */
 export function GalleryForm({
   start,
+  included = null,
   action,
   onSave,
   onCancel,
 }: {
   start?: GallerySettings;
+  /** From the booked package, for a new gallery. */
+  included?: number | null;
   action: string;
   onSave: (v: GallerySettings) => Promise<void>;
   onCancel?: () => void;
@@ -28,7 +31,7 @@ export function GalleryForm({
   const { fail } = useFeedback();
   const [pin, setPin] = useState(() => start?.pin || randomPin());
   const [limited, setLimited] = useState(start ? start.selectionLimit !== null : true);
-  const [limit, setLimit] = useState(String(start?.selectionLimit ?? 100));
+  const [limit, setLimit] = useState(String(start?.selectionLimit ?? included ?? 100));
   const [price, setPrice] = useState(toRupeeText(start?.extraPrice ?? 0));
   const [downloads, setDownloads] = useState(start?.downloads ?? true);
   const [busy, setBusy] = useState(false);
@@ -67,7 +70,12 @@ export function GalleryForm({
       <Check label="Limit how many photos they can pick for free" checked={limited} onChange={setLimited} />
       {limited && (
         <>
-          <Field label="Photos included">
+          <Field
+            label="Photos included"
+            hint={
+              included ? `The package says ${included}. Change it if you agreed something else.` : undefined
+            }
+          >
             {(p) => (
               <input {...p} inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value)} />
             )}

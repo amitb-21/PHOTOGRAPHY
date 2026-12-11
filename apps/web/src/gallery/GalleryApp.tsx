@@ -1,10 +1,11 @@
 import { extraCost, extraPhotos, formatINR } from '@studio/booking-core';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { asError } from '../booking/http';
-import { loadGallery, saveSelections, unlockGallery, type Gallery } from './api';
+import { loadGallery, saveSelections, submitSelection, unlockGallery, type Gallery } from './api';
 import { Grid } from './Grid';
 import { Lightbox } from './Lightbox';
 import { createSaver, type SaveState } from './saver';
+import { SendDialog } from './SendDialog';
 import './gallery.css';
 
 type Screen = 'loading' | 'pin' | 'gone' | 'error' | 'open';
@@ -56,7 +57,7 @@ export default function GalleryApp() {
       </div>
     );
   if (screen === 'pin') return <PinForm id={id} onOpen={load} />;
-  const refused = (why: string) => {
+  const reloaded = (why: string) => {
     setNotice(why);
     return load();
   };
@@ -67,7 +68,7 @@ export default function GalleryApp() {
           {notice}
         </p>
       )}
-      <Selection key={loads} id={id} gallery={gallery!} onRefused={refused} />
+      <Selection key={loads} id={id} gallery={gallery!} onChanged={reloaded} />
     </>
   );
 }
@@ -131,16 +132,18 @@ const SAVE_TEXT: Record<SaveState, string> = {
 function Selection({
   id,
   gallery,
-  onRefused,
+  onChanged,
 }: {
   id: string;
   gallery: Gallery;
-  onRefused: (why: string) => Promise<void>;
+  onChanged: (why: string) => Promise<void>;
 }) {
   const { photos, selectionLimit: limit, extraPrice } = gallery;
   const open = gallery.status === 'open';
   const [picked, setPicked] = useState(() => new Set(photos.filter((p) => p.on).map((p) => p.id)));
-  const [onlyPicked, setOnlyPicked] = useState(false);
+  // once sent, the page opens on what was picked
+  const [onlyPicked, setOnlyPicked] = useState(!open);
+  const [sending, setSending] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
   const [saved, setSaved] = useState<SaveState>('saved');
   const pickedNow = useRef(picked);
@@ -154,7 +157,7 @@ function Selection({
         const status = asError(e).status;
         // sent from elsewhere, the pass ran out, or the gallery is gone: show what the server has
         if (status !== 401 && status !== 404 && status !== 409) return false;
-        void onRefused(status === 409 ? 'Your selection was already sent from another device.' : '');
+        void onChanged(status === 409 ? 'Your selection was already sent from another device.' : '');
         return true;
       },
     }),
@@ -192,7 +195,7 @@ function Selection({
   );
 
   // "Selected only" keeps what was picked when it was switched on: an unticked photo stays until it is switched again.
-  const [shownIds, setShownIds] = useState<Set<string> | null>(null);
+  const [shownIds, setShownIds] = useState<Set<string> | null>(() => (open ? null : picked));
   const shown = shownIds ? photos.filter((p) => shownIds.has(p.id)) : photos;
   const filter = (on: boolean) => {
     setOnlyPicked(on);
@@ -200,14 +203,50 @@ function Selection({
   };
 
   const extra = extraPhotos(picked.size, limit);
+  const picks = photos.filter((p) => picked.has(p.id));
+
+  async function send() {
+    await saver.flush();
+    if (saver.pending())
+      throw new Error('Your picks are not saved yet. Check your connection and try again.');
+    try {
+      await submitSelection(
+        id,
+        picks.map((p) => p.id),
+        extraCost(picks.length, limit, extraPrice),
+      );
+    } catch (e) {
+      const err = asError(e);
+      if (err.status !== 409) throw err;
+      return onChanged(
+        err.code === 'GALLERIES_SUBMITTED'
+          ? 'Your selection was already sent from another device.'
+          : err.message,
+      );
+    }
+    await onChanged('');
+    window.scrollTo({ top: 0 });
+  }
+
+  const sentOn =
+    gallery.submittedAt &&
+    new Date(gallery.submittedAt).toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'long',
+      timeZone: 'Asia/Kolkata',
+    });
   return (
     <>
       <p className="gl-intro">
         {open
           ? `Hello ${gallery.customerName}. Tap the heart on the photos you want. Your choice is saved as you go.`
-          : `Hello ${gallery.customerName}. Your choice has been sent to the studio.`}
+          : `Hello ${gallery.customerName}. You sent your choice to the studio on ${sentOn}.`}
         {limit !== null && ` Your package includes ${count(limit)} photos.`}
-        {limit !== null && extraPrice > 0 && ` Each extra one is ${formatINR(extraPrice)}.`}
+        {open && limit !== null && extraPrice > 0 && ` Each extra one is ${formatINR(extraPrice)}.`}
+        {!open &&
+          gallery.charged > 0 &&
+          ` ${formatINR(gallery.charged)} for extra photos is added to your booking balance.`}
+        {!open && ' To change your choice, ask the studio to open it again.'}
       </p>
 
       <div className="gl-bar">
@@ -231,6 +270,16 @@ function Selection({
           <input type="checkbox" checked={onlyPicked} onChange={(e) => filter(e.target.checked)} />
           <span>Show selected only</span>
         </label>
+        {open && (
+          <button
+            type="button"
+            className="btn gl-submit"
+            disabled={picked.size === 0}
+            onClick={() => setSending(true)}
+          >
+            Send my selection
+          </button>
+        )}
       </div>
 
       {shown.length === 0 ? (
@@ -248,6 +297,9 @@ function Selection({
           onOpen={setViewing}
           locked={!open}
         />
+      )}
+      {sending && (
+        <SendDialog gallery={gallery} picks={picks} onSend={send} onClose={() => setSending(false)} />
       )}
       {viewing !== null && shown[viewing] && (
         <Lightbox

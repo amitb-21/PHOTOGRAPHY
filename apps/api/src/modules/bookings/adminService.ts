@@ -130,6 +130,7 @@ export function createAdminService(deps: AdminServiceDeps) {
           : { taxable: input.amount, tax: 0, total: input.amount };
       const total = input.booking.finalTotal ?? input.booking.estimateTotal;
       const paid = input.paidBefore + input.amount;
+      const { extraPhotos } = await repo.figures(input.booking.id);
       const snapshot = {
         number,
         type,
@@ -147,6 +148,7 @@ export function createAdminService(deps: AdminServiceDeps) {
         quoteTotal: input.booking.estimateTotal,
         total,
         adjustment: total - input.booking.estimateTotal,
+        extraPhotos,
         payment: { method: input.method, kind: input.kind, amount: input.amount, utr: input.utr },
         paidToDate: paid,
         balance: Math.max(0, total - paid),
@@ -268,6 +270,7 @@ export function createAdminService(deps: AdminServiceDeps) {
         quoteTotal: b.estimateTotal,
         total,
         adjustment: total - b.estimateTotal,
+        extraPhotos: figures.extraPhotos,
         advanceDue: b.advanceDue,
         advance: { mode: b.advanceMode, value: b.advanceValue },
         paid: figures.verifiedPaid - figures.refunded,
